@@ -5,8 +5,10 @@
   "annual": "Setara per tahun",
   "active": "Langganan yang ditagih",
   "yearPaid": "Dibayar tahun ini",
+  "yearTotal": "Tahun ini",
+  "paidAmount": "Dibayar {amount}",
   "includedLoss": "Termasuk kerugian belum dikembalikan",
-  "monthTotal": "Total tagihan bulan ini",
+  "monthTotal": "Pengeluaran bersih bulan ini",
   "previousMonth": "Dibanding bulan lalu",
   "previousYear": "Dibanding bulan yang sama tahun lalu",
   "paid": "Sudah ditagih",
@@ -17,11 +19,11 @@
   "cashWindow": "12 bulan termasuk bulan ini, ditambah perkiraan 3 bulan ke depan. Bulan ini mencakup sisa tagihan terjadwal.",
   "forecast": "Perkiraan",
   "chartData": "Lihat data grafik",
-  "added": "Langganan baru",
+  "added": "Baru",
   "expansion": "Kenaikan harga",
   "contraction": "Penurunan harga",
-  "churned": "Langganan dihentikan",
-  "fx": "Dampak kurs",
+  "churned": "Dihentikan",
+  "fx": "Kurs",
   "movement": "Perubahan pada {month}",
   "composition": "Rincian pengeluaran",
   "categories": "Menurut kategori",
@@ -56,7 +58,7 @@
     "resume": "Dilanjutkan"
   },
   "generate": "Buat laporan",
-  "search": "Pencarian “{query}”",
+  "search": "Langganan terkait {query}",
   "selectionTitle": {
     "other": "{scope}\n{count} langganan"
   },
@@ -70,5 +72,15 @@
   "totalSince": "Sejak {date}",
   "subsCount": "Langganan",
   "average": "Rata-rata per langganan",
-  "topTotal": "{count} pengeluaran total tertinggi"
+  "topTotal": "{count} pengeluaran total tertinggi",
+  "lifecycle": {
+    "times": "{count} kali",
+    "allStopped": "Semua langganan berhenti",
+    "noActive": "Tidak ada langganan aktif",
+    "stopped": "Berhenti",
+    "averageDuration": "Durasi rata-rata",
+    "omitted": "12 pengeluaran total tertinggi; {count} lainnya",
+    "cashWindow": "12 bulan hingga bulan ini; pengeluaran hingga hari ini dikurangi pengembalian dana.",
+    "stoppedMonthly": "Bulanan sebelum dihentikan"
+  }
 }

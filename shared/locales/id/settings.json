@@ -1,6 +1,8 @@
 {
   "title": "Pengaturan",
-  "days": { "other": "{count} hari" },
+  "days": {
+    "other": "{count} hari"
+  },
   "logout": "Keluar",
   "toast": {
     "saved": "Disimpan",
@@ -20,12 +22,17 @@
     "startPageAria": "Halaman awal",
     "baseCurrency": "Mata uang dasar",
     "signedAmounts": "Tanda pemasukan dan pengeluaran",
-    "signedAmountsSub": "Tampilkan − untuk pengeluaran dan + untuk pengembalian dana serta uang yang diterima",
+    "gainColor": "Warna untung/rugi",
+    "gainGreen": "Hijau untung, merah rugi",
+    "gainRed": "Merah untung, hijau rugi",
     "timezone": "Zona waktu",
     "weekStart": "Minggu dimulai pada",
     "weekStartAria": "Hari pertama dalam minggu",
     "monday": "Senin",
-    "sunday": "Minggu"
+    "sunday": "Minggu",
+    "telemetry": "Statistik penggunaan anonim",
+    "telemetryForcedOff": "Dinonaktifkan untuk instalasi ini",
+    "telemetryNote": "Hanya menghitung penggunaan dan info versi. Langganan, nominal, dan data buku catatan Anda tidak pernah dikumpulkan."
   },
   "sidebar": {
     "thisMonth": "Bulan ini",
@@ -39,6 +46,7 @@
     "title": "Pengingat",
     "lead": "Ingatkan saya",
     "sameDay": "Pada hari itu",
+    "never": "Tidak pernah",
     "hour": "Kirim pukul",
     "monthly": "Pratinjau bulanan tiap tanggal 1",
     "test": "Kirim pengingat uji ke semua saluran",
@@ -46,18 +54,25 @@
     "channelError": "{channel}: {error}",
     "errorSep": "; ",
     "testSent": "Pengingat uji terkirim",
-    "preview": "Pratinjau pengingat hari ini"
+    "preview": "Pratinjau pengingat hari ini",
+    "log": "Log pengiriman"
   },
   "today": {
     "recent": "Baru dikirim",
     "title": "Hari ini ({day})",
-    "items": { "other": "{count} item" }
+    "items": {
+      "other": "{count} item"
+    }
   },
   "books": {
     "title": "Pembukuan",
     "defaultMethod": "Metode pembayaran default",
-    "unassigned": { "other": "{count} langganan belum punya metode pembayaran" },
-    "assignAllDone": { "other": "{count} langganan diatur ke metode pembayaran default" },
+    "unassigned": {
+      "other": "{count} langganan belum punya metode pembayaran"
+    },
+    "assignAllDone": {
+      "other": "{count} langganan diatur ke metode pembayaran default"
+    },
     "assignAll": "Pakai default untuk semua",
     "collectCurrency": "Mata uang paket bersama"
   },
@@ -68,7 +83,9 @@
     "updated": "Kurs diperbarui",
     "history": "Kurs historis",
     "earliest": "Sejak {date}",
-    "coverage": { "other": "{covered} / {count} hari" },
+    "coverage": {
+      "other": "{covered} / {count} hari"
+    },
     "fill": "Lengkapi kurs yang kosong",
     "historyUpdated": "Kurs historis diperbarui"
   },
@@ -98,7 +115,7 @@
   },
   "data": {
     "title": "Data",
-    "importCsv": "Impor CSV",
+    "importCsv": "Impor data",
     "restore": "Pulihkan dari cadangan",
     "exportCsv": "Ekspor CSV",
     "backup": "Ekspor cadangan lengkap"
@@ -110,30 +127,47 @@
     "warning": "Buku catatan Anda saat ini akan diganti sepenuhnya oleh cadangan. Tindakan ini tidak bisa diurungkan — sebaiknya ekspor cadangan dulu.",
     "subs": "Langganan",
     "methods": "Metode pembayaran",
-    "count": { "other": "{count}" },
+    "count": {
+      "other": "{count}"
+    },
     "time": "Dicadangkan",
     "format": "Format",
-    "legacy": "Cadangan lama: hanya langganan dan metode pembayaran"
+    "legacy": "Cadangan lama: hanya langganan dan metode pembayaran",
+    "unlock": "Buka kunci",
+    "wrongPassphrase": "Frasa sandi salah"
   },
   "import": {
-    "title": { "other": "Impor {count} langganan" },
+    "title": {
+      "other": "Impor {count} langganan"
+    },
     "confirmReplace": "Mengganti akan menghapus semua langganan dan metode pembayaran yang ada. Lanjutkan?",
     "replaceDone": "Diimpor (diganti)",
     "replaceAll": "Ganti semua",
     "mergeDone": "Diimpor (digabung)",
     "merge": "Tambahkan ke yang ada",
     "newMethods": "Metode pembayaran baru akan dibuat: {names}",
-    "sep": ", "
+    "sep": ", ",
+    "history": "Tagihan hanya diperkirakan sejak tanggal impor. Riwayat sebelumnya tidak dibuat ulang.",
+    "owner": "Akun dalam cadangan",
+    "choose": "Pilih…",
+    "independent": "Langganan bernama sama tetap terpisah.",
+    "include": "Sertakan",
+    "every": "Setiap",
+    "next": "Pembayaran berikutnya",
+    "paused": "Diimpor sebagai dijeda; periksa sebelum melanjutkan.",
+    "reading": "Membaca file…",
+    "formats": "CSV, cadangan ZIP, atau basis data SQLite"
   },
   "channels": {
-    "title": { "other": "Saluran notifikasi\n{count} aktif" },
+    "title": {
+      "other": "Saluran notifikasi\n{count} aktif"
+    },
     "empty": "Belum ada saluran — pengingat tidak akan dikirim.",
     "test": "Uji",
     "testFailed": "Gagal mengirim",
     "testSent": "Pesan uji terkirim",
     "add": "Tambah saluran",
     "addKind": "Tambah {name}",
-    "confirmDelete": "Hapus saluran “{name}”?",
     "delete": "Hapus",
     "save": "Simpan",
     "fillField": "Masukkan {field}",
@@ -199,31 +233,40 @@
     "unknownBrowser": "Browser tidak dikenal",
     "ago": {
       "justNow": "Aktif baru saja",
-      "minutes": { "other": "{count} menit lalu" },
-      "hours": { "other": "{count} jam lalu" },
-      "days": { "other": "{count} hari lalu" }
+      "minutes": {
+        "other": "{count} menit lalu"
+      },
+      "hours": {
+        "other": "{count} jam lalu"
+      },
+      "days": {
+        "other": "{count} hari lalu"
+      }
     },
     "thisDevice": "Perangkat ini",
     "signedInPasskey": "Masuk dengan passkey pada {time}",
     "signedInPassword": "Masuk dengan kata sandi pada {time}",
     "revoke": "Keluarkan",
     "revoked": "Dikeluarkan",
-    "passkeyFoot": "Dengan passkey, Anda bisa masuk memakai Face ID, Touch ID, atau kode sandi perangkat — tanpa kata sandi.",
-    "passkeyUnsupported": "Browser ini tidak mendukung passkey.",
     "lastUsed": "Terakhir dipakai {time}",
     "addedAt": "Ditambahkan {time}",
-    "confirmRemovePasskey": "Hapus passkey “{name}”?",
     "remove": "Hapus",
+    "rename": "Ganti nama",
     "removed": "Dihapus",
     "addPasskey": "Tambah passkey",
     "alreadyBound": "Perangkat ini sudah memiliki passkey",
     "changePassword": "Ubah kata sandi",
     "devices": "Perangkat yang masuk",
-    "devicesCount": { "other": "Perangkat yang masuk\n{count}" },
-    "devicesFoot": "Saat batas tercapai, perangkat yang paling lama tidak aktif akan dikeluarkan otomatis. Lokasi diperkirakan dari IP dan mungkin tidak akurat.",
+    "devicesCount": {
+      "other": "Perangkat yang masuk\n{count}"
+    },
     "maxSessions": "Maks. perangkat yang masuk",
-    "maxSessionsSaved": { "other": "Hingga {count} perangkat" },
-    "deviceCount": { "other": "{count} perangkat" },
+    "maxSessionsSaved": {
+      "other": "Hingga {count} perangkat"
+    },
+    "deviceCount": {
+      "other": "{count} perangkat"
+    },
     "confirmLogoutOthers": "Keluarkan semua perangkat lain?",
     "loggedOutOthers": "Perangkat lain telah dikeluarkan",
     "logoutOthers": "Keluarkan semua perangkat lain",
@@ -233,7 +276,6 @@
     "passwordFoot": "Minimal 8 karakter. Mengubahnya akan mengeluarkan semua perangkat kecuali yang ini.",
     "currentPassword": "Kata sandi saat ini",
     "newPassword": "Kata sandi baru",
-    "minLength": "Minimal 8 karakter",
     "confirmPassword": "Konfirmasi kata sandi baru"
   },
   "cat": {
@@ -259,7 +301,6 @@
     "moveTo": {
       "other": "Pindahkan {count} langganannya ke"
     },
-    "confirmDelete": "Hapus “{name}”?",
     "dragHandle": "Seret untuk mengurutkan",
     "toast": {
       "created": "Kategori ditambahkan",
@@ -286,5 +327,181 @@
       "travel": "Perjalanan",
       "people": "Orang & belajar"
     }
+  },
+  "publicPage": {
+    "title": "Edit halaman publik",
+    "access": "Akses publik",
+    "back": "Kembali ke pengaturan",
+    "reset": "Pulihkan default",
+    "leave": "Ada perubahan yang belum disimpan. Tetap keluar?",
+    "leaveOk": "Keluar",
+    "head": "Header",
+    "browserTitle": "Judul browser",
+    "avatarFollow": "Gunakan avatar global",
+    "avatarLinkHint": "Browser pengunjung langsung meminta alamat ini, sehingga host-nya dapat melihat IP mereka.",
+    "bio": "Teks",
+    "bioPlaceholder": "Tampil di bawah judul. Baris baru dipertahankan; tidak diterjemahkan.",
+    "sections": "Bagian",
+    "remove": "Hapus",
+    "emptyCard": "Belum ada data. Pengunjung tidak akan melihat kartu ini.",
+    "editTab": "Pengaturan",
+    "previewTab": "Pratinjau",
+    "desktop": "Desktop",
+    "phone": "Ponsel",
+    "library": {
+      "metrics": "Angka",
+      "charts": "Grafik",
+      "lists": "Daftar dan waktu",
+      "bottom": "Bagian bawah halaman"
+    },
+    "hintDrag": "Seret komponen ke halaman, atau klik untuk menambahkannya di bawah.",
+    "hintTap": "Ketuk untuk menambahkan di bawah halaman.",
+    "backToLibrary": "Kembali ke komponen",
+    "headHint": "Klik judul, teks, atau avatar di halaman untuk mengeditnya. Klik tombol tema untuk menyembunyikan atau menampilkannya.",
+    "autoSnap": "Rapat otomatis",
+    "freePlace": "Bebas",
+    "themeButton": "Tombol tema",
+    "themeHide": "Sembunyikan tombol tema",
+    "themeShow": "Tampilkan tombol tema (tersembunyi dari pengunjung)",
+    "metricCard": "Kartu metrik",
+    "template": "Gaya",
+    "metricData": "Data yang ditampilkan",
+    "addMetric": "Tambah nilai lain",
+    "widget": {
+      "stats": {
+        "name": "Ringkasan",
+        "desc": "Pengeluaran bulanan dan angka utama"
+      },
+      "number": {
+        "name": "Angka",
+        "desc": "Satu angka, tampil besar"
+      },
+      "trend": {
+        "name": "Tren",
+        "desc": "Angka dengan sparkline"
+      },
+      "compare": {
+        "name": "Perbandingan",
+        "desc": "Dibanding periode yang sama tahun lalu"
+      },
+      "share": {
+        "name": "Porsi",
+        "desc": "Porsi dari pengeluaran bulanan"
+      },
+      "rows": {
+        "name": "Baris",
+        "desc": "Hingga 4 angka sekaligus"
+      },
+      "chart": {
+        "name": "Grafik batang",
+        "desc": "Tagihan bulanan dan tren pengeluaran"
+      },
+      "composition": {
+        "name": "Komposisi",
+        "desc": "Pengeluaran per kategori"
+      },
+      "treemap": {
+        "name": "Treemap",
+        "desc": "Luas menunjukkan besar pengeluaran"
+      },
+      "waterfall": {
+        "name": "Perubahan bulanan",
+        "desc": "Yang ditambah, naik harga, atau dibatalkan"
+      },
+      "fx": {
+        "name": "Mata uang",
+        "desc": "Porsi mata uang dan pergerakan kurs"
+      },
+      "timeline": {
+        "name": "Linimasa",
+        "desc": "Tagihan hari demi hari"
+      },
+      "calendar": {
+        "name": "Kalender",
+        "desc": "Hari-hari yang ditagih"
+      },
+      "years": {
+        "name": "Linimasa langganan",
+        "desc": "Kapan setiap langganan berjalan"
+      },
+      "list": {
+        "name": "Daftar langganan",
+        "desc": "Semua yang sedang dipakai"
+      },
+      "tenure": {
+        "name": "Lama berlangganan",
+        "desc": "Rata-rata dan terlama"
+      },
+      "changes": {
+        "name": "Perubahan",
+        "desc": "Ditambah, berubah harga, dan dihentikan"
+      },
+      "ended": {
+        "name": "Dibatalkan",
+        "desc": "Yang dibatalkan dan harganya"
+      },
+      "lifetime": {
+        "name": "Sekali bayar",
+        "desc": "Pembelian sekali bayar"
+      },
+      "footer": {
+        "name": "Footer",
+        "desc": "Nama proyek dan versi"
+      },
+      "pile": {
+        "name": "Tumpukan ikon",
+        "desc": "Ikon berjatuhan di bawah halaman"
+      },
+      "globe": {
+        "name": "Bola dunia",
+        "desc": "Wilayah langganan aktif"
+      }
+    }
+  },
+  "update": {
+    "current": "Versi",
+    "available": "Pembaruan tersedia",
+    "check": "Periksa pembaruan",
+    "failed": "Gagal memeriksa",
+    "upToDate": "Terbaru",
+    "title": "Perbarui ke v{version}",
+    "copy": "Salin perintah",
+    "copied": "Perintah disalin",
+    "guide": "Panduan pembaruan",
+    "notes": "Catatan rilis",
+    "howCloudflare": "Perbarui dari repositori Anda: gabungkan rilis baru lalu push, dan akan diterapkan ulang otomatis. Jika menerapkan dari kode sumber, jalankan lagi perintah deploy.",
+    "howNode": "Perbarui di server Anda: tarik image atau rilis baru, lalu mulai ulang.",
+    "howInstaller": "Perbarui di server Anda: jalankan lagi perintah ini.",
+    "howOther": "Perbarui di tempat Calends diterapkan; tidak bisa diperbarui dari sini.",
+    "backup": "Ekspor cadangan terlebih dahulu.",
+    "fullNotes": "Catatan rilis lengkap",
+    "allReleases": "Semua rilis"
+  },
+  "autobackup": {
+    "title": "Cadangan otomatis",
+    "off": "Mati",
+    "failed": "Pencadangan gagal",
+    "last": "Cadangan terakhir",
+    "never": "Belum ada cadangan",
+    "runNow": "Cadangkan sekarang",
+    "storage": "Penyimpanan",
+    "kind": "Cadangkan ke",
+    "endpoint": "Endpoint",
+    "bucket": "Bucket",
+    "folder": "Folder",
+    "kept": "Tersimpan",
+    "encryption": "Enkripsi",
+    "passphrase": "Frasa sandi",
+    "confirm": "Konfirmasi frasa sandi",
+    "mismatch": "Frasa sandi tidak cocok",
+    "keep": "Jumlah disimpan",
+    "copies": {
+      "other": "salinan"
+    },
+    "save": "Simpan",
+    "switchTo": "Beralih ke {kind}",
+    "remove": "Hapus",
+    "removed": "Cadangan otomatis dihapus",
+    "done": "Dicadangkan"
   }
 }

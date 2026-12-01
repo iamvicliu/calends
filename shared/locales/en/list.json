@@ -33,8 +33,10 @@
     "label": "Sort",
     "next": "Next charge",
     "cost": "Monthly cost",
+    "amount": "Amount",
     "name": "Name",
     "category": "Category",
+    "method": "Payment method",
     "start": "Start date",
     "asc": "Ascending",
     "desc": "Descending"
@@ -54,9 +56,10 @@
     "proxy": "Paid for others",
     "proxyFor": "Paid for {name}",
     "someone": "someone",
-    "parallel": "Overlap"
+    "parallel": "Overlap",
+    "included": "Included",
+    "addon": "Add-on"
   },
-  "saved": "Saved {amount}",
   "col": {
     "name": "Subscription",
     "category": "Category",
@@ -64,10 +67,13 @@
     "amount": "Amount",
     "monthly": "Monthly",
     "start": "Start",
-    "next": "Next charge"
+    "next": "Next charge",
+    "planPrice": "Plan price",
+    "inBase": "In {ccy}"
   },
   "notCounted": "Not counted",
   "endedOn": "Ended {date}",
+  "serviceUntil": "Service until {date}",
   "change": {
     "noMethod": "Payment method TBD",
     "planned": "Planned\n",
@@ -111,6 +117,7 @@
     "introShort": "Intro ",
     "planned": "Planned",
     "gap": "Lapsed",
+    "free": "Trial / bonus",
     "earlier": "Earlier",
     "later": "Later",
     "backToNow": "Back to now",
@@ -133,5 +140,8 @@
   "network": {
     "unionpay": "UnionPay"
   },
-  "monthlySame": "Same as price"
+  "monthlySame": "Same as price",
+  "bundle": {
+    "followsParent": "Follows parent"
+  }
 }

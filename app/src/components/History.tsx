@@ -1,10 +1,12 @@
-import { addDays, coveredUntil, cycleLabel, diffDays, isGap, phaseLanes, phaseSubs } from '../../../shared/billing.ts';
+import { durationLabel } from '../../../shared/billing.ts';
+import { addDays, coveredUntil, cycleLabel, diffDays, isGap, isPostpaid, phaseLanes, phaseSubs } from '../../../shared/billing.ts';
+import { displayCycle, isFreeBundlePhase } from '../../../shared/bundle.ts';
 import { cnDateFull, money } from '../../../shared/format.ts';
 import { t } from '../../../shared/i18n.ts';
 import type { AppState, Subscription } from '../../../shared/types.ts';
 import { pricePoints } from '../../../shared/phases.ts';
 import { DatePicker } from './DatePicker.tsx';
-import { PayBadge } from './ui.tsx';
+import { PayBadge } from './marks.tsx';
 
 /**
  * 订阅历程：阶段（地区/币种/价格/支付方式）、阶段内调价、断更空档。
@@ -40,10 +42,9 @@ export function History({
     // 断更看前面各段最晚跑到哪天：并行的旧段还没到期就不算断
     const until = coveredUntil(vs, i);
     if (i > 0 && isGap(until, v.start)) {
-      const months = Math.round(diffDays(until!, v.start) / 30.4375);
       items.push(
         <li key={`gap${i}`} className="h-gap">
-          <span>{months >= 1 ? t('editor.history.gapMonths', { count: months }) : t('editor.history.gapDays', { count: diffDays(until!, v.start) })}</span>
+          <span>{durationLabel(diffDays(until!, v.start), 'gap')}</span>
         </li>,
       );
     }
@@ -62,13 +63,14 @@ export function History({
         {editable ? (
           <div className="h-range h-edit">
             {onStart ? (
-              <DatePicker value={v.start} ariaLabel={t('editor.field.start')} onChange={(d) => d && onStart(v.start, d)} />
+              <DatePicker compact value={v.start} ariaLabel={t('editor.field.start')} onChange={(d) => d && onStart(v.start, d)} />
             ) : (
               <span>{cnDateFull(v.start)}</span>
             )}
             <span aria-hidden="true">→</span>
             {!v.stop && onEnd ? (
               <DatePicker
+                compact
                 ariaLabel={t('editor.field.end')}
                 value={raw?.end ?? (!sub.phases?.length ? sub.end : undefined)}
                 clearable
@@ -92,7 +94,16 @@ export function History({
         )}
         <div className="h-plan">
           {v.region && <span className="badge">{v.region}</span>}
-          {!showPrices && <b>{money(v.price, v.currency)}</b>} {cycleLabel(v.cycle)}
+          {!showPrices && <b>{isFreeBundlePhase(v) ? t('list.badge.included') : money(v.price, v.currency)}</b>} {cycleLabel(displayCycle(v, today))}
+          {v.bundle?.parentId && (
+            <span className="badge">
+              {(() => {
+                const parent = state.subscriptions.find((x) => x.id === v.bundle!.parentId);
+                return parent ? t('detail.bundle.withParent', { name: parent.name }) : t('detail.bundle.parentMissing');
+              })()}
+            </span>
+          )}
+          {isPostpaid(v) && <span className="badge">{t('detail.billing.postpaid')}</span>}
           {method(v.methodId) && <PayBadge m={method(v.methodId)} />}
           {parallel > 0 && <span className="badge blue h-par">{t('editor.overlap.parallel', { count: parallel })}</span>}
         </div>
@@ -119,7 +130,7 @@ export function History({
                       <button
                         className="h-price-row"
                         onClick={() => onPrice(v.start, p.from)}
-                        aria-label={t('editor.history.editPrice', { date: p.from })}
+                        aria-label={t('editor.history.editPrice', { date: cnDateFull(p.from) })}
                         aria-expanded={priceEditor?.start === v.start && priceEditor.from === p.from}
                       >
                         {content}

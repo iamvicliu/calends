@@ -1,34 +1,49 @@
-// AI 助手：用 DeepSeek 识别用户粘贴的文字、截图，整理成订阅草稿；查询与修改直接复用 MCP 工具。
+// AI 助手：经 Vercel AI SDK 对接各主流模型，识别用户粘贴的文字、截图并整理成订阅草稿；查询与修改直接复用 MCP 工具。
 // 写操作一律先 dry_run 出草稿，由用户在页面上确认后再经同一个工具真正执行。
+import type { ModelMessage } from 'ai';
+import { exactServices } from '../../shared/service-catalog.ts';
+import { SERVICES } from './tool-kit.ts';
 import { todayIn } from '../../shared/billing.ts';
 import { categoryList } from '../../shared/categories.ts';
 import {
-  applyLine,
-  assistantMessage,
   configView,
-  dropOldImages,
-  emptyTurn,
-  errorKind,
-  normBaseUrl,
-  parseArgs,
-  userMessage,
-  type ApiMessage,
+  inferProvider,
+  isConfigured,
+  isProviderId,
+  normProviderBaseUrl,
+  resolveProvider,
   type AssistantConfig,
   type Effort,
   type ErrorKind,
-  type Turn,
-} from '../../shared/deepseek.ts';
+  type ProviderId,
+} from '../../shared/ai-providers.ts';
+import { assistantMessage, dropOldImages, parseArgs, userMessage, type ApiMessage } from '../../shared/deepseek.ts';
 import { locale, t } from '../../shared/i18n.ts';
+import {
+  draftSignature,
+  remainingFailures,
+  writeMismatches,
+  type AssistantOutcome,
+  type ToolFailure,
+  type WriteVerification,
+} from '../../shared/assistant-result.ts';
 import type { Env } from '../env.ts';
-import { decodeEntities, searchAppStore, TOOLS, type Tool } from './mcp-tools.ts';
+import { TOOLS } from './mcp-tools.ts';
+import { classifyError, fetchProviderModels, probeProviderModel, streamTurn, toModelMessages } from './provider.ts';
+import { decodeEntities, state, type Tool, type ToolCtx } from './tool-kit.ts';
+import { searchAppStore } from '../appstore.ts';
 import { getKv, loadState, putKv } from '../store.ts';
 
 const KEY = 'assistant';
 /** 一次提问里最多跟模型来回几轮（每轮可能调用多个工具） */
-const MAX_ROUNDS = 8;
+const MAX_ROUNDS = 12;
 
-/** Every ledger tool is available; writes are always drafted and only the apply endpoint saves. */
-export const ASSISTANT_TOOLS: Tool[] = TOOLS;
+/**
+ * Every ledger tool is available; writes are always drafted and only the apply endpoint saves.
+ * upload_file / get_file move file bytes, which the chat cannot hand over or show: files are uploaded and opened in the app.
+ */
+const NOT_IN_ASSISTANT = new Set(['upload_file', 'get_file']);
+export const ASSISTANT_TOOLS: Tool[] = TOOLS.filter((x) => !NOT_IN_ASSISTANT.has(x.name));
 
 export const getConfig = (env: Env) => getKv<AssistantConfig>(env, KEY);
 
@@ -37,11 +52,24 @@ export async function viewConfig(env: Env) {
 }
 
 /** 保存配置：apiKey 传空串表示保持不变，传 null 表示清除 */
-export async function saveConfig(env: Env, b: { apiKey?: string | null; baseUrl?: string; model?: string; effort?: Effort }) {
+export async function saveConfig(env: Env, b: { provider?: ProviderId; apiKey?: string | null; baseUrl?: string; model?: string; effort?: Effort }) {
   const cur = (await getConfig(env)) ?? {};
+  // 清除 Key 时同时清掉免 Key 供应商（如 Ollama）的激活状态，确保「清除」一定回到未配置
+  if (b.apiKey === null) {
+    const curPreset = resolveProvider(cur);
+    const next: AssistantConfig = {
+      ...cur,
+      apiKey: undefined,
+      ...(curPreset.optionalKey ? { model: undefined } : {}),
+    };
+    await putKv(env, KEY, next);
+    return configView(next);
+  }
+  const provider: ProviderId = isProviderId(b.provider) ? b.provider : (cur.provider ?? inferProvider(b.baseUrl ?? cur.baseUrl));
   const next: AssistantConfig = {
-    apiKey: b.apiKey === null ? undefined : b.apiKey?.trim() || cur.apiKey,
-    baseUrl: b.baseUrl !== undefined ? normBaseUrl(b.baseUrl) : cur.baseUrl,
+    provider,
+    apiKey: b.apiKey?.trim() || (provider === resolveProvider(cur).id ? cur.apiKey : undefined),
+    baseUrl: b.baseUrl !== undefined ? normProviderBaseUrl(provider, b.baseUrl) : normProviderBaseUrl(provider, cur.baseUrl),
     model: b.model !== undefined ? b.model.trim() || undefined : cur.model,
     effort: b.effort ?? cur.effort,
   };
@@ -49,20 +77,23 @@ export async function saveConfig(env: Env, b: { apiKey?: string | null; baseUrl?
   return configView(next);
 }
 
-/** 测试连接：列出模型。返回可用的模型 id，或错误类别 */
-export async function testConfig(env: Env, draft?: { apiKey?: string; baseUrl?: string }) {
+/** 测试连接：默认列出可用模型；传 probe=true 且带 model 时发一条极简对话验证手动填写的模型 */
+export async function testConfig(
+  env: Env,
+  draft?: { provider?: ProviderId; apiKey?: string; baseUrl?: string; model?: string; probe?: boolean },
+  signal?: AbortSignal,
+) {
   const c = (await getConfig(env)) ?? {};
-  const apiKey = draft?.apiKey?.trim() || c.apiKey;
-  if (!apiKey) return { ok: false, kind: 'config' as ErrorKind, message: t('server.assistant.noKey') };
-  const base = normBaseUrl(draft?.baseUrl ?? c.baseUrl);
-  try {
-    const res = await fetch(`${base}/models`, { headers: { authorization: `Bearer ${apiKey}` } });
-    const body = (await res.json().catch(() => ({}))) as { data?: Array<{ id: string }>; error?: { message?: string } };
-    if (!res.ok) return { ok: false, kind: errorKind(res.status), message: body.error?.message ?? `HTTP ${res.status}` };
-    return { ok: true, models: (body.data ?? []).map((m) => m.id) };
-  } catch (e) {
-    return { ok: false, kind: 'network' as ErrorKind, message: e instanceof Error ? e.message : String(e) };
+  const provider: ProviderId = isProviderId(draft?.provider) ? draft.provider : (c.provider ?? inferProvider(draft?.baseUrl ?? c.baseUrl));
+  const preset = resolveProvider({ provider, baseUrl: draft?.baseUrl ?? c.baseUrl });
+  const sameProvider = provider === resolveProvider(c).id;
+  const apiKey = draft?.apiKey?.trim() || (sameProvider ? c.apiKey : undefined);
+  if (!apiKey && !preset.optionalKey) return { ok: false, kind: 'config' as ErrorKind, message: t('server.assistant.noKey') };
+  const baseUrl = normProviderBaseUrl(provider, draft?.baseUrl ?? (sameProvider ? c.baseUrl : preset.baseUrl));
+  if (draft?.probe) {
+    return probeProviderModel({ provider, apiKey, baseUrl, model: draft.model ?? (sameProvider ? c.model : preset.defaultModel) }, undefined, signal);
   }
+  return fetchProviderModels({ provider, apiKey, baseUrl });
 }
 
 /** 系统提示：今天、本位币、分类与支付方式，以及怎么把粘贴的内容整理成订阅 */
@@ -77,7 +108,7 @@ async function systemPrompt(env: Env): Promise<string> {
     `Categories (reuse these exact names): ${cats.join(', ')}.`,
     `Payment methods (pass the id as "method"): ${methods.join('; ') || 'none'}. Default method id: ${st.settings.defaultMethodId ?? 'none'}.`,
     '',
-    'You can maintain every non-security ledger entity: wallets (update_payment_method action=create/update/delete), categories (save_category), people (save_person), proxy relationships (set_proxy), receivables (record_receivable action=record/update/delete) and settings/preferences (get_settings/update_settings). Never access authentication, credentials, sessions/tokens, backups, resets, migrations or whole-ledger deletion.',
+    'You can maintain every non-security ledger entity: wallets (update_payment_method action=create/update/delete), categories (save_category), people (save_person), proxy relationships (set_proxy), receivables (record_receivable action=record/waive/update/delete/charged) and settings/preferences (get_settings/update_settings). Never access authentication, credentials, sessions/tokens, backups, resets, migrations or whole-ledger deletion.',
     'Main job: the user pastes receipts, App Store / Google Play emails, bank or SMS notices, subscription pages, invoices or screenshots. Extract every subscription in it and call create_subscription once per subscription.',
     '- Every write tool call is only a draft: the app shows it as a card and the user confirms it. Never ask the user to confirm in text, never repeat a call you already made, and do not claim anything was saved.',
     '- Read amounts exactly as shown, with the currency of the store or receipt (App Store Turkey → TRY and region TR). Price is per billing cycle; cycle unit day/week/month/year with every N.',
@@ -87,24 +118,50 @@ async function systemPrompt(env: Env): Promise<string> {
     '- Figures in replies (yearly cost, my share, per month) come from tool results such as get_carpool or get_subscription; do not do mental arithmetic.',
     '- Call list_categories first and reuse an existing category code/name. If the requested category is missing, use save_category action=create or explicitly pass create_category=true (optional category_icon/category_color). Unknown or ambiguous references fail. Pick the payment method that matches the card, store account or wallet mentioned; omit method if unclear.',
     '- Fill in as much as the input supports: name WITH the plan/tier (e.g. "Spotify Premium Family", "iCloud+ 200GB", "ChatGPT Plus"), price, currency, cycle, start, region, method, category, url, icon, account (the login email, phone number for carriers, or username shown), and notes for useful extras (order number, seats). Never leave out a field you can read or infer.',
-    '- Icon and url are required for every app or service: call search_app_store (country = the store region, else us) and pass the matching result’s icon (prefer the 256x256 artwork) and url; for web-only services and ones that are not mainly an app (carriers, utilities, cloud hosting) use the official homepage as url. If nothing matches, still give the official url.',
+    '- Icon and url are required for every app or service: call search_services first and use its icon and url when it matches; otherwise call search_app_store (country = the store region, else us) and pass the matching result’s icon (prefer the 256x256 artwork) and url; for web-only services and ones that are not mainly an app (carriers, utilities, cloud hosting) use the official homepage as url. If nothing matches, still give the official url.',
     '- Bill tables and statements covering several months (one row per month, one column per service or line): each column/service is ONE subscription — never one per month or per amount. Keep each name exactly as written (fix only obvious typos such as "T-Moblie" → "T-Mobile"); never translate it or swap it for a different provider, and do not search the ledger under other names. start = its first month with an amount (billing day 1 unless a day is shown); months shown as —/blank are before it started or unknown, not charges. price = the latest month’s amount. Usage-based amounts that vary month to month are actual charges, not price changes: pass ALL of them in create_subscription.payments (every month listed, including ones equal to price), and do not call change_price or record_payment for them. Ignore total/sum columns. If no currency is shown, use the currency of the provider’s home market (T-Mobile, AT&T → USD; CUniq → HKD) and say in the reply which currency you assumed.',
-    '- Before creating, check list_subscriptions for the same service; if it already exists, propose update_subscription / change_price / record_payment instead of a duplicate.',
+    '- Before creating, search list_subscriptions by service and account. Same-name subscriptions may intentionally have different accounts, regions or uses. Preserve each one independently; never recommend merging or cancelling merely because names match. Update an existing record only when its identity and the user intent match; clarify ambiguous candidates using account, region and payment method.',
     '- If a required field (price, currency or cycle) truly cannot be inferred, ask one short question instead of guessing.',
-    '- Distinguish three ways to stop: non-renewal uses set_status cancel (immediate=false) with at as the last service day; voluntary early stopping uses cancel with immediate=true; provider-disabled access uses terminate with an optional reason. Immediate stops may include refund {amount,date?,settled?}; omit refund when none occurred. Terminated subscriptions must resubscribe using change_plan action=resume with a new phase, never reactivate. Refund currency must equal the subscription currency, and total refunds cannot exceed the current period paid amount.',
-    '- Other changes use the matching tool: update_subscription (details), change_price (price change from a date), change_plan (switch plan/region), set_status (pause/cancel/terminate/reactivate), delete_subscription (remove completely), record_payment (a charge happened / refund).',
-    '- Shared plans (合租/拼车): set_share to start or change sharing (seats include me) and to change the plan collection rule (rule: fee, bill_every; applies to members who follow it), save_share_member to add or edit a member (new members follow the rule by default; follow_rule=true/false switches between the rule and a custom fee per billing cycle, bill_every months), remove_share_member, record_receivable when a member paid me. get_carpool answers questions about a carpool: seats free, yearly cost vs. income, profit, who owes what.',
+    '- Distinguish three ways to stop: non-renewal uses set_status cancel (immediate=false) with at as the last service day; voluntary early stopping uses cancel with immediate=true; provider-disabled access uses terminate with an optional reason. Immediate stops may include refund {amount,date?,settled?}; omit refund when none occurred. When service really stopped and later restarted, resubscribe with change_plan action=resume and a new phase; use set_status reactivate only to undo a stop recorded by mistake (it removes the stop entirely). Refund currency must equal the subscription currency, and total refunds cannot exceed the current period paid amount.',
+    '- Stopping dates are never assumed: set_status cancel/terminate needs at = the real date, or at=null when the user only says it already stopped. To correct an existing stop (its date, non-renewal vs immediate, reason or refund), call set_status with edit=true and only the changed fields; never resubscribe or delete to fix it. A whole history in one go (several phases, every past charge, an already-stopped record) can use save_subscription with the complete record; split payments use funding [{method, amount}] in record_payment / create_subscription payments.',
+    '- Bundled perks and add-ons (附赠 / 关联订阅): when a subscription includes another service for free (e.g. Google AI Ultra includes YouTube Premium) or unlocks a discounted add-on, pass bundle: { parent: "<parent id or name>", follow: true } (default follow=true follows the parent lifecycle; follow=false for an independent billing cycle). Use price 0 for free included perks (never invent a hypothetical MSRP; leave method omitted or null so no card is attached) and the actual discounted price for paid add-ons. If the user already has a standalone subscription for that service that becomes bundled from a date, use change_plan action=switch with plan.bundle to preserve its paid history instead of overwriting it. When creating both parent and bundled child in the same turn, create the parent first and link the child to its returned id.',
+    '- Other changes use the matching tool: update_subscription (details, notes, bonus, end), change_price (price change from a date), change_plan (switch plan/region), set_status (pause/cancel/terminate/reactivate; also accepts optional notes), delete_subscription (remove completely), record_payment (a charge happened / refund), record_transfer (cash paid to a previous owner when taking over a second-hand service, or received when handing it on), set_meters + add_readings (custom business data such as electricity, mileage or traffic recorded by date, separate from payments; usage, totals and unit price come from get_subscription.meters).',
+    '- Never set the deprecated expires field: Calends derives service expiry automatically from cycle, payments, bonus and end. Setting expires can fabricate incorrect chargeLeadDays.',
+    '- Prefer targeted tools (update_subscription, change_plan, record_payment, set_status) over save_subscription for routine updates. When using save_subscription on an existing subscription, copy untouched fields (especially icon, url, manageUrl, account, methodId, payments, share, proxy, meters, readings) verbatim from get_subscription.record — never invent or alter icon URLs unless the user asked. To clear erroneous renewalHistory or renewalOffsetDays on an existing record, explicitly pass null or [].',
+    '- Revising an unconfirmed draft from an earlier turn: nothing from earlier turns is saved unless the history contains "[note] The user confirmed ...". Always read get_subscription for the saved baseline, and carry over ALL still-intended unconfirmed changes from earlier drafts (such as recorded payments, settlements, phases or notes) into your replacement draft(s) so nothing is silently dropped; the UI automatically marks superseded earlier drafts.',
+    '- Correcting when a subscription started (update_subscription set.start, or change_plan action=edit set.start for a phase) keeps the billing day and later charge dates, as in the app; pass shift_billing=true only when the user says the charge dates themselves were wrong.',
+    '- Shared plans (合租/拼车): set_share to start or change sharing (seats include me) and to change the plan collection rule (rule: fee, bill_every; applies to members who follow it), save_share_member to add or edit a member (new members follow the rule by default; follow_rule=true/false switches between the rule and a custom fee per billing cycle, bill_every months), remove_share_member, record_receivable when a member paid me. A new member or proxy name without person links a same-name person from list_people or creates one (the card shows it); pass person when the user means a specific existing person. get_carpool answers questions about a carpool: seats free, yearly cost vs. income, profit, who owes what.',
     '- Member fee dates: fee_from defaults to today when no date is requested. Each call changes one dated point; later fee_history points remain. For an ongoing custom rate, also replace conflicting later points with that rate in the same turn. Never move the requested/default start to a future date to avoid a scheduled change. A follow_rule switch without a requested date also starts today, using the stored rule.',
-    '- Carpool collection: mid-period members align to the shared collection anchor; first_period defaults to prorate by actual days. For record_receivable, omit coverage and amount to use the member’s next unpaid collection; pass the actual amount when stated, even if different. Answer when to collect next and how much is pending from get_carpool results, never mental arithmetic.',
+    '- Carpool collection: mid-period members align to the shared collection anchor; first_period defaults to prorate by actual days. Receivables are per period: for record_receivable, omit periods and amount to cover the member’s earliest unsettled period; pass periods (period start dates from get_subscription) when the user names specific periods, count for several, and the actual amount when stated, even if different. Earlier unpaid periods may stay unpaid; use action=waive when the user forgives periods. Answer when to collect next and how much is pending from get_carpool results, never mental arithmetic.',
     '- For collection-rule previews, describe only returned fees, cycles, dates and member changes. Do not calculate annual income, savings or percentage changes unless a tool returns those metrics. Never label a larger after-value as a decrease.',
     '- Carpool details: if I use more than one seat myself, add one exempt member per extra seat (name e.g. "自己 · 第 2 台"). Money members already paid in the past → record_receivable for each payment with its date and amount, not just a note. If it is unclear whether an amount is per person or the total, take the reading that fits the other numbers and say which you chose.',
     '- History missing BEFORE an existing subscription’s start (e.g. it was a one-time purchase before it became a subscription) → change_plan action=earlier on that subscription; never create a separate subscription for it.',
     '- Drafts in the same turn build on each other: later tools already see earlier drafts (a new subscription’s id from create_subscription, a member just added). So do multi-step requests in ONE turn — e.g. create_subscription, then set_share on the returned id, then save_share_member for each member, then record_receivable. Never stop to ask the user to confirm an earlier card first; the user confirms all cards together, in order.',
+    '- Spending questions: for one calendar month ("how much in March", "this month vs last month") use get_insights section=month_report with month=YYYY-MM so numbers match the calendar (net cash incl. second-hand transfers). For a subset (a category, status, payment method, tag, region, search words or named subscriptions) use get_insights section=scope_report with filter. Use spending_stats for other periods or groupings (pass the same filter; include_transfers=true to count transfer cash). If a result has incomplete=true, say which currencies lack FX rates instead of treating the null amounts as zero.',
+    '- File center & collection receipts: use list_files (supports kind, receipt_scope="carpool"|"proxy", receipt, duplicate_only, query) to inspect invoices, contracts, and shared-plan/proxy collection screenshots, and update_file (with kind="receipt" and receipt=<receipt_id> from get_subscription or record_receivable) to relink existing files. Surface duplicate_receipt warnings when the same file is attached to multiple collection receipts.',
     '- After the tool calls, reply with one or two sentences summarizing what you drafted. For questions about spending, use the read tools and answer with concrete numbers.',
+    '- Verify drafts against the returned preview (subscription.service_expires, upcoming_phase, computed.after, next_charges, after, changes) and get_subscription before declaring a complex history complete: check actual payment dates/count, service-phase boundaries, renewal anchor, icon preservation, and known end/stop date against the user’s request. Describe only what the returned preview actually contains. With phases, payments belong inside the owning phase, never at the top level. Prefer one save_subscription for a complete multi-phase history; its schema includes a gift/early-renewal example. A free gift has price 0; an early payment date is not the paid phase start. Do not report unresolved steps as complete. No draft is saved until user confirmation.',
   ].join('\n');
 }
 
 type Emit = (event: Record<string, unknown>) => void;
+
+/** 交给模型的工具结果上限（字符） */
+const TOOL_RESULT_MAX = 24000;
+
+/**
+ * 工具结果太长时截断，避免撑爆上下文。截断后仍是合法 JSON：原文的前一部分放进 partial 字符串，
+ * 并注明已截断、原长度，模型不会把半截对象当成完整结果。
+ */
+export function toolContent(content: string, max = TOOL_RESULT_MAX): string {
+  if (content.length <= max) return content;
+  return JSON.stringify({
+    truncated: true,
+    original_chars: content.length,
+    note: 'Result too long and truncated; partial holds the beginning of the JSON text. Narrow the query (filters, a single subscription, a shorter period) for complete data.',
+    partial: content.slice(0, max),
+  });
+}
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
@@ -112,22 +169,44 @@ const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
  * 新增订阅的草稿补全：模型没给图标或链接时，按名称（和地区）查 App Store，
  * 名称对得上才采用，补上图标和链接，并告诉模型补了什么
  */
-export async function enrichDraft(args: Record<string, unknown>): Promise<{ args: Record<string, unknown>; filled: string[] }> {
+/** 名称拆成词：去掉套餐名（Premium、会员等）后按空格分词，每个词只留字母数字 */
+const words = (s: string) =>
+  s
+    .replace(/\s+(premium|plus|pro|max|family|team|business)$/i, '')
+    .replace(/\s*(个人|家庭|会员|年费|月费)$/u, '')
+    .split(/\s+/)
+    .map(norm)
+    .filter(Boolean);
+
+/**
+ * 订阅名与 App 名是否同一个产品：App 名取「-」「:」等之前的主名，两边按整词比较，一方的词是另一方的开头即可
+ * （Claude ~ Claude by Anthropic，Netflix 标准版 ~ Netflix，微博 会员 ~ 微博）；只共享半个词不算（车险 ≠ 车险计算器）。
+ */
+export function appMatches(name: string, appName: string): boolean {
+  const a = words(name);
+  const b = words(appName.split(/\s*[-–—|:：]\s*|[（(]/)[0] || appName);
+  if (a.join('').length < 2 || !b.length) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.every((w, i) => w === long[i]);
+}
+
+export async function enrichDraft(args: Record<string, unknown>, catalogue = false): Promise<{ args: Record<string, unknown>; filled: string[] }> {
   const name = decodeEntities(String(args.name ?? '').trim());
   const fixed: Record<string, unknown> = { ...args, ...(args.name != null ? { name } : {}) };
   // App Store 图标给的是 100px，卡片上显得糊：换成 256px
   if (typeof fixed.icon === 'string') fixed.icon = fixed.icon.replace(/\/\d+x\d+bb\.(jpg|png)$/, '/256x256bb.$1');
   args = fixed;
-  if (!name || (args.icon && args.url)) return { args, filled: [] };
+  // 传了 icon: "" 表示明确不要图标；常用服务由 create_subscription 自己补，别先被 App Store 结果占掉
+  const skipIcon = args.icon === '';
+  if (!name || ((args.icon || skipIcon) && args.url) || (catalogue && args.icon === undefined && exactServices(SERVICES, name).length === 1))
+    return { args, filled: [] };
   const country = String(args.region ?? 'us').toLowerCase();
   const hits = await searchAppStore(name, country).catch(() => []);
-  // 取名称的主干（去掉套餐名）去匹配 App 名
-  const stem = norm(name.split(/\s+(premium|plus|pro|max|family|team|business|个人|家庭|会员|年费|月费)\b/i)[0] || name);
-  const hit = hits.find((h) => stem.length >= 2 && (norm(h.name).startsWith(stem) || stem.startsWith(norm(h.name).slice(0, Math.max(3, stem.length)))));
+  const hit = hits.find((h) => appMatches(name, h.name));
   if (!hit) return { args, filled: [] };
   const filled: string[] = [];
   const out = { ...args };
-  if (!out.icon && hit.icon) {
+  if (!out.icon && !skipIcon && hit.icon) {
     out.icon = hit.icon.replace(/\/\d+x\d+bb\.(jpg|png)$/, '/256x256bb.$1');
     filled.push('icon');
   }
@@ -136,47 +215,6 @@ export async function enrichDraft(args: Record<string, unknown>): Promise<{ args
     filled.push('url');
   }
   return { args: out, filled };
-}
-
-/** 调一次 DeepSeek（流式），边收边把思考和正文推给前端 */
-async function complete(cfg: AssistantConfig, messages: ApiMessage[], emit: Emit, signal: AbortSignal): Promise<Turn> {
-  const effort = cfg.effort ?? 'low';
-  const res = await fetch(`${normBaseUrl(cfg.baseUrl)}/chat/completions`, {
-    method: 'POST',
-    signal,
-    headers: { authorization: `Bearer ${cfg.apiKey}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: cfg.model || 'deepseek-flash',
-      messages,
-      tools: ASSISTANT_TOOLS.map((x) => ({ type: 'function', function: { name: x.name, description: x.description, parameters: x.inputSchema } })),
-      stream: true,
-      stream_options: { include_usage: true },
-      thinking: { type: effort === 'none' ? 'disabled' : 'enabled' },
-      ...(effort === 'none' ? {} : { reasoning_effort: effort }),
-    }),
-  });
-  if (!res.ok || !res.body) {
-    const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-    throw Object.assign(new Error(body.error?.message ?? `HTTP ${res.status}`), { kind: errorKind(res.status), status: res.status });
-  }
-  const turn = emptyTurn();
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buf = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += value;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i).replace(/\r$/, '');
-      buf = buf.slice(i + 1);
-      const d = applyLine(turn, line);
-      if (d?.reasoning) emit({ type: 'reasoning', delta: d.reasoning });
-      if (d?.text) emit({ type: 'text', delta: d.text });
-    }
-  }
-  if (buf) applyLine(turn, buf);
-  return turn;
 }
 
 /**
@@ -189,41 +227,54 @@ export function chat(env: Env, body: { history?: ApiMessage[]; text?: string; im
   const writer = stream.writable.getWriter();
   const enc = new TextEncoder();
   const emit: Emit = (ev) => void writer.write(enc.encode(`data: ${JSON.stringify(ev)}\n\n`)).catch(() => {});
+  // 深度思考或 Cloudflare 边缘长等待时定期发 SSE 注释心跳，防止中间代理因流空闲而断开连接
+  const heartbeat = setInterval(() => {
+    if (!signal.aborted) void writer.write(enc.encode(': ping\n\n')).catch(() => {});
+  }, 15_000);
 
   void (async () => {
     const added: ApiMessage[] = [];
     try {
       const cfg = await getConfig(env);
-      if (!cfg?.apiKey) throw Object.assign(new Error(t('server.assistant.noKey')), { kind: 'config' });
+      if (!cfg || !isConfigured(cfg)) throw Object.assign(new Error(t('server.assistant.noKey')), { kind: 'config' });
+      const preset = resolveProvider(cfg);
       const images = (body.images ?? []).filter((u) => typeof u === 'string' && u.startsWith('data:image/')).slice(0, 8);
       const user = userMessage(String(body.text ?? ''), images);
       added.push(user);
       const history = dropOldImages(Array.isArray(body.history) ? body.history : [], 0);
+      // 同轮内的活跃消息列表保留各家 Provider 元数据（如 Anthropic thinking signature / Gemini thoughtSignature）
+      const liveMessages: ModelMessage[] = toModelMessages([...history, user], preset.protocol);
       // 这一问里的草稿叠在一起，后面的工具能看到前面的草稿
-      const ctx = { env, overlay: new Map() };
+      const ctx = { env, overlay: new Map(), access: { client: 'assistant', scope: 'write' } } satisfies ToolCtx;
+      const sysPrompt = await systemPrompt(env);
       const drafted = new Set<string>();
+      let failures: ToolFailure[] = [];
+      let exhausted = true;
       for (let round = 0; round < MAX_ROUNDS; round++) {
-        const messages: ApiMessage[] = [{ role: 'system', content: await systemPrompt(env) }, ...history, ...added];
-        const turn = await complete(cfg, messages, emit, signal);
-        added.push(assistantMessage(turn));
+        const { turn, responseMessages } = await streamTurn(cfg, sysPrompt, liveMessages, ASSISTANT_TOOLS, emit, signal);
+        const asstMsg = assistantMessage(turn);
+        added.push(asstMsg);
+        if (responseMessages.length) liveMessages.push(...responseMessages);
+        else liveMessages.push(...toModelMessages([asstMsg], preset.protocol));
         if (turn.usage) emit({ type: 'usage', ...turn.usage });
         const calls = turn.toolCalls.filter(Boolean);
-        if (!calls.length) break;
+        if (!calls.length) {
+          exhausted = false;
+          break;
+        }
         emit({ type: 'step' });
+        const toolResults: Array<{ type: 'tool-result'; toolCallId: string; toolName: string; output: { type: 'text'; value: string } }> = [];
         for (const call of calls) {
           const tool = ASSISTANT_TOOLS.find((x) => x.name === call.function.name);
           const { args, error: parseError } = parseArgs(call.function.arguments);
           // 同一问里重复出同一个写操作草稿：不再执行、不显示，直接告诉模型已经有了
-          const sig = `${call.function.name}:${JSON.stringify({ ...args, dry_run: undefined })}`;
+          const sig = draftSignature(call.function.name, args);
           if (tool?.write && drafted.has(sig)) {
-            added.push({
-              role: 'tool',
-              tool_call_id: call.id,
-              content: JSON.stringify({ duplicate: true, note: 'This exact draft was already shown to the user in this turn. Do not call it again.' }),
-            });
+            const dup = JSON.stringify({ duplicate: true, note: 'This exact draft was already shown to the user in this turn. Do not call it again.' });
+            added.push({ role: 'tool', tool_call_id: call.id, content: dup });
+            toolResults.push({ type: 'tool-result', toolCallId: call.id, toolName: call.function.name, output: { type: 'text', value: dup } });
             continue;
           }
-          if (tool?.write) drafted.add(sig);
           emit({ type: 'tool', id: call.id, name: call.function.name, args, status: 'running' });
           let content: string;
           try {
@@ -231,22 +282,14 @@ export function chat(env: Env, body: { history?: ApiMessage[]; text?: string; im
             if (parseError) throw new Error(`invalid arguments: ${parseError}`);
             if (tool.write) {
               const { args: full, filled } =
-                tool.name === 'create_subscription' || tool.name === 'update_subscription' ? await enrichDraft(args) : { args, filled: [] as string[] };
+                tool.name === 'create_subscription' || tool.name === 'update_subscription'
+                  ? await enrichDraft(args, tool.name === 'create_subscription')
+                  : { args, filled: [] as string[] };
               const draft = { ...full, dry_run: true };
               const preview = await tool.run(draft, ctx);
-              const { dry_run: _d, ...clean } = draft as Record<string, unknown>;
-              const pv = preview as {
-                created?: { id: string };
-                member?: { id: string; leave_refund?: { amount: number; currency: string; date: string; note?: string } | null };
-                subscription?: { id?: string; members?: Array<{ id: string; name: string }> };
-                receipt?: { amount: number; currency: string; date: string; from: string; until: string };
-              };
-              // 把默认收款展开到确认参数：卡片显示实际金额，确认时沿用预览的覆盖区间。
-              if (tool.name === 'record_receivable' && pv.receipt) Object.assign(clean, pv.receipt);
-              if (tool.name === 'save_share_member' && clean.leave_refund && pv.member?.leave_refund) clean.leave_refund = pv.member.leave_refund;
-              if (pv.created) clean.id = pv.created.id;
-              if (tool.name === 'create_subscription' && pv.subscription?.id) clean.id = pv.subscription.id;
-              if (tool.name === 'save_share_member' && !clean.member && pv.member) clean.id = pv.member.id;
+              const clean = confirmationArgs(tool.name, draft, preview);
+              drafted.add(sig);
+              failures = remainingFailures(failures, tool.name, args, preview);
               emit({ type: 'tool', id: call.id, name: tool.name, args: clean, status: 'done' });
               emit({ type: 'proposal', id: call.id, tool: tool.name, args: clean, preview, filled });
               content = JSON.stringify({
@@ -257,11 +300,14 @@ export function chat(env: Env, body: { history?: ApiMessage[]; text?: string; im
               });
             } else {
               const result = await tool.run(args, ctx);
+              failures = remainingFailures(failures, tool.name, args, result);
               emit({ type: 'tool', id: call.id, name: tool.name, args, status: 'done', result });
               content = JSON.stringify(result);
             }
           } catch (e) {
             const message = e instanceof Error ? e.message : String(e);
+            failures = failures.filter((f) => f.id !== call.id);
+            failures.push({ id: call.id, name: call.function.name, args, error: message });
             emit({ type: 'tool', id: call.id, name: call.function.name, args, status: 'error', error: message });
             const deletedNow = [...ctx.overlay.values()].some((v) => v === null);
             content = JSON.stringify({
@@ -269,16 +315,49 @@ export function chat(env: Env, body: { history?: ApiMessage[]; text?: string; im
               ...(deletedNow ? { hint: 'Subscriptions you drafted for deletion in this turn are already hidden; that is expected. Do not retry.' } : {}),
             });
           }
-          // 工具结果太长时截断，避免撑爆上下文
-          added.push({ role: 'tool', tool_call_id: call.id, content: content.length > 24000 ? `${content.slice(0, 24000)}…` : content });
+          const finalContent = toolContent(content);
+          added.push({ role: 'tool', tool_call_id: call.id, content: finalContent });
+          toolResults.push({ type: 'tool-result', toolCallId: call.id, toolName: call.function.name, output: { type: 'text', value: finalContent } });
+        }
+        if (toolResults.length) liveMessages.push({ role: 'tool', content: toolResults });
+      }
+      if (exhausted) {
+        try {
+          const limitNote = `[Execution limit] No tool calls remain. Summarize only successfully prepared drafts and list unfinished steps. Nothing has been saved. Unresolved errors: ${JSON.stringify(failures.map(({ name, error }) => ({ name, error })))}`;
+          const { turn: closing } = await streamTurn(
+            cfg,
+            sysPrompt,
+            [...liveMessages, { role: 'user', content: limitNote }],
+            undefined,
+            emit,
+            signal,
+            undefined,
+            0,
+          );
+          added.push(assistantMessage(closing));
+          if (closing.usage) emit({ type: 'usage', ...closing.usage });
+        } catch {
+          // Even if the provider cannot summarize, finish with an authoritative limit outcome.
+          if (signal.aborted) throw new Error('aborted');
         }
       }
-      emit({ type: 'done', messages: added });
+      const outcome: AssistantOutcome = {
+        status: exhausted ? 'limit' : failures.length ? 'partial' : 'complete',
+        drafts: drafted.size,
+        failures: failures.map(({ id, name, error }) => ({ id, name, error })),
+      };
+      if (outcome.status !== 'complete')
+        added.push({
+          role: 'user',
+          content: `[Execution status] ${JSON.stringify(outcome)}. Drafts are not saved. Do not treat this request as fully completed.`,
+        });
+      emit({ type: 'done', messages: added, outcome });
     } catch (e) {
-      const err = e as Error & { kind?: ErrorKind; status?: number };
+      const err = classifyError(e);
       if (signal.aborted) emit({ type: 'done', messages: added, aborted: true });
-      else emit({ type: 'error', kind: err.kind ?? 'network', status: err.status, message: err.message });
+      else emit({ type: 'error', kind: err.kind, status: err.status, message: err.message });
     } finally {
+      clearInterval(heartbeat);
       await writer.close().catch(() => {});
     }
   })();
@@ -292,12 +371,123 @@ export function chat(env: Env, body: { history?: ApiMessage[]; text?: string; im
 export async function apply(env: Env, b: { tool?: string; args?: Record<string, unknown> }) {
   const tool = ASSISTANT_TOOLS.find((x) => x.name === b.tool && x.write);
   if (!tool) throw new Error(t('server.assistant.badTool'));
-  return tool.run({ ...b.args, dry_run: false }, { env });
+  const before = await loadState(env, false);
+  const ctx: ToolCtx = { env, overlay: new Map(), access: { client: 'assistant', scope: 'write' } };
+  const preview = await tool.run({ ...b.args, dry_run: true }, ctx);
+  const args = confirmationArgs(tool.name, b.args ?? {}, preview);
+  const expected = (await state(ctx)).st;
+  const result = (await tool.run({ ...args, dry_run: false }, { env })) as Record<string, unknown>;
+  // The write has committed: a failed read-back must never invite blind retries.
+  let verification: WriteVerification;
+  try {
+    const fields = writeMismatches(before, expected, await loadState(env, false));
+    verification = { status: fields.length ? 'unverified' : 'verified', fields };
+  } catch {
+    verification = { status: 'unverified', fields: [] };
+  }
+  return { ...result, verification };
+}
+
+/** Freeze generated ids/defaults so preview, confirmation and read-back describe the same mutation. */
+export function confirmationArgs(name: string, args: Record<string, unknown>, preview: unknown): Record<string, unknown> {
+  const { dry_run: _dry, ...clean } = args;
+  const p = preview as {
+    created?: { id: string };
+    subscription?: { id: string; bundle?: { parent_id: string; follow: boolean } };
+    member?: { id: string; leave_refund?: unknown };
+    after?: {
+      id?: string;
+      periods?: string[];
+      amount?: number;
+      currency?: string;
+      cycle?: { unit: string; every: number };
+      methodId?: string;
+      date?: string;
+      bundle?: { parentId: string; follow?: boolean };
+      phases?: Array<{
+        start: string;
+        currency?: string;
+        cycle?: { unit: string; every: number };
+        methodId?: string;
+        bundle?: { parentId: string; follow?: boolean };
+      }>;
+    };
+    service_match?: { status?: string; applied?: { icon?: string; url?: string; category?: string } };
+  };
+  const pinBundle = (b: { parentId: string; follow?: boolean }) => ({
+    parent: b.parentId,
+    ...(b.follow === false ? { follow: false } : {}),
+  });
+  if (p.created?.id) clean.id = p.created.id;
+  if (name === 'create_subscription' && p.subscription?.id) clean.id = p.subscription.id;
+  if (name === 'create_subscription' && p.after?.bundle?.parentId) {
+    clean.bundle = pinBundle(p.after.bundle);
+    if (clean.currency === undefined && p.after.currency) clean.currency = p.after.currency;
+    if (clean.cycle === undefined && p.after.cycle) clean.cycle = p.after.cycle;
+    if (clean.method === undefined && !p.after.methodId) clean.method = null;
+  }
+  if (name === 'create_subscription' && p.service_match?.status === 'matched' && p.service_match.applied) {
+    const { icon, url, category } = p.service_match.applied;
+    if (icon && clean.icon === undefined) clean.icon = icon;
+    if (url && clean.url === undefined) clean.url = url;
+    if (category && clean.category === undefined) clean.category = category;
+  }
+  if (name === 'update_subscription' && clean.set && typeof clean.set === 'object') {
+    const set = clean.set as Record<string, unknown>;
+    if (set.bundle != null && p.subscription?.bundle?.parent_id) {
+      clean.set = {
+        ...set,
+        bundle: pinBundle({ parentId: p.subscription.bundle.parent_id, ...(p.subscription.bundle.follow === false ? { follow: false } : {}) }),
+      };
+    }
+  }
+  if (name === 'change_plan') {
+    if (clean.action === 'edit' && clean.set && typeof clean.set === 'object') {
+      const set = clean.set as Record<string, unknown>;
+      const edited = p.after?.phases?.find((x) => x.start === clean.at) ?? p.after;
+      if (set.bundle != null && edited?.bundle?.parentId) {
+        clean.set = { ...set, bundle: pinBundle(edited.bundle) };
+      }
+    } else if (clean.plan && typeof clean.plan === 'object') {
+      const plan = clean.plan as Record<string, unknown>;
+      const created = p.after?.phases?.find((x) => x.start === clean.at) ?? p.after;
+      if (created?.bundle?.parentId) {
+        clean.plan = {
+          ...plan,
+          bundle: pinBundle(created.bundle),
+          ...(plan.currency === undefined && created.currency ? { currency: created.currency } : {}),
+          ...(plan.cycle === undefined && created.cycle ? { cycle: created.cycle } : {}),
+          ...(plan.method === undefined && !created.methodId ? { method: null } : {}),
+        };
+      } else if (clean.action === 'switch' && plan.bundle === undefined) {
+        clean.plan = { ...plan, bundle: null };
+      }
+    }
+  }
+  if (name === 'save_subscription' && p.subscription?.id && clean.subscription && typeof clean.subscription === 'object') {
+    const sub: Record<string, unknown> = { ...(clean.subscription as Record<string, unknown>), id: p.subscription.id };
+    if (p.service_match?.status === 'matched' && p.service_match.applied) {
+      const { icon, url, category } = p.service_match.applied;
+      if (icon && sub.icon === undefined) sub.icon = icon;
+      if (url && sub.url === undefined) sub.url = url;
+      if (category && sub.category === undefined) sub.category = category;
+    }
+    clean.subscription = sub;
+  }
+  if (name === 'save_share_member' && !clean.member && p.member) clean.id = p.member.id;
+  if (name === 'save_share_member' && clean.leave_refund && p.member?.leave_refund) clean.leave_refund = p.member.leave_refund;
+  if (name === 'record_receivable' && p.after?.periods) {
+    const { id, periods, amount, currency, date } = p.after;
+    Object.assign(clean, { id, periods, date }, amount != null ? { amount, currency } : {});
+    delete clean.count;
+  }
+  return clean;
 }
 
 // ---------- 聊天记录：存在服务端，多台设备共用；「新对话」只是开新的一段，清空要在设置里明确操作 ----------
 
-const CHAT_MAX = 1_500_000;
+/** 一段对话存成一行：按 UTF-8 字节计，与名册同为 1.8 MB，留在 D1 单行 2 MB 的上限以内 */
+const CHAT_MAX_BYTES = 1_800_000;
 
 /** 全部对话，按开始时间从早到晚 */
 export async function listChats(env: Env): Promise<unknown[]> {
@@ -312,7 +502,7 @@ export async function saveChat(env: Env, id: string, body: unknown): Promise<voi
   const b = body as { createdAt?: unknown; turns?: unknown; history?: unknown } | null;
   if (!b || !Array.isArray(b.turns) || !Array.isArray(b.history)) throw new Error('invalid chat');
   const data = JSON.stringify({ createdAt: typeof b.createdAt === 'string' ? b.createdAt : new Date().toISOString(), turns: b.turns, history: b.history });
-  if (data.length > CHAT_MAX) throw new Error('chat too large');
+  if (new TextEncoder().encode(data).length > CHAT_MAX_BYTES) throw new Error('chat too large');
   await env.DB.prepare(
     `INSERT INTO chats (id, data, updated_at) VALUES (?1, ?2, datetime('now')) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
   )

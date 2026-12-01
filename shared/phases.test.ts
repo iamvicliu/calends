@@ -3,38 +3,55 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   activePhases,
+  billingPeriod,
   chargesBetween,
   convert,
   currentPhase,
   effectiveStatus,
   FALLBACK_FX,
+  migrateLegacyRefunds,
+  migrateStored,
+  refundsOf,
   monthlyGross,
   monthlyMine,
+  newShapeError,
   nextCharge,
   phaseAt,
   phaseLanes,
+  paidServedDays,
   phaseSubs,
   servedTime,
+  shareLastDay,
+  stopSummary,
+  subError,
   totals,
 } from './billing.ts';
+import { applyStopForm, editStop, stopForm, stopPreview } from './stop-form.ts';
 import { contributionOn, events, prepaidValue } from './metrics.ts';
 import {
   affectedPriceCharges,
+  cancelAtEnd,
   changePrice,
   editPhase,
   editPricePoint,
+  movePhaseStart,
   removePricePoint,
   pricePoints,
   deletePayment,
   dropPlan,
   prependPlan,
+  reactivate,
+  resume,
   removePhase,
   savePayment,
   setPhaseEnd,
+  stopSubscription,
   switchPlan,
   syncPhase,
   toEditForm,
 } from './phases.ts';
+import { prepareSubWrite } from './sub-write.ts';
+import { netCost } from './transfers.ts';
 import { DEFAULT_SETTINGS, type AppState, type Subscription } from './types.ts';
 
 const base = (o: Partial<Subscription> = {}): Subscription => ({
@@ -233,6 +250,28 @@ test('并行期间实际在订的天数不重复计，没有断档', () => {
     servedTime(gap, '2026-07-15').gaps.map((g) => g.days),
     [46],
   );
+});
+
+test('实际每月的分母：预付费算到已付那期结束，扣款当天不按两期计', () => {
+  // 线上反馈：10/10 起月付，11/10 刚付了 11/10–12/09，「实际每月」显示约两期月费
+  const s = base({ start: '2026-10-10', price: 124.99 });
+  const today = '2026-11-10';
+  const paid = chargesBetween(s, s.start, today, today);
+  assert.equal(paid.length, 2);
+  assert.equal(servedTime(s, today).days, 31);
+  const days = paidServedDays(s, paid, today);
+  assert.equal(days, 61); // 10/10 → 12/10
+  // 后付费：账单结清的是过去的一期，分母不变
+  const post = base({ start: '2026-10-10', billing: 'postpaid' });
+  assert.equal(paidServedDays(post, chargesBetween(post, post.start, today, today), today), 31);
+  // 已停止：不超过结束日
+  const ended = base({ start: '2026-10-10', end: '2026-11-20', status: 'ended' });
+  assert.equal(paidServedDays(ended, chargesBetween(ended, ended.start, today, today), today), 42);
+  // MCP net_cost 与详情页同一口径
+  near(netCost(stateOf([s]), s, today, 'USD').perMonth, (2 * 124.99) / (61 / 30.4375));
+  // 旧阶段 11/24 结束、新阶段 11/25 起：11/10 那笔的覆盖期截到 11/24
+  const moved = switchPlan(base({ start: '2026-10-10' }), '2026-11-25', TR);
+  assert.equal(paidServedDays(moved, chargesBetween(moved, moved.start, '2026-11-12', '2026-11-12'), '2026-11-12'), 46);
 });
 
 test('预付余值：并行中旧区域没用完的部分也算', () => {
@@ -450,4 +489,409 @@ test('change_plan 编辑整个价格历史：排序、最新价保持一致，�
     }),
   );
   assert.throws(() => editPhase(s, s.start, { priceHistory: [{ from: '2026-01-15', amount: 10 }] }));
+});
+
+test('上一段结束日等于下一段开始日：新写入拒绝，已存的旧记录仍可保存，真并行和无缝切换照常', () => {
+  // 线上 X：月付 10/13 起、结束日误写成 11/13，年付 11/13 起，结果 11/13 月付与年付各扣一次
+  const seamless = switchPlan(base({ start: '2026-10-13' }), '2026-11-13', { price: 300, currency: 'USD', cycle: { unit: 'year', every: 1 } });
+  const bad: Subscription = { ...seamless, phases: [{ ...seamless.phases![0], end: '2026-11-13' }, seamless.phases![1]] };
+  assert.deepEqual(dates(bad, '2026-11-13', '2026-11-13'), ['2026-11-13 USD', '2026-11-13 USD']);
+  assert.ok(newShapeError(seamless, bad));
+  assert.equal(newShapeError(bad, bad), undefined);
+  assert.equal(newShapeError(undefined, seamless), undefined);
+  assert.equal(newShapeError(undefined, overlap()), undefined);
+  assert.deepEqual(dates(seamless, '2026-11-13', '2026-11-13'), ['2026-11-13 USD']);
+  assert.throws(() => setPhaseEnd(seamless, '2026-10-13', '2026-11-13'));
+  assert.equal(setPhaseEnd(seamless, '2026-10-13', '2026-11-12').phases![0].end, '2026-11-12');
+});
+
+test('结束日不撞下一段开始日：并行时在切换日停用、开始日提前一天、补前段、隔段相撞', () => {
+  // 并行期间恰在新一段开始那天停用：较早那段截到前一天，存得进去
+  const ov = overlap();
+  const st = stopSubscription(ov, '2026-06-01', 'cancel', '2026-06-01');
+  assert.deepEqual(
+    st.phases!.map((p) => [p.start, p.end]),
+    [
+      ['2026-01-15', '2026-05-31'],
+      ['2026-06-01', '2026-06-01'],
+    ],
+  );
+  assert.equal(newShapeError(ov, st), undefined);
+  // 无缝切换后把新段开始日提前一天：上一段结束日跟着挪
+  const seamless = switchPlan(base(), '2026-03-01', TR);
+  const moved = movePhaseStart(seamless, '2026-03-01', '2026-02-28');
+  assert.equal(moved.phases![0].end, '2026-02-27');
+  assert.equal(newShapeError(seamless, moved), undefined);
+  // 补前段的 until 不能等于原第一段开始日
+  assert.throws(() => prependPlan(base(), '2025-06-01', TR, '2026-01-15'));
+  // 并行跨过中间一段、结束日恰好等于再下一段的开始日，同样拦下
+  const three: Subscription = {
+    ...seamless,
+    phases: [{ ...seamless.phases![0], end: '2026-05-01' }, seamless.phases![1], { ...seamless.phases![1], start: '2026-05-01' }],
+  };
+  assert.ok(newShapeError(seamless, three));
+});
+
+test('结束日不撞新开始日：更早的并行段同样往前收一天，暂停中排好的计划在停用日撤掉', () => {
+  const JP = { price: 1000, currency: 'JPY', cycle: { unit: 'month' as const, every: 1 }, region: 'JP' };
+  const ov = overlap();
+  const again = switchPlan(ov, '2026-08-15', JP);
+  assert.deepEqual(
+    again.phases!.map((p) => p.end),
+    ['2026-08-14', '2026-08-14', undefined],
+  );
+  assert.equal(newShapeError(ov, again), undefined);
+  const later = switchPlan(ov, '2026-09-01', JP);
+  const moved = movePhaseStart(later, '2026-09-01', '2026-08-15');
+  assert.equal(moved.phases![0].end, '2026-08-14');
+  assert.equal(newShapeError(later, moved), undefined);
+  const paused: Subscription = { ...switchPlan(base(), '2026-06-15', TR), status: 'paused', pausedAt: '2026-06-01' };
+  const st = stopSubscription(paused, '2026-06-20', 'cancel', '2026-06-15');
+  assert.deepEqual(
+    st.phases!.map((p) => [p.start, p.end]),
+    [['2026-01-15', '2026-06-15']],
+  );
+  assert.equal(newShapeError(paused, st), undefined);
+  // 那段已有付款时不删：停在这段上，旧段收到前一天
+  const paid: Subscription = { ...paused, phases: [paused.phases![0], { ...paused.phases![1], payments: [{ date: '2026-06-15', amount: 100 }] }] };
+  const kept = stopSubscription(paid, '2026-06-20', 'cancel', '2026-06-15');
+  assert.deepEqual(kept.phases![1].payments, [{ date: '2026-06-15', amount: 100 }]);
+  assert.equal(kept.phases![0].end, '2026-06-14');
+  assert.equal(newShapeError(paid, kept), undefined);
+  // 无缝衔接的新段提前多天，上一段一样收到前一天
+  const seamless = switchPlan(base(), '2026-03-20', TR);
+  assert.equal(movePhaseStart(seamless, '2026-03-20', '2026-03-10').phases![0].end, '2026-03-09');
+  // 存量坏数据（结束日已等于下一段开始日）在那天停用，较早那段同样截到前一天
+  const bad: Subscription = { ...seamless, phases: [{ ...seamless.phases![0], end: '2026-03-20' }, seamless.phases![1]] };
+  assert.equal(stopSubscription(bad, '2026-03-20', 'cancel', '2026-03-20').phases![0].end, '2026-03-19');
+});
+
+test('暂停中停用：暂停期间没发生的扣款不复活，停用日按填的记', () => {
+  const paused = base({ start: '2026-01-15', status: 'paused', pausedAt: '2026-06-01' });
+  const after = (s: Subscription, from = '2026-06-01') => chargesBetween(s, from, '2026-12-31', '2026-12-31').map((c) => c.date);
+  const phased = { ...switchPlan(base({ start: '2026-01-15' }), '2026-06-15', TR), status: 'paused' as const, pausedAt: '2026-06-01' };
+  for (const s of [paused, phased]) {
+    for (const at of ['2026-06-15', '2026-06-20']) {
+      const stopped = stopSubscription(s, '2026-06-20', 'cancel', at);
+      assert.deepEqual(after(stopped), []);
+      assert.equal(stopped.stop!.date, at);
+      assert.equal(stopped.stop!.paidThrough, at);
+      assert.equal(stopSummary(phaseSubs(stopped).at(-1)!)!.unusedDays, 0);
+      assert.equal(subError(stopped), undefined);
+    }
+  }
+  // 不续费同样不复活；预览与实际写入一致
+  const lapsed = cancelAtEnd(paused, '2026-07-14', '2026-06-20');
+  assert.equal(lapsed.end, '2026-07-14');
+  assert.equal(lapsed.stop!.pausedAt, '2026-06-01');
+  assert.deepEqual(after(lapsed), []);
+  assert.equal(subError(lapsed), undefined);
+  const form = { ...stopForm(paused, '2026-06-20'), mode: 'cancel' as const, date: '2026-06-20' };
+  assert.equal(stopPreview(paused, form, '2026-06-20').period.paidThrough, '2026-06-20');
+  const fromForm = applyStopForm(paused, form, '2026-06-20');
+  assert.equal(fromForm.stop!.paidThrough, '2026-06-20');
+  // 改已停用的信息不丢暂停；恢复订阅才清掉
+  const edited = editStop(fromForm, { mode: 'cancel', date: '2026-07-20' }, '2026-07-25');
+  assert.equal(edited.stop!.date, '2026-07-20');
+  assert.deepEqual(after(edited), []);
+  assert.equal(reactivate(fromForm).pausedAt, undefined);
+  // 已覆盖期内停用：未用天数照算，暂停不再留
+  const early = stopSubscription(paused, '2026-05-20', 'cancel', '2026-05-20');
+  assert.equal(early.stop!.pausedAt, undefined);
+  assert.equal(early.stop!.paidThrough, '2026-06-14');
+  const inPeriod = stopSubscription(paused, '2026-06-20', 'cancel', '2026-06-10');
+  assert.equal(inPeriod.stop!.paidThrough, '2026-06-14');
+  assert.equal(stopSummary(inPeriod)!.unusedDays, 4);
+  // 暂停正好落在续费日：那天的扣款没发生
+  const onDue = stopSubscription(base({ start: '2026-01-15', status: 'paused', pausedAt: '2026-06-15' }), '2026-06-20', 'cancel', '2026-06-20');
+  assert.deepEqual(after(onDue), []);
+  // 提前扣款：现金日已在暂停前的那期算已付，之后不再扣
+  const lead = stopSubscription(
+    base({ start: '2026-01-15', chargeLeadDays: 3, status: 'paused', pausedAt: '2026-06-13' }),
+    '2026-08-20',
+    'cancel',
+    '2026-08-20',
+  );
+  assert.deepEqual(after(lead, '2026-06-13'), []);
+  assert.equal(lead.stop!.paidThrough, '2026-08-20');
+  // 暂停日正好是新阶段开始日、断更后新段首日：都不复活
+  const boundary = { ...switchPlan(base({ start: '2026-01-15' }), '2026-06-01', TR), status: 'paused' as const, pausedAt: '2026-06-01' };
+  assert.deepEqual(after(stopSubscription(boundary, '2026-06-20', 'cancel', '2026-06-20')), []);
+  // 暂停后记下的实付保留，已付期从它算
+  const recorded = {
+    ...paused,
+    payments: [
+      { date: '2026-06-15', amount: 10 },
+      { date: '2026-07-15', amount: 10 },
+    ],
+  };
+  const kept = stopSubscription(recorded, '2026-07-20', 'cancel', '2026-07-20');
+  assert.deepEqual(after(kept), ['2026-06-15', '2026-07-15']);
+  assert.equal(kept.stop!.paidThrough, '2026-08-14');
+  // 暂停且带结束日、走表单退款：不复活，退款日照填
+  const dated = { ...paused, end: '2026-08-01' };
+  const datedStop = applyStopForm(dated, { ...stopForm(dated, '2026-08-20'), mode: 'cancel', date: '2026-08-01' }, '2026-08-20');
+  assert.deepEqual(after(datedStop), []);
+  // 暂停在开始日：首笔也不复活
+  assert.deepEqual(after(stopSubscription(base({ start: '2026-06-01', status: 'paused', pausedAt: '2026-06-01' }), '2026-06-20', 'cancel', '2026-06-20')), []);
+  // 后付费：暂停前那期照出最后一张账单，之后不再出
+  const bills = stopSubscription(
+    base({ start: '2026-01-15', billing: 'postpaid', status: 'paused', pausedAt: '2026-06-01' }),
+    '2026-06-20',
+    'cancel',
+    '2026-06-20',
+  );
+  assert.deepEqual(after(bills), ['2026-06-15']);
+  // 试用中暂停的单能停
+  const trial = base({ start: '2026-01-15', trialEnd: '2026-02-03', status: 'paused', pausedAt: '2026-06-01' });
+  assert.equal(subError(stopSubscription(trial, '2026-06-20', 'cancel', '2026-06-20')), undefined);
+  // 没在暂停的订阅不受影响
+  const active = stopSubscription(base({ start: '2026-01-15' }), '2026-06-20', 'cancel', '2026-06-20');
+  assert.equal(active.stop!.paidThrough, '2026-07-14');
+  assert.equal(active.stop!.pausedAt, undefined);
+  // 被停用后断更续订：旧段暂停留着，新段照常；成员应收、月度贡献都算到暂停前
+  const stopped = stopSubscription(paused, '2026-06-20', 'terminate', '2026-06-20');
+  const again = resume(stopped, '2026-09-01', TR);
+  assert.equal(subError(again), undefined);
+  assert.deepEqual(after(again).slice(0, 1), ['2026-09-01']);
+  assert.equal(shareLastDay(stopped), '2026-05-31');
+  assert.equal(contributionOn(stateOf([stopped]), stopped, '2026-06-10'), 0);
+  // 暂停后才开始的阶段上记过实付：不丢
+  const later = { ...switchPlan(base({ start: '2026-01-15' }), '2026-06-15', TR), status: 'paused' as const, pausedAt: '2026-06-01' };
+  const paidLater = { ...later, phases: [later.phases![0], { ...later.phases![1], payments: [{ date: '2026-06-15', amount: 100 }] }] };
+  assert.deepEqual(after(stopSubscription(paidLater, '2026-06-20', 'cancel', '2026-06-20')), ['2026-06-15']);
+});
+
+// 恢复暂停：暂停期间没发生的扣款不复活，阶段、价格和实际扣款都不动
+const paused = (o: Partial<Subscription> = {}): Subscription =>
+  ({ ...base(), start: '2026-01-10', status: 'paused', pausedAt: '2026-07-15', ...o }) as Subscription;
+const resumeRefs = { fx: { base: 'USD', rates: { USD: 1 } }, methods: [], subscriptions: [] } as unknown as Pick<AppState, 'fx' | 'methods' | 'subscriptions'>;
+const write = (previous: Subscription, next: Subscription, today: string) => {
+  const r = prepareSubWrite(previous, next, today, resumeRefs);
+  if (r.error !== undefined) throw new Error(r.error);
+  return r.sub;
+};
+const running = (s: Subscription): Subscription => ({ ...s, status: 'active', pausedAt: undefined });
+const days = (s: Subscription, today: string) =>
+  chargesBetween(s, '2026-06-01', '2026-12-31', today)
+    .filter((c) => !c.projected)
+    .map((c) => c.date);
+
+test('恢复暂停：暂停期间的扣款不复活，下一笔是恢复后的自然扣款日', () => {
+  const s = write(paused(), running(paused()), '2026-09-20');
+  assert.deepEqual(s.pauses, [{ from: '2026-07-15', to: '2026-09-20' }]);
+  assert.deepEqual(days(s, '2026-09-20'), ['2026-06-10', '2026-07-10']);
+  assert.equal(nextCharge(s, '2026-09-20'), '2026-10-10');
+  assert.equal(s.phases, undefined);
+  assert.equal(s.price, paused().price);
+});
+
+test('恢复暂停：已付期内恢复不影响下一笔；恢复当天正好是扣款日照常扣', () => {
+  assert.equal(nextCharge(write(paused(), running(paused()), '2026-07-20'), '2026-07-20'), '2026-08-10');
+  assert.equal(nextCharge(write(paused(), running(paused()), '2026-08-10'), '2026-08-10'), '2026-08-10');
+});
+
+test('恢复暂停：当天暂停当天恢复、未来的暂停、未暂停的保存都不记区间', () => {
+  assert.equal(write(paused({ pausedAt: '2026-09-20' }), running(paused()), '2026-09-20').pauses, undefined);
+  assert.equal(write(paused({ pausedAt: '2026-10-01' }), running(paused()), '2026-09-20').pauses, undefined);
+  assert.equal(write(running(paused()), running(paused()), '2026-09-20').pauses, undefined);
+  assert.equal(write(paused(), paused({ pausedAt: '2026-07-20' }), '2026-09-20').pauses, undefined);
+});
+
+test('恢复暂停：同一次保存记的实付和暂停期内补记的实付都保留', () => {
+  const pay = { date: '2026-08-10', amount: 9 };
+  const s = write(paused(), running(paused({ payments: [pay] })), '2026-09-20');
+  assert.ok(days(s, '2026-09-20').includes('2026-08-10'));
+});
+
+test('恢复暂停：之后的整条保存改不动区间，新建时的非法区间被拒绝', () => {
+  const s = write(paused(), running(paused()), '2026-09-20');
+  const { pauses: _drop, ...stale } = s;
+  assert.deepEqual(write(s, stale as Subscription, '2026-09-25').pauses, s.pauses);
+  assert.deepEqual(write(s, { ...s, pauses: [] }, '2026-09-25').pauses, s.pauses);
+  assert.ok(newShapeError(s, { ...s, pauses: [{ from: '2026-09-20', to: '2026-07-15' }] }));
+});
+
+test('恢复暂停：暂停中停用后重新激活同样不复活', () => {
+  const stopped = paused({
+    status: 'cancelled',
+    pausedAt: undefined,
+    end: '2026-08-01',
+    stop: { kind: 'cancel', date: '2026-08-01', paidThrough: '2026-08-09', pausedAt: '2026-07-15' },
+  });
+  const s = write(stopped, reactivate(stopped), '2026-09-20');
+  assert.deepEqual(s.pauses, [{ from: '2026-07-15', to: '2026-09-20' }]);
+  assert.equal(nextCharge(s, '2026-09-20'), '2026-10-10');
+});
+
+test('恢复暂停：多阶段的旧阶段不改，补录的新阶段扣款保留', () => {
+  const plan = { price: 20, currency: 'USD', cycle: { every: 1, unit: 'month' as const } };
+  const switched = write(paused(), switchPlan(paused(), '2026-08-01', plan), '2026-09-20');
+  assert.deepEqual(switched.pauses, [{ from: '2026-07-15', to: '2026-08-01' }]);
+  assert.deepEqual(days(switched, '2026-09-20'), ['2026-06-10', '2026-07-10', '2026-08-01', '2026-09-01']);
+  const resumed = write(paused(), resume(paused(), '2026-08-01', plan), '2026-09-20');
+  assert.equal(resumed.pauses, undefined);
+  assert.deepEqual(days(resumed, '2026-09-20'), ['2026-06-10', '2026-07-10', '2026-08-01', '2026-09-01']);
+});
+
+test('恢复暂停：买断的一次性扣款不变', () => {
+  const s = write(paused({ cycle: { every: 1, unit: 'lifetime' } }), running(paused({ cycle: { every: 1, unit: 'lifetime' } })), '2026-09-20');
+  assert.deepEqual(
+    chargesBetween(s, '2026-01-01', '2026-12-31', '2026-09-20').map((c) => c.date),
+    ['2026-01-10'],
+  );
+});
+
+test('恢复暂停：后付费历史账单不变，跨恢复日的一期只收恢复后的天数', () => {
+  const p = paused({ billing: 'postpaid', price: 31 });
+  const bills = (s: Subscription) => chargesBetween(s, '2026-06-01', '2026-10-31', '2026-10-31').map((c) => [c.date, c.amount]);
+  const s = write(p, running(p), '2026-08-20');
+  // 07-10 开始的那期在暂停前开始，账单不变；08-10 ~ 09-10 这期 31 天，08-20 恢复后用了 21 天
+  assert.deepEqual(
+    bills(s).slice(0, 3),
+    bills(running(p))
+      .slice(0, 2)
+      .concat([['2026-08-10', 31]]),
+  );
+  assert.deepEqual(
+    bills(s).find(([d]) => d === '2026-09-10'),
+    ['2026-09-10', 21],
+  );
+  assert.deepEqual(
+    bills(s).find(([d]) => d === '2026-10-10'),
+    ['2026-10-10', 31],
+  );
+  // 整期都在暂停里的没有账单
+  const long = write(p, running(p), '2026-09-20');
+  assert.ok(!bills(long).some(([d]) => d === '2026-09-10'));
+});
+
+test('恢复暂停：账期按原节奏，被跳过的那期已付为 0', () => {
+  const s = write(paused({ price: 30 }), running(paused({ price: 30 })), '2026-09-20');
+  const before = billingPeriod(s, '2026-07-12');
+  assert.equal(before.paidThrough, '2026-08-09');
+  assert.equal(before.paid, 30);
+  const during = billingPeriod(s, '2026-08-20');
+  assert.equal(during.from, '2026-07-10');
+  assert.equal(during.paidThrough, '2026-08-20');
+  const after = billingPeriod(s, '2026-09-25');
+  assert.equal(after.from, '2026-09-20');
+  assert.equal(after.paidThrough, '2026-10-09');
+  assert.equal(after.paid, 0);
+  assert.equal(billingPeriod(s, '2026-07-20').paid, 30);
+});
+
+test('恢复暂停：恢复后的退款以暂停前最后一笔为上限', () => {
+  const pays = [
+    { date: '2026-06-10', amount: 30 },
+    { date: '2026-07-10', amount: 30 },
+  ];
+  const s = write(paused({ price: 30, payments: pays }), running(paused({ price: 30, payments: pays })), '2026-09-20');
+  const refund = (amount: number) => ({ ...s, payments: [...pays, { date: '2026-09-25', amount: -amount, kind: 'refund' as const }] });
+  assert.equal(subError(refund(10)), undefined);
+  assert.ok(subError(refund(31)));
+});
+
+test('恢复暂停：暂停中停用后改回暂停，前一段照样记下', () => {
+  const stopped = paused({
+    status: 'cancelled',
+    pausedAt: undefined,
+    end: '2026-08-01',
+    stop: { kind: 'cancel', date: '2026-08-01', paidThrough: '2026-08-09', pausedAt: '2026-07-15' },
+  });
+  const again = write(stopped, { ...reactivate(stopped), status: 'paused', pausedAt: '2026-09-20' }, '2026-09-20');
+  assert.deepEqual(again.pauses, [{ from: '2026-07-15', to: '2026-09-20' }]);
+  const s = write(again, running(again), '2026-10-20');
+  assert.deepEqual(days(s, '2026-10-20'), ['2026-06-10', '2026-07-10']);
+  assert.equal(nextCharge(s, '2026-10-20'), '2026-11-10');
+});
+
+test('恢复暂停：恢复后停用只退一部分不算全额退款', () => {
+  const pays = [{ date: '2026-07-10', amount: 30 }];
+  const s = write(paused({ price: 30, payments: pays }), running(paused({ price: 30, payments: pays })), '2026-09-20');
+  const stopped = (amount: number) =>
+    stopSummary({
+      ...s,
+      status: 'cancelled',
+      end: '2026-09-25',
+      stop: { kind: 'cancel', date: '2026-09-25', paidThrough: '2026-10-09' },
+      payments: [...pays, { date: '2026-09-25', amount: -amount, kind: 'refund' }],
+    })!;
+  assert.equal(stopped(10).refundStatus, 'partial');
+  assert.equal(stopped(10).paid, 30);
+  assert.equal(stopped(30).refundStatus, 'full');
+});
+
+// 线上反馈：土区年付按比例退款被记成不带类型的负数扣款，历程里看不到退款
+test('旧退款写法：不带类型的负数付款读取与整条保存时都归为退款，金额不变', () => {
+  const legacy = switchPlan({ ...base({ start: '2026-04-13', price: 4 }), payments: [] }, '2026-07-13', {
+    price: 1979.99,
+    currency: 'TRY',
+    cycle: { unit: 'year', every: 1 },
+    region: 'TR',
+    methodId: 'tr',
+  });
+  const tr = legacy.phases!.at(-1)!;
+  tr.payments = [
+    { date: '2026-07-13', amount: 1979.99 },
+    { date: '2026-10-16', amount: -1470.07, note: '按比例退款' },
+  ];
+  const read = migrateStored(legacy);
+  assert.deepEqual(
+    read.phases!.at(-1)!.payments!.map((p) => [p.amount, p.kind]),
+    [
+      [1979.99, undefined],
+      [-1470.07, 'refund'],
+    ],
+  );
+  assert.equal(read.phases![0], legacy.phases![0], '没有旧退款的阶段原样返回');
+  assert.equal(migrateStored(read), read, '已转过的原样返回');
+  const refs = { fx: FALLBACK_FX, methods: [], subscriptions: [] } as unknown as Pick<AppState, 'fx' | 'methods' | 'subscriptions'>;
+  const saved = prepareSubWrite(legacy, legacy, '2026-11-23', refs);
+  assert.equal(saved.error, undefined);
+  assert.equal(saved.sub!.phases!.at(-1)!.payments![1].kind, 'refund');
+  const flat = migrateLegacyRefunds(base({ payments: [{ date: '2026-02-15', amount: -10 }] }));
+  assert.equal(flat.payments![0].kind, 'refund');
+});
+
+test('扣款对应的退款：同阶段同币种、落在服务期内的才算，提示框据此写退了多少', () => {
+  const sub = migrateStored(
+    switchPlan(
+      {
+        ...base({ start: '2026-04-13', price: 4 }),
+        payments: [
+          { date: '2026-04-13', amount: 4 },
+          { date: '2026-05-13', amount: 4 },
+          { date: '2026-05-20', amount: -1, kind: 'refund' },
+        ],
+      },
+      '2026-07-13',
+      {
+        price: 1979.99,
+        currency: 'TRY',
+        cycle: { unit: 'year', every: 1 },
+        region: 'TR',
+        methodId: 'tr',
+      },
+    ),
+  );
+  sub.phases!.at(-1)!.payments = [
+    { date: '2026-07-13', amount: 1979.99 },
+    { date: '2026-10-16', amount: -1470.07, kind: 'refund' },
+  ];
+  const charges = chargesBetween(sub, '2026-04-01', '2026-11-23', '2026-11-23');
+  const annual = charges.find((c) => c.amount === 1979.99)!;
+  assert.deepEqual(
+    refundsOf(annual).map((r) => r.amount),
+    [-1470.07],
+  );
+  const refund = charges.find((c) => c.kind === 'refund' && c.currency === 'TRY')!;
+  assert.deepEqual(refundsOf(refund), [], '退款本身没有退款');
+  // 前一阶段的月付：只认领自己阶段里的那笔退款，土耳其区的退款不算进来
+  const may = charges.find((c) => !c.kind && c.date === '2026-05-13')!;
+  assert.deepEqual(
+    refundsOf(may).map((r) => r.amount),
+    [-1],
+  );
+  assert.deepEqual(refundsOf(charges.find((c) => !c.kind && c.date === '2026-04-13')!), []);
 });

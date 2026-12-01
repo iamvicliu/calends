@@ -36,6 +36,7 @@
     "goTopup": "Top up",
     "site": "Situs web",
     "projection": "Tagihan mendatang",
+    "forfeit": "Hangus saat kedaluwarsa",
     "linked": "Langganan terhubung\n{count}",
     "none": "Tidak ada",
     "notes": "Catatan"
@@ -48,7 +49,7 @@
     "save": "Simpan",
     "modeAdd": "Top up",
     "modeSet": "Atur saldo sebenarnya",
-    "amount": "Jumlah ({ccy})",
+    "amount": "Jumlah",
     "actual": "Saldo sebenarnya",
     "estimate": "Perkiraan saat ini",
     "after": "Setelah disimpan",
@@ -68,12 +69,10 @@
   "editor": {
     "titleNew": "Tambah metode pembayaran",
     "titleEdit": "Edit metode pembayaran",
-    "confirmDelete": "Hapus “{name}”? Langganan yang terhubung tidak akan lagi memiliki metode pembayaran.",
     "deleted": "Dihapus",
     "delete": "Hapus",
     "cancel": "Batal",
     "saved": "Disimpan",
-    "done": "Selesai",
     "newName": "Metode pembayaran baru",
     "name": "Nama",
     "namePh": "BCA, App Store Türkiye…",
@@ -99,6 +98,11 @@
     "balance": "Saldo saat ini",
     "optional": "Opsional",
     "asOf": "Per tanggal",
+    "expires": "Saldo berlaku sampai",
+    "spentSince": "{spent} terpotong sejak saldo ini diatur, sekarang sekitar {current}.",
+    "spentForfeit": "{spent} terpotong sejak saldo ini diatur dan {forfeit} hangus pada {date}, sekarang sekitar {current}.",
+    "nextCharge": "{name} ({amount}) pada {date} juga akan dipotong dari saldo ini, sisa {after}. Jika sudah terpotong, catat dulu.",
+    "todayIncluded": "{name} ({amount}) hari ini dianggap sudah termasuk dalam saldo ini. Jika belum terpotong, perbarui besok.",
     "lowAlert": "Peringatan saldo rendah",
     "lowAlertOpt": { "other": "{count} hari sebelumnya" },
     "lowAlertAria": "Peringatan saldo",
@@ -111,8 +115,16 @@
     "bank": "Ikon bank",
     "none": "Belum diatur — menampilkan huruf pertama",
     "upload": "Unggah",
-    "linkBtn": "URL",
     "clear": "Hapus",
     "wide": "Logo teks lebar"
+  },
+  "delete": {
+    "title": "Hapus “{name}”",
+    "usedBy": "{count} langganan memakai metode pembayaran ini.",
+    "usedInHistory": "{count} langganan lain pernah memakainya dalam riwayat.",
+    "isDefault": "Ini metode pembayaran default untuk langganan baru.",
+    "moveTo": "Pindahkan referensi ke",
+    "clear": "Kosongkan (tanpa metode pembayaran)",
+    "clearHint": "Paket yang memakainya tidak lagi punya metode pembayaran; tagihan yang dicatat padanya mengikuti paketnya. Pembayaran terpisah yang menyertakannya tidak lagi dipisah."
   }
 }

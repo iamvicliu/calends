@@ -1,6 +1,9 @@
 {
   "title": "Ajustes",
-  "days": { "one": "{count} dia", "other": "{count} dias" },
+  "days": {
+    "one": "{count} dia",
+    "other": "{count} dias"
+  },
   "logout": "Sair",
   "toast": {
     "saved": "Salvo",
@@ -20,12 +23,17 @@
     "startPageAria": "Página inicial",
     "baseCurrency": "Moeda base",
     "signedAmounts": "Sinais de entradas e saídas",
-    "signedAmountsSub": "Exibir − nas despesas e + nos reembolsos e recebimentos",
+    "gainColor": "Cores de ganho/perda",
+    "gainGreen": "Verde ganho, vermelho perda",
+    "gainRed": "Vermelho ganho, verde perda",
     "timezone": "Fuso horário",
     "weekStart": "Semana começa em",
     "weekStartAria": "Primeiro dia da semana",
     "monday": "Segunda-feira",
-    "sunday": "Domingo"
+    "sunday": "Domingo",
+    "telemetry": "Estatísticas de uso anônimas",
+    "telemetryForcedOff": "Desativadas nesta instalação",
+    "telemetryNote": "Conta apenas o uso e a versão. Suas assinaturas, valores e dados nunca são coletados."
   },
   "sidebar": {
     "thisMonth": "Este mês",
@@ -39,6 +47,7 @@
     "title": "Lembretes",
     "lead": "Lembrar",
     "sameDay": "No dia",
+    "never": "Nunca",
     "hour": "Enviar às",
     "monthly": "Prévia mensal no dia 1º",
     "test": "Enviar lembrete de teste para todos os canais",
@@ -46,17 +55,24 @@
     "channelError": "{channel}: {error}",
     "errorSep": "; ",
     "testSent": "Lembrete de teste enviado",
-    "preview": "Ver os lembretes de hoje"
+    "preview": "Ver os lembretes de hoje",
+    "log": "Registro de envios"
   },
   "today": {
     "recent": "Envios recentes",
     "title": "Hoje ({day})",
-    "items": { "one": "{count} item", "other": "{count} itens" }
+    "items": {
+      "one": "{count} item",
+      "other": "{count} itens"
+    }
   },
   "books": {
     "title": "Contabilidade",
     "defaultMethod": "Forma de pagamento padrão",
-    "unassigned": { "one": "{count} assinatura está sem forma de pagamento", "other": "{count} assinaturas estão sem forma de pagamento" },
+    "unassigned": {
+      "one": "{count} assinatura está sem forma de pagamento",
+      "other": "{count} assinaturas estão sem forma de pagamento"
+    },
     "assignAllDone": {
       "one": "{count} assinatura definida com a forma de pagamento padrão",
       "other": "{count} assinaturas definidas com a forma de pagamento padrão"
@@ -71,7 +87,10 @@
     "updated": "Câmbio atualizado",
     "history": "Cotações históricas",
     "earliest": "Desde {date}",
-    "coverage": { "one": "{covered} / {count} dia", "other": "{covered} / {count} dias" },
+    "coverage": {
+      "one": "{covered} / {count} dia",
+      "other": "{covered} / {count} dias"
+    },
     "fill": "Completar cotações ausentes",
     "historyUpdated": "Cotações históricas atualizadas"
   },
@@ -101,7 +120,7 @@
   },
   "data": {
     "title": "Dados",
-    "importCsv": "Importar CSV",
+    "importCsv": "Importar dados",
     "restore": "Restaurar backup",
     "exportCsv": "Exportar CSV",
     "backup": "Exportar backup completo"
@@ -113,30 +132,50 @@
     "warning": "Seus dados atuais serão totalmente substituídos pelo backup. Não é possível desfazer — considere exportar um backup antes.",
     "subs": "Assinaturas",
     "methods": "Formas de pagamento",
-    "count": { "one": "{count}", "other": "{count}" },
+    "count": {
+      "one": "{count}",
+      "other": "{count}"
+    },
     "time": "Backup feito em",
     "format": "Formato",
-    "legacy": "Backup antigo: só assinaturas e formas de pagamento"
+    "legacy": "Backup antigo: só assinaturas e formas de pagamento",
+    "unlock": "Desbloquear",
+    "wrongPassphrase": "Frase secreta incorreta"
   },
   "import": {
-    "title": { "one": "Importar {count} assinatura", "other": "Importar {count} assinaturas" },
+    "title": {
+      "one": "Importar {count} assinatura",
+      "other": "Importar {count} assinaturas"
+    },
     "confirmReplace": "Substituir vai apagar todas as assinaturas e formas de pagamento existentes. Continuar?",
     "replaceDone": "Importado (substituído)",
     "replaceAll": "Substituir tudo",
     "mergeDone": "Importado (mesclado)",
     "merge": "Adicionar aos existentes",
     "newMethods": "Novas formas de pagamento serão criadas: {names}",
-    "sep": ", "
+    "sep": ", ",
+    "history": "Só são estimadas cobranças a partir da importação. O histórico anterior não é reconstruído.",
+    "owner": "Conta no backup",
+    "choose": "Escolher…",
+    "independent": "Assinaturas com o mesmo nome ficam separadas.",
+    "include": "Incluir",
+    "every": "A cada",
+    "next": "Próximo pagamento",
+    "paused": "Importada como pausada; confira antes de retomar.",
+    "reading": "Lendo arquivo…",
+    "formats": "CSV, backup ZIP ou banco SQLite"
   },
   "channels": {
-    "title": { "one": "Canais de notificação\n{count} ativo", "other": "Canais de notificação\n{count} ativos" },
+    "title": {
+      "one": "Canais de notificação\n{count} ativo",
+      "other": "Canais de notificação\n{count} ativos"
+    },
     "empty": "Nenhum canal ainda — os lembretes não serão enviados.",
     "test": "Testar",
     "testFailed": "Não foi possível enviar",
     "testSent": "Mensagem de teste enviada",
     "add": "Adicionar canal",
     "addKind": "Adicionar {name}",
-    "confirmDelete": "Apagar o canal “{name}”?",
     "delete": "Apagar",
     "save": "Salvar",
     "fillField": "Preencha {field}",
@@ -202,31 +241,46 @@
     "unknownBrowser": "Navegador desconhecido",
     "ago": {
       "justNow": "Ativo agora mesmo",
-      "minutes": { "one": "há {count} minuto", "other": "há {count} minutos" },
-      "hours": { "one": "há {count} hora", "other": "há {count} horas" },
-      "days": { "one": "há {count} dia", "other": "há {count} dias" }
+      "minutes": {
+        "one": "há {count} minuto",
+        "other": "há {count} minutos"
+      },
+      "hours": {
+        "one": "há {count} hora",
+        "other": "há {count} horas"
+      },
+      "days": {
+        "one": "há {count} dia",
+        "other": "há {count} dias"
+      }
     },
     "thisDevice": "Este dispositivo",
     "signedInPasskey": "Entrou com chave de acesso em {time}",
     "signedInPassword": "Entrou com senha em {time}",
     "revoke": "Desconectar",
     "revoked": "Desconectado",
-    "passkeyFoot": "Com uma chave de acesso, você entra usando Face ID, Touch ID ou o código do dispositivo — sem senha.",
-    "passkeyUnsupported": "Este navegador não suporta chaves de acesso.",
     "lastUsed": "Último uso {time}",
     "addedAt": "Adicionada {time}",
-    "confirmRemovePasskey": "Remover a chave de acesso “{name}”?",
     "remove": "Remover",
+    "rename": "Renomear",
     "removed": "Removida",
     "addPasskey": "Adicionar chave de acesso",
     "alreadyBound": "Este dispositivo já tem uma chave de acesso",
     "changePassword": "Alterar senha",
     "devices": "Dispositivos conectados",
-    "devicesCount": { "one": "Dispositivos conectados\n{count}", "other": "Dispositivos conectados\n{count}" },
-    "devicesFoot": "Ao atingir o limite, o dispositivo inativo há mais tempo é desconectado automaticamente. As localizações são estimadas pelo IP e podem não ser precisas.",
+    "devicesCount": {
+      "one": "Dispositivos conectados\n{count}",
+      "other": "Dispositivos conectados\n{count}"
+    },
     "maxSessions": "Máximo de dispositivos conectados",
-    "maxSessionsSaved": { "one": "Até {count} dispositivo", "other": "Até {count} dispositivos" },
-    "deviceCount": { "one": "{count} dispositivo", "other": "{count} dispositivos" },
+    "maxSessionsSaved": {
+      "one": "Até {count} dispositivo",
+      "other": "Até {count} dispositivos"
+    },
+    "deviceCount": {
+      "one": "{count} dispositivo",
+      "other": "{count} dispositivos"
+    },
     "confirmLogoutOthers": "Desconectar todos os outros dispositivos?",
     "loggedOutOthers": "Outros dispositivos desconectados",
     "logoutOthers": "Desconectar todos os outros dispositivos",
@@ -236,7 +290,6 @@
     "passwordFoot": "Mínimo de 8 caracteres. Ao alterar, todos os dispositivos exceto este serão desconectados.",
     "currentPassword": "Senha atual",
     "newPassword": "Nova senha",
-    "minLength": "Mínimo de 8 caracteres",
     "confirmPassword": "Confirmar nova senha"
   },
   "cat": {
@@ -265,7 +318,6 @@
       "one": "Mover a {count} assinatura dela para",
       "other": "Mover as {count} assinaturas dela para"
     },
-    "confirmDelete": "Excluir “{name}”?",
     "dragHandle": "Arraste para reordenar",
     "toast": {
       "created": "Categoria adicionada",
@@ -293,5 +345,182 @@
       "travel": "Viagem",
       "people": "Pessoas e estudo"
     }
+  },
+  "publicPage": {
+    "title": "Editar página pública",
+    "access": "Acesso público",
+    "back": "Voltar às configurações",
+    "reset": "Restaurar padrão",
+    "leave": "Há alterações não salvas. Sair mesmo assim?",
+    "leaveOk": "Sair",
+    "head": "Cabeçalho",
+    "browserTitle": "Título do navegador",
+    "avatarFollow": "Usar o avatar global",
+    "avatarLinkHint": "Os navegadores dos visitantes acessam este endereço diretamente, então o host dele pode ver o IP deles.",
+    "bio": "Texto",
+    "bioPlaceholder": "Aparece abaixo do título. Mantém as quebras de linha; não é traduzido.",
+    "sections": "Seções",
+    "remove": "Remover",
+    "emptyCard": "Ainda sem dados. Os visitantes não verão este cartão.",
+    "editTab": "Configurações",
+    "previewTab": "Prévia",
+    "desktop": "Computador",
+    "phone": "Celular",
+    "library": {
+      "metrics": "Números",
+      "charts": "Gráficos",
+      "lists": "Listas e tempo",
+      "bottom": "Fim da página"
+    },
+    "hintDrag": "Arraste um componente para a página ou clique para adicioná-lo ao final.",
+    "hintTap": "Toque para adicionar ao final da página.",
+    "backToLibrary": "Voltar aos componentes",
+    "headHint": "Clique no título, no texto ou no avatar da página para editar. Clique no botão de tema para ocultá-lo ou mostrá-lo.",
+    "autoSnap": "Encaixe automático",
+    "freePlace": "Posição livre",
+    "themeButton": "Botão de tema",
+    "themeHide": "Ocultar botão de tema",
+    "themeShow": "Mostrar botão de tema (oculto para visitantes)",
+    "metricCard": "Cartão de métrica",
+    "template": "Estilo",
+    "metricData": "Dados exibidos",
+    "addMetric": "Adicionar outro valor",
+    "widget": {
+      "stats": {
+        "name": "Visão geral",
+        "desc": "Gasto mensal e números principais"
+      },
+      "number": {
+        "name": "Número",
+        "desc": "Um número em destaque"
+      },
+      "trend": {
+        "name": "Tendência",
+        "desc": "Um número com minigráfico"
+      },
+      "compare": {
+        "name": "Comparar",
+        "desc": "Com o mesmo período do ano passado"
+      },
+      "share": {
+        "name": "Participação",
+        "desc": "Participação no gasto mensal"
+      },
+      "rows": {
+        "name": "Linhas",
+        "desc": "Até 4 números juntos"
+      },
+      "chart": {
+        "name": "Gráfico de barras",
+        "desc": "Cobranças mensais e tendência de gastos"
+      },
+      "composition": {
+        "name": "Composição",
+        "desc": "Gastos por categoria"
+      },
+      "treemap": {
+        "name": "Treemap",
+        "desc": "A área mostra quanto você gasta"
+      },
+      "waterfall": {
+        "name": "Variação mensal",
+        "desc": "O que foi adicionado, reajustado ou cancelado"
+      },
+      "fx": {
+        "name": "Moedas",
+        "desc": "Participação das moedas e variação das taxas"
+      },
+      "timeline": {
+        "name": "Linha do tempo",
+        "desc": "Cobranças dia a dia"
+      },
+      "calendar": {
+        "name": "Calendário",
+        "desc": "Quais dias têm cobrança"
+      },
+      "years": {
+        "name": "Linha do tempo de assinaturas",
+        "desc": "Quando cada assinatura esteve ativa"
+      },
+      "list": {
+        "name": "Lista de assinaturas",
+        "desc": "Tudo o que está em uso"
+      },
+      "tenure": {
+        "name": "Tempo de assinatura",
+        "desc": "Média e maior tempo mantido"
+      },
+      "changes": {
+        "name": "Alterações",
+        "desc": "Adicionadas, reajustadas e encerradas"
+      },
+      "ended": {
+        "name": "Canceladas",
+        "desc": "O que foi cancelado e o preço"
+      },
+      "lifetime": {
+        "name": "Compra única",
+        "desc": "Compras de pagamento único"
+      },
+      "footer": {
+        "name": "Rodapé",
+        "desc": "Nome do projeto e versão"
+      },
+      "pile": {
+        "name": "Pilha de ícones",
+        "desc": "Ícones caindo no fim da página"
+      },
+      "globe": {
+        "name": "Globo",
+        "desc": "Regiões das assinaturas ativas"
+      }
+    }
+  },
+  "update": {
+    "current": "Versão",
+    "available": "Atualização disponível",
+    "check": "Verificar atualizações",
+    "failed": "Falha na verificação",
+    "upToDate": "Atual",
+    "title": "Atualizar para v{version}",
+    "copy": "Copiar comando",
+    "copied": "Comando copiado",
+    "guide": "Guia de atualização",
+    "notes": "Notas da versão",
+    "howCloudflare": "Atualize pelo seu repositório: mescle a nova versão e faça push; a implantação é refeita automaticamente. Se você implanta a partir do código-fonte, execute de novo o comando de deploy.",
+    "howNode": "Atualize no seu servidor: baixe a nova imagem ou versão e reinicie.",
+    "howInstaller": "Atualize no seu servidor: execute este comando de novo.",
+    "howOther": "Atualize onde o Calends está implantado; não é possível atualizar por aqui.",
+    "backup": "Exporte um backup antes.",
+    "fullNotes": "Notas completas",
+    "allReleases": "Todas as versões"
+  },
+  "autobackup": {
+    "title": "Backup automático",
+    "off": "Desativado",
+    "failed": "Falha no backup",
+    "last": "Último backup",
+    "never": "Nenhum backup ainda",
+    "runNow": "Fazer backup agora",
+    "storage": "Armazenamento",
+    "kind": "Fazer backup em",
+    "endpoint": "Endpoint",
+    "bucket": "Bucket",
+    "folder": "Pasta",
+    "kept": "Salvo",
+    "encryption": "Criptografia",
+    "passphrase": "Frase secreta",
+    "confirm": "Confirmar frase secreta",
+    "mismatch": "As frases não coincidem",
+    "keep": "Manter",
+    "copies": {
+      "one": "cópia",
+      "other": "cópias"
+    },
+    "save": "Salvar",
+    "switchTo": "Mudar para {kind}",
+    "remove": "Remover",
+    "removed": "Backup automático removido",
+    "done": "Backup feito"
   }
 }

@@ -100,7 +100,18 @@
     "showDomainOff": "Herkese açık sayfada gizlenir",
     "tagsPlaceholder": "Boşlukla ayırın",
     "notesPlaceholder": "Notlar (isteğe bağlı)",
-    "pausedAt": "Duraklatma tarihi"
+    "pausedAt": "Duraklatma tarihi",
+    "plan": "Paket",
+    "iconImported": "Değiştirmek için URL veya emoji",
+    "iconImage": "Görsel simge",
+    "iconUpload": "Yükle",
+    "iconChange": "Simgeyi değiştir",
+    "iconUploadHelp": "PNG/JPEG/WebP yükleyin (en fazla 8 MB), 128 px'e küçültülür; görseli sürükleyip bırakabilir veya yapıştırabilirsiniz",
+    "iconClear": "Temizle",
+    "iconUploadInvalid": "Bu görsel kullanılamıyor: en fazla 8 MB PNG/JPEG/WebP seçin",
+    "iconUploadTooLarge": "Görsel sıkıştırıldıktan sonra hâlâ 64 KB’tan büyük: şeffaf arka planlı bir logo gibi daha sade bir görsel deneyin",
+    "billing": "Ödeme",
+    "settlement": "Faturalar ve ödemeler"
   },
   "share": {
     "none": "Yalnızca ben",
@@ -111,23 +122,9 @@
     "perHead": "Kişi başı {amount}",
     "ownerName": "Yönetici",
     "ownerPlaceholder": "Kime ödüyorsunuz",
-    "seats": "Toplam kişi (siz dahil)",
-    "memberN": "Üye {n}",
     "perPeriod": "Dönem başına pay",
     "paidUntil": "Ödendiği tarih",
-    "remove": "Kaldır",
-    "addMember": "Üye ekle",
-    "manageHint": "Plan kuralını izlemek ya da özel ücret ve dönem belirlemek için üyeye dokunun",
-    "follows": "Planı izler",
-    "custom": "Özel",
-    "nextDue": "Sonraki {date}",
-    "editMember": "Düzenle",
-    "overdue": {
-      "one": "{count} gün gecikti",
-      "other": "{count} gün gecikti"
-    },
-    "dueOn": "Vade {date}",
-    "confirmRemove": "Onayla"
+    "manageHint": "Kaydettikten sonra bu planı Ortak planlar bölümünde açıp üye ekleyin ve ödemeleri kaydedin."
   },
   "proxy": {
     "for": "Kimin için",
@@ -137,14 +134,15 @@
   },
   "more": {
     "title": "Diğer seçenekler",
+    "bundle": "Bağlı abonelikler",
     "intro": "Tanıtım teklifi",
     "bonus": "Ücretsiz süre",
     "remind": "Hatırlatma",
     "links": "Bağlantılar",
     "tags": "Etiketler",
     "notes": "Notlar",
-    "summary": "Tanıtım teklifi, ücretsiz süre, hatırlatma, bağlantılar, etiketler, notlar",
-    "summaryLt": "Bağlantılar, etiketler, notlar"
+    "summary": "Bağlı abonelikler, tanıtım teklifi, ücretsiz süre, hatırlatma, bağlantılar, etiketler, notlar",
+    "summaryLt": "Bağlı abonelikler, bağlantılar, etiketler, notlar"
   },
   "intro": {
     "has": "Tanıtım teklifi",
@@ -170,6 +168,8 @@
       "one": "Varsayılan ({count} gün önce)",
       "other": "Varsayılan ({count} gün önce)"
     },
+    "defaultSameDay": "Varsayılan (ödeme gününde)",
+    "defaultNever": "Varsayılan (hiçbir zaman)",
     "sameDay": "Ödeme gününde",
     "before": {
       "one": "{count} gün önce",
@@ -199,7 +199,13 @@
     "newPrice": "Yeni fiyat ({currency})",
     "priceLabel": "Fiyat",
     "planned": "Kesin değil, yalnızca planlanan",
-    "plannedHint": "Tahminlere yine dahil edilir ve ayrıntılarda “Planlandı” olarak işaretlenir. Daha sonra tek dokunuşla onaylayabilir veya iptal edebilirsiniz."
+    "plannedHint": "Tahminlere yine dahil edilir ve ayrıntılarda “Planlandı” olarak işaretlenir. Daha sonra tek dokunuşla onaylayabilir veya iptal edebilirsiniz.",
+    "credit": "Eski planın kullanılmayan {amount} tutarını mahsup et",
+    "renewal": "Sonraki ödeme {date}",
+    "renewalReset": "Yeniden başlat",
+    "renewalKeep": "Tarihi koru",
+    "firstPay": "İlk ödeme ({currency})",
+    "adjustPay": "Fark ({currency})"
   },
   "history": {
     "gapMonths": {
@@ -239,11 +245,25 @@
     },
     "amount": "Tutar ({currency})",
     "refundHint": "İade edilen tutarı girin; negatif olarak kaydedilir",
-    "settled": "Karttan çekilen (isteğe bağlı)",
     "settledCcy": "Kart para birimi",
     "settledAmount": "Kart tutarı",
-    "blank": "Boş bırakın",
-    "freezeHint": "Bu dönemdeki ödemeler şu anda ödeme döneminden tahmin ediliyor. Kaydettiğinizde bugüne kadarki tahmini ödemeler ({amount}) önce kayda dönüştürülür; bundan sonra esas alınan kayıtlardır. Gelecek ödemeler değişmez."
+    "orderAmount": "Sipariş tutarı",
+    "usageFoot": "{period} fatura dönemine kaydedilir",
+    "earlyHint": "Erken yenileme sayılır: {settles} dönemini kapatır, sonraki dönem {next}.",
+    "earlyExtra": "Bu ek bir ücret",
+    "earlyMulti": "Birden çok dönem mi ödendi? “Ayrı”ya geç",
+    "earlyTogether": "“Birlikte”ye dön",
+    "freezeHint": "Bu dönemdeki ödemeler şu anda ödeme döneminden tahmin ediliyor. Kaydettiğinizde bugüne kadarki tahmini ödemeler ({amount}) önce kayda dönüştürülür; bundan sonra esas alınan kayıtlardır. Gelecek ödemeler değişmez.",
+    "method": "Ödeme yöntemi",
+    "scopeOne": "Yalnızca bu ödeme",
+    "scopePhase": "Bu plan ({count})",
+    "scope": "Uygula",
+    "split": "Ödemeyi böl",
+    "unsplit": "Tek yöntem",
+    "sources": "Ödeme kaynakları",
+    "addSource": "Kaynak ekle",
+    "splitOk": "Toplam {amount}",
+    "splitLeft": "Dağıtılacak kalan: {amount}"
   },
   "timeline": {
     "home": "Bugüne dön (veya zaman çizelgesine çift tıklayın)"
@@ -251,6 +271,40 @@
   "ai": {
     "title": "Yapay zekâ ile doldur",
     "hint": "Fiş, ekran görüntüsü ya da metin yapıştırın; gerisi otomatik",
-    "go": "Yapıştır"
+    "go": "Yapıştır",
+    "open": "Asistanı aç",
+    "setup": "Makbuz yapıştırmak için YZ asistanını kurun"
+  },
+  "plan": {
+    "choose": {
+      "other": "{count} App Store paketi"
+    }
+  },
+  "billing": {
+    "prepaid": "Ön ödemeli",
+    "postpaid": "Sonradan ödemeli"
+  },
+  "settlement": {
+    "together": "Birlikte",
+    "separate": "Ayrı"
+  },
+  "bundle": {
+    "parent": "Bağlı olduğu",
+    "none": "Yok (bağımsız)",
+    "mode": "Dönem",
+    "follow": "Ana aboneliği izle",
+    "independent": "Bağımsız",
+    "followsCycle": "Ana aboneliği izler ({cycle})",
+    "children": "Bağlı abonelikler",
+    "childrenHint": "Bu aboneliğe dahil avantajlar veya eklentiler. Kaydederken bağlanır.",
+    "childrenNone": "Bağlı abonelik yok",
+    "addTitle": "Bağlı abonelik ekle",
+    "editTitle": "Bağlı aboneliği düzenle",
+    "sourceNew": "Yeni",
+    "sourceExisting": "Mevcut olanı bağla",
+    "chooseSub": "Abonelik",
+    "priceHint": "Dahil avantaj için 0 bırakın, ücretli eklenti için tutar girin.",
+    "unlink": "Bağlantıyı kaldır",
+    "remove": "Kaldır"
   }
 }

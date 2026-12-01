@@ -1,49 +1,46 @@
+import { formatTotal, scaleTotal, sumTotals } from '../../../shared/fx-total.ts';
+import { monthlyTotal } from '../../../shared/billing.ts';
+import { isMarked, nextSort } from '../components/LtHead.tsx';
 import { copyParts } from '../components/copy.tsx';
 import { StopBadge, StopText, stopDescription, stopLabel } from '../components/StopPanel.tsx';
 import { base } from '../base.ts';
 import { useEffect, useState } from 'react';
-import { activePhases, addDays, currentPhase, diffDays, effectiveStatus, monthlyMine, nextCharge, priceAt, upcomingPhase } from '../../../shared/billing.ts';
-import { flow, cnDate, money, relDays } from '../../../shared/format.ts';
-import { toBaseAt } from '../../../shared/fx.ts';
+import { activePhases, currentPhase, diffDays, effectiveStatus, monthlyMine, nextCharge, priceAt, upcomingPhase, isStopped } from '../../../shared/billing.ts';
+import { bundleSource, bundleView, childrenOf, displayCycle, followsParent, isFreeBundlePhase } from '../../../shared/bundle.ts';
+import { detailHistoryEnd } from './detail-data.ts';
+import { cnDate, cnDateAuto, money, nearDate, relDays } from '../../../shared/format.ts';
+import { toBaseOrNaN } from '../../../shared/fx.ts';
+import { registrarIcon } from '../../../shared/icon.ts';
 import type { AppState, Subscription } from '../../../shared/types.ts';
-import {
-  IconButton,
-  Amount,
-  CatChip,
-  CatIcon,
-  Icon,
-  MethodMark,
-  PayBadge,
-  RegionTag,
-  FlagImg,
-  regionLabel,
-  Seg,
-  subRegion,
-  SubIcon,
-  Toolbar,
-} from '../components/ui.tsx';
-import { proxyOwed } from './Proxy.tsx';
+import { EmptyState } from '../components/EmptyGraphic.tsx';
+import { IconButton, Toolbar } from '../components/ui.tsx';
+import { Amount, Seg } from '../components/inputs.tsx';
+import { CatChip, CatIcon, MethodMark, PayBadge, RegionTag, FlagImg, SubIcon } from '../components/marks.tsx';
+import { regionLabel, subRegion } from '../region.ts';
+import { Icon } from '../components/icons.tsx';
+import { proxyOwed } from './proxy/common.tsx';
 import { locale, t } from '../../../shared/i18n.ts';
 import { tx } from '../i18n.ts';
-import { cancelSavings } from '../../../shared/metrics.ts';
 import { catColor, categories, isDomainCat, subImage, toBase } from '../derive.ts';
-import { useIconTint } from '../iconTint.ts';
+import { useIconPalette } from '../iconTint.ts';
 import { useOrig } from '../display.ts';
 import { Gantt } from './Gantt.tsx';
 import { perLabel } from './Overview.tsx';
 import { SortControl } from '../components/SortControl.tsx';
-import { usePref } from '../store.ts';
+import { FacetRow } from '../components/FacetRow.tsx';
+import { usePref } from '../prefs.ts';
 import { scopeReport } from '../../../shared/scope-report.ts';
 import { ScopeReport } from '../components/ScopeReport.tsx';
 import { useTextSearch } from '../use-search.ts';
+import { inListScope, listHaystack, listMethod, listStatus, listWords, type ListFacet, type ListStatus } from '../../../shared/list-scope.ts';
 
-type Filter = 'live' | 'upcoming' | 'trial' | 'paused' | 'ended' | 'terminated' | 'lifetime' | 'all';
-type Sort = 'next' | 'cost' | 'name' | 'category' | 'start';
+type Filter = ListStatus;
+type Sort = 'next' | 'cost' | 'name' | 'category' | 'method' | 'amount' | 'start';
 type Dir = 'asc' | 'desc';
 /** 各排序的默认方向：最近扣款在前、最贵在前、名称 A→Z、分类按设置里的顺序、最新开始在前 */
-const DEFAULT_DIR: Record<Sort, Dir> = { next: 'asc', cost: 'desc', name: 'asc', category: 'asc', start: 'desc' };
+const DEFAULT_DIR: Record<Sort, Dir> = { next: 'asc', cost: 'desc', name: 'asc', category: 'asc', method: 'asc', amount: 'desc', start: 'desc' };
 type View = 'grid' | 'list' | 'gantt';
-const isSort = (v: string): v is Sort => ['next', 'cost', 'name', 'category', 'start'].includes(v);
+const isSort = (v: string): v is Sort => ['next', 'cost', 'name', 'category', 'method', 'amount', 'start'].includes(v);
 const isDir = (v: string): v is Dir => v === 'asc' || v === 'desc';
 const isView = (v: string): v is View => ['grid', 'list', 'gantt'].includes(v);
 
@@ -57,9 +54,6 @@ const FILTERS = (): Array<[Filter, string]> => [
   ['ended', t('list.status.ended')],
   ['terminated', t('list.status.terminated')],
 ];
-
-/** 「订阅中」只算正在计费的（含到期不续）；试用、暂停各自单独一类，和概览、公开页的计数一致 */
-const statusOf = (st: string): Filter => (st === 'active' || st === 'ending' ? 'live' : (st as Filter));
 
 export function List({
   state,
@@ -79,10 +73,21 @@ export function List({
   const [catFilter, setCatFilter] = useState<Filter>('all');
   const filter = category ? catFilter : savedFilter;
   const setFilter = (v: Filter) => (category ? setCatFilter(v) : setSavedFilter(v));
-  const [cat, setCat] = useState<string>(category ?? 'all');
-  const [pay, setPay] = useState<string>('all');
+  // 分类、支付方式筛选同样记在服务端；已删掉的分类或支付方式退回「全部」。分类页的筛选只在本页有效；搜索词不保留
+  const [savedCat, setSavedCat] = usePref<string>(
+    'list-cat',
+    'all',
+    (v): v is string => v === 'all' || state.subscriptions.some((s) => !s.proxy && s.category === v),
+  );
+  const [pageCat, setPageCat] = useState<string>(category ?? 'all');
+  useEffect(() => setPageCat(category ?? 'all'), [category]);
+  const cat = category ? pageCat : savedCat;
+  const setCat = (v: string) => (category ? setPageCat(v) : setSavedCat(v));
+  const [savedPay, setSavedPay] = usePref<string>('list-pay', 'all', (v): v is string => v === 'all' || v === 'none' || state.methods.some((m) => m.id === v));
+  const [pagePay, setPagePay] = useState<string>('all');
+  const pay = category ? pagePay : savedPay;
+  const setPay = (v: string) => (category ? setPagePay(v) : setSavedPay(v));
   const [q, setQ] = useState('');
-  useEffect(() => setCat(category ?? 'all'), [category]);
   // 排序、方向、视图存在服务端，多台设备一致；切换到另一种排序时用它的默认方向，再点同一种则反转
   const [sort, setSort] = usePref<Sort>('list-sort', 'next', isSort);
   const [dir, setDir] = usePref<Dir>('list-dir', DEFAULT_DIR[sort], isDir);
@@ -90,7 +95,13 @@ export function List({
     setSort(k);
     setDir(DEFAULT_DIR[k]);
   };
-  const toggleSort = (k: Sort) => (k === sort ? setDir(dir === 'asc' ? 'desc' : 'asc') : chooseSort(k));
+  // 表头三态：该列默认方向、反向、回到默认（按下次扣款）；默认排序不标箭头，与合租、代付、人员表一致
+  const toggleSort = (k: Sort) => {
+    const [ns, nd] = nextSort(k, sort, dir, DEFAULT_DIR, 'next');
+    setSort(ns);
+    setDir(nd);
+  };
+  const marked = (k: Sort) => isMarked(k, sort, dir, ['next', DEFAULT_DIR.next]);
   const [view, setView] = usePref<View>('list-view', 'grid', isView);
   // 金额显示：原币，或折算成侧边栏选的货币（大字为折算后，小字为原币）
   const orig = useOrig();
@@ -113,29 +124,24 @@ export function List({
             : undefined,
       }; // 外币或不是按月付的，都折成每月多少
     }
-    return { value: toBaseAt(state, price, s.currency, undefined, money2), ccy: money2, sub: t('list.originalPrice', { amount: money(price, s.currency) }) };
+    return { value: toBaseOrNaN(state, price, s.currency, undefined, money2), ccy: money2, sub: t('list.originalPrice', { amount: money(price, s.currency) }) };
   };
   const base = state.settings.baseCurrency;
 
   // 多维筛选：状态、分类、支付方式；每个选项的数字按「其他维度已选条件」计算
   // 代付是替别人付的，不进「全部订阅」，在「代付」页单独管
+  const viewOf = (s: Subscription) => bundleView(s, state.subscriptions);
   const mine = state.subscriptions.filter((s) => !s.proxy);
-  const payOf = (s: Subscription) => currentPhase(s, today).methodId ?? 'none';
-  // 搜索也是一个筛选条件：名称、分类、标签、备注、地区、支付方式、网址都能搜，各维度的计数随之变化
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const payOf = (s: Subscription) => listMethod(viewOf(s), today);
+  // 搜索也是一个筛选条件：名称、分类、标签、备注、地区、支付方式、网址、关联主订阅名都能搜，各维度的计数随之变化
+  const words = listWords(q);
   const methodName = new Map(state.methods.map((m) => [m.id, m.name]));
-  const haystack = (s: Subscription) =>
-    [s.name, s.category, ...s.tags, s.notes, s.region, s.url, methodName.get(payOf(s))].filter(Boolean).join(' ').toLowerCase();
-  const matches = useTextSearch(mine.map(haystack));
-  const hit = (s: Subscription, skip?: 'status' | 'cat' | 'pay') => {
-    if (words.length && !words.every((w) => matches(w, haystack(s)))) return false;
-    if (skip !== 'status' && filter !== 'all' && statusOf(effectiveStatus(s, today)) !== filter) return false;
-    if (skip !== 'cat' && cat !== 'all' && s.category !== cat) return false;
-    if (skip !== 'pay' && pay !== 'all' && payOf(s) !== pay) return false;
-    return true;
-  };
+  const matches = useTextSearch(mine.map((s) => listHaystack(state, s, today)));
+  // 与 MCP scope_report 共用 shared/list-scope.ts 的判定；网页额外支持拼音
+  const scope = { status: filter, category: cat === 'all' ? undefined : cat, method: pay === 'all' ? undefined : pay, words };
+  const hit = (s: Subscription, skip?: ListFacet) => inListScope(state, s, today, scope, skip, matches);
   const match = (s: Subscription) => hit(s);
-  const facet = <K extends string>(skip: 'status' | 'cat' | 'pay', key: (s: Subscription) => K) => {
+  const facet = <K extends string>(skip: ListFacet, key: (s: Subscription) => K) => {
     const n = new Map<string, number>();
     let all = 0;
     for (const s of mine) {
@@ -146,7 +152,7 @@ export function List({
     n.set('all', all);
     return n;
   };
-  const statusN = facet('status', (s) => statusOf(effectiveStatus(s, today)));
+  const statusN = facet('status', (s) => listStatus(viewOf(s), today));
   const catN = facet('cat', (s) => s.category);
   const payN = facet('pay', payOf);
   // 按分类表的顺序（设置里可拖动调整）
@@ -160,25 +166,44 @@ export function List({
     const i = catOrder.indexOf(s.category);
     return i < 0 ? catOrder.length : i;
   };
+  // 金额列显示的是「当前阶段、下次扣款日的价格」折算后的值，排序也用同一个数
+  const amountOf = (s: Subscription) => {
+    const vs = viewOf(s);
+    const cur = currentPhase(vs, today);
+    const n = nextCharge(vs, today);
+    const price = n && !(cur.end && n >= cur.end) ? priceAt(cur, n) : cur.price;
+    return toBase(state, price, cur.currency);
+  };
+  // 排序时缺汇率（NaN）按 0 比较，与显示无关，保持原有顺序
+  const n0 = (v: number) => (Number.isFinite(v) ? v : 0);
   // 先按升序比较，再按方向翻转；没有下次扣款的始终排在最后
   const asc = (a: Subscription, b: Subscription) => {
     if (sort === 'name') return a.name.localeCompare(b.name, locale());
     // 分类按设置里的顺序，同类里最贵的在前
-    if (sort === 'category') return catRank(a) - catRank(b) || mo(b) - mo(a) || a.name.localeCompare(b.name, locale());
-    if (sort === 'cost') return mo(a) - mo(b) || toBase(state, a.price, a.currency) - toBase(state, b.price, b.currency);
+    if (sort === 'category') return catRank(a) - catRank(b) || n0(mo(b)) - n0(mo(a)) || a.name.localeCompare(b.name, locale());
+    if (sort === 'cost') return n0(mo(a)) - n0(mo(b)) || n0(toBase(state, a.price, a.currency)) - n0(toBase(state, b.price, b.currency));
+    // 支付方式按设置里的顺序，未指定的排最后
+    if (sort === 'method') {
+      const rank = (s: Subscription) => {
+        const i = state.methods.findIndex((m) => m.id === payOf(s));
+        return i < 0 ? state.methods.length : i;
+      };
+      return rank(a) - rank(b) || a.name.localeCompare(b.name, locale());
+    }
+    // 金额按列里显示的那个数（当前阶段、下次扣款日的价格）折算成本位币，跨币种才比得准
+    if (sort === 'amount') return n0(amountOf(a)) - n0(amountOf(b));
     if (sort === 'start') return a.start.localeCompare(b.start);
-    return (nextCharge(a, addDays(today, 1)) ?? '').localeCompare(nextCharge(b, addDays(today, 1)) ?? '');
+    return (nextCharge(viewOf(a), today) ?? '').localeCompare(nextCharge(viewOf(b), today) ?? '');
   };
   const rows = mine.filter(match).sort((a, b) => {
     if (sort === 'next') {
-      const na = nextCharge(a, addDays(today, 1));
-      const nb = nextCharge(b, addDays(today, 1));
+      const na = nextCharge(viewOf(a), today);
+      const nb = nextCharge(viewOf(b), today);
       if (!na || !nb) return na ? -1 : nb ? 1 : 0;
     }
     return dir === 'asc' ? asc(a, b) : asc(b, a);
   });
-  const sum = rows.reduce((a, s) => a + (['ended', 'terminated'].includes(effectiveStatus(s, today)) ? 0 : mo(s)), 0);
-  const saved = new Map(cancelSavings(state, today).items.map((x) => [x.sub.id, x.saved]));
+  const sum = sumTotals(rows.filter((s) => !isStopped(effectiveStatus(viewOf(s), today))).map((s) => monthlyTotal(state, s, today)));
   // 只按筛选范围识别报告，排序、视图及时间轴窗口不影响报告。
   const reportKey = JSON.stringify([category ?? null, filter, cat, pay, words.join(' ')]);
   const [reportPref] = usePref<string>('list-report', '');
@@ -192,120 +217,151 @@ export function List({
     .filter(Boolean)
     .join('\n');
 
+  const empty = mine.length === 0;
+
   return (
     <>
       <Toolbar
         title={category ?? t('list.title')}
         sub={
-          reportVisible
+          empty || reportVisible
             ? undefined
-            : t('list.summary', { count: rows.length, monthly: flow(-sum, base, { compact: true }), yearly: flow(-sum * 12, base, { compact: true }) })
+            : t('list.summary', {
+                count: rows.length,
+                monthly: formatTotal(sum, base, { direction: -1, compact: true }),
+                yearly: formatTotal(scaleTotal(sum, 12), base, { direction: -1, compact: true }),
+              })
         }
       >
-        <label className="tb-search">
-          <Icon name="search" />
-          <input
-            type="search"
-            value={q}
-            placeholder={t('list.search')}
-            aria-label={t('list.search')}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && q && (e.stopPropagation(), setQ(''))}
+        {!empty && (
+          <label className="tb-search">
+            <Icon name="search" />
+            <input
+              type="search"
+              value={q}
+              placeholder={t('list.search')}
+              aria-label={t('list.search')}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && q && (e.stopPropagation(), setQ(''))}
+            />
+            {q && (
+              <IconButton type="button" className="tb-search-x" onClick={() => setQ('')} aria-label={t('common.clear')}>
+                <Icon name="x" size={15} />
+              </IconButton>
+            )}
+          </label>
+        )}
+        {/* 三种视图顶部一致；列表视图另可点表头排序，两处共用同一排序状态 */}
+        {!empty && (
+          <SortControl
+            value={sort}
+            dir={dir}
+            onSort={chooseSort}
+            onDir={setDir}
+            options={[
+              { value: 'next', label: t('list.sort.next') },
+              { value: 'cost', label: t('list.sort.cost') },
+              { value: 'amount', label: t('list.sort.amount') },
+              { value: 'name', label: t('list.sort.name') },
+              { value: 'category', label: t('list.sort.category') },
+              { value: 'method', label: t('list.sort.method') },
+              { value: 'start', label: t('list.sort.start') },
+            ]}
           />
-          {q && (
-            <IconButton type="button" className="tb-search-x" onClick={() => setQ('')} aria-label={t('common.clear')}>
-              <Icon name="x" size={14} />
-            </IconButton>
-          )}
-        </label>
-        <Seg
-          small
-          value={view}
-          onChange={setView}
-          options={[
-            ['grid', t('list.view.grid')],
-            ['list', t('list.view.list')],
-            ['gantt', t('list.view.gantt')],
-          ]}
-        />
-        <SortControl
-          value={sort}
-          dir={dir}
-          onSort={chooseSort}
-          onDir={setDir}
-          options={[
-            { value: 'next', label: t('list.sort.next') },
-            { value: 'cost', label: t('list.sort.cost') },
-            { value: 'name', label: t('list.sort.name') },
-            { value: 'category', label: t('list.sort.category') },
-            { value: 'start', label: t('list.sort.start') },
-          ]}
-        />
+        )}
         {!state.readonly && (
           <IconButton className="accent d-only page-add" onClick={onAdd} aria-label={t('list.add')}>
             <Icon name="plus" />
           </IconButton>
         )}
+        {/* 视图切换固定在右上角最后一个，各页一致 */}
+        {!empty && (
+          <Seg
+            small
+            value={view}
+            onChange={setView}
+            options={[
+              ['grid', t('list.view.grid')],
+              ['list', t('list.view.list')],
+              ['gantt', t('list.view.gantt')],
+            ]}
+          />
+        )}
       </Toolbar>
       <div className="page fade-in">
-        <div className="facets">
-          {dirty && (
-            <button
-              className="facet-clear"
-              onClick={() => {
-                setFilter('all');
-                setCat(category ?? 'all');
-                setPay('all');
-                setQ('');
-              }}
-            >
-              <Icon name="x" size={12} />
-              {t('list.clear')}
-            </button>
-          )}
-          <FacetRow
-            label={t('list.facet.status')}
-            value={filter}
-            onChange={(v) => setFilter(v as Filter)}
-            options={FILTERS().map(([k, l]) => ({ key: k, label: l, n: statusN.get(k) ?? 0 }))}
-          />
-          <FacetRow
-            label={t('list.facet.category')}
-            value={cat}
-            onChange={setCat}
-            options={[
-              { key: 'all', label: t('list.all'), n: catN.get('all') ?? 0 },
-              ...cats.map((c) => ({ key: c, label: c, icon: <CatIcon cat={c} size={13} />, n: catN.get(c) ?? 0 })),
-            ]}
-          />
-          <FacetRow
-            label={t('list.facet.pay')}
-            value={pay}
-            onChange={setPay}
-            options={[
-              { key: 'all', label: t('list.all'), n: payN.get('all') ?? 0 },
-              ...state.methods.map((m) => ({ key: m.id, label: m.name, icon: <MethodMark m={m} size={16} />, n: payN.get(m.id) ?? 0 })),
-              { key: 'none', label: t('list.unassigned'), n: payN.get('none') ?? 0 },
-            ]}
-          />
-        </div>
-        {rows.length === 0 && <div className="empty">{t('list.empty')}</div>}
+        {!empty && (
+          <div className="facets">
+            {dirty && (
+              <button
+                className="facet-clear"
+                onClick={() => {
+                  setFilter('all');
+                  setCat(category ?? 'all');
+                  setPay('all');
+                  setQ('');
+                }}
+              >
+                <Icon name="x" size={12} />
+                {t('list.clear')}
+              </button>
+            )}
+            <FacetRow
+              label={t('list.facet.status')}
+              value={filter}
+              onChange={(v) => setFilter(v as Filter)}
+              options={FILTERS().map(([k, l]) => ({ key: k, label: l, n: statusN.get(k) ?? 0 }))}
+            />
+            <FacetRow
+              label={t('list.facet.category')}
+              value={cat}
+              onChange={setCat}
+              options={[
+                { key: 'all', label: t('list.all'), n: catN.get('all') ?? 0 },
+                ...cats.map((c) => ({ key: c, label: c, icon: <CatIcon cat={c} size={13} active={cat === c} />, n: catN.get(c) ?? 0 })),
+              ]}
+            />
+            <FacetRow
+              label={t('list.facet.pay')}
+              value={pay}
+              onChange={setPay}
+              options={[
+                { key: 'all', label: t('list.all'), n: payN.get('all') ?? 0 },
+                ...state.methods.map((m) => ({ key: m.id, label: m.name, icon: <MethodMark m={m} size={16} />, n: payN.get(m.id) ?? 0 })),
+                { key: 'none', label: t('list.unassigned'), n: payN.get('none') ?? 0 },
+              ]}
+            />
+          </div>
+        )}
+        {empty ? (
+          <EmptyState kind="subscriptions" size="hero" title={t('list.empty')} />
+        ) : (
+          rows.length === 0 && <EmptyState kind="search" size="md" body={t('list.empty')} />
+        )}
         {view === 'gantt' ? (
           rows.length > 0 && <Gantt rows={rows} state={state} today={today} onOpen={onOpen} />
         ) : view === 'grid' ? (
           <div className="sgrid">
             {rows.map((s) => {
-              const st = effectiveStatus(s, today);
-              const n = nextCharge(s, addDays(today, 1));
+              const vs = viewOf(s);
+              const st = effectiveStatus(vs, today);
+              const n = nextCharge(vs, today);
               const d = n ? diffDays(today, n) : undefined;
-              const cur = currentPhase(s, today);
-              const up = upcomingPhase(s, today);
+              const cur = currentPhase(vs, today);
+              const histEnd = isStopped(st)
+                ? detailHistoryEnd(vs, today).date
+                : (vs.end ?? (st === 'ending' && cur.bundleAvail?.ended && cur.bundleAvail.ended.kind !== 'undated' ? cur.bundleAvail.ended.date : undefined));
+              // 不续订且已无扣款时按停止日算临近
+              const left = d ?? (st === 'ending' && histEnd ? diffDays(today, histEnd) : undefined);
+              const v = shown(vs, n);
+              const up = upcomingPhase(vs, today);
               const m = state.methods.find((x) => x.id === cur.methodId);
+              const freeBundle = isFreeBundlePhase(cur);
+              const parentInfo = cur.bundle?.parentId ? bundleSource(s, state.subscriptions, today) : undefined;
               return (
                 <button key={s.id} className={`scard st-${st}`} onClick={() => onOpen(s)}>
                   <CardGlow sub={s} />
                   <div className="sc-top">
-                    <SubIcon sub={s} size={48} />
+                    <SubIcon sub={s} size={48} parent={parentInfo?.parent} />
                     <span className="sc-flags">
                       {/* 右上角放状态与标识：地区只显示国旗，待生效变更与并行只显示短标签，详情在提示里 */}
                       {subRegion(cur, m) && (
@@ -318,21 +374,14 @@ export function List({
                           {changeSummary(cur, up, st, today, state).short}
                         </span>
                       )}
-                      {parallelSummary(s, cur, today) && (
-                        <span className="badge" title={parallelSummary(s, cur, today)}>
+                      {parallelSummary(vs, cur, today) && (
+                        <span className="badge" title={parallelSummary(vs, cur, today)}>
                           {t('list.badge.parallel')}
                         </span>
                       )}
-                      {st === 'upcoming' && !up && <span className="badge blue">{t('list.status.upcoming')}</span>}
-                      {st === 'trial' && <span className="badge green">{t('list.status.trialShort')}</span>}
-                      {st === 'ending' && <span className="badge orange">{t('list.status.ending')}</span>}
-                      {st === 'paused' && <span className="badge">{t('list.status.pausedShort')}</span>}
-                      {st === 'ended' && <span className="badge">{t('list.status.ended')}</span>}
-                      {st === 'terminated' && <span className="badge red">{t('list.status.terminated')}</span>}
-                      <StopBadge sub={s} today={today} readonly={state.readonly} />
-                      {s.share?.role === 'owner' && <span className="badge blue">{t('list.badge.share')}</span>}
-                      {s.share?.role === 'member' && <span className="badge blue">{t('list.badge.joined')}</span>}
-                      {s.proxy && <ProxyBadge state={state} s={s} today={today} />}
+                      <SubBadges state={state} s={s} today={today}>
+                        <StopBadge sub={vs} today={today} />
+                      </SubBadges>
                     </span>
                   </div>
                   <div className="sc-name">
@@ -344,29 +393,32 @@ export function List({
                     <PayBadge m={m} />
                   </div>
                   <div className="sc-price">
-                    <Amount plain value={shown(s, n).value} ccy={shown(s, n).ccy} />
-                    <span className="sc-per">/{perLabel(cur)}</span>
+                    {freeBundle ? (
+                      <>
+                        <span className="sc-included">{t('list.badge.included')}</span>
+                        <span className="sc-per">/{perLabel({ cycle: displayCycle(cur, today) })}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Amount plain value={v.value} ccy={v.ccy} />
+                        <span className="sc-per">/{perLabel(cur)}</span>
+                      </>
+                    )}
                   </div>
                   <div className="sc-foot">
-                    <span>{shown(s, n).sub ?? '\u00a0'}</span>
-                    <span className={d != null && d <= 3 ? 'soon' : ''}>
-                      {st === 'lifetime' ? (
-                        s.start.slice(0, 7)
-                      ) : ['ended', 'terminated'].includes(st) ? (
-                        saved.get(s.id) ? (
-                          <span className="green">{t('list.saved', { amount: money(saved.get(s.id)!, base, { compact: true }) })}</span>
-                        ) : (
-                          (s.end ?? '')
-                        )
-                      ) : n ? (
-                        d! <= 14 ? (
-                          relDays(d!)
-                        ) : (
-                          cnDate(n)
-                        )
-                      ) : (
-                        ''
-                      )}
+                    <span>{freeBundle ? (parentInfo ? t('detail.bundle.withParent', { name: parentInfo.parent.name }) : '\u00a0') : (v.sub ?? '\u00a0')}</span>
+                    <span className={left != null && left <= 3 ? 'soon' : ''}>
+                      {st === 'lifetime'
+                        ? s.start.slice(0, 7)
+                        : n && !isStopped(st)
+                          ? nearDate(n, today)
+                          : histEnd && isStopped(st)
+                            ? cnDateAuto(histEnd, today)
+                            : histEnd && st === 'ending'
+                              ? t('list.serviceUntil', { date: cnDateAuto(histEnd, today) })
+                              : freeBundle && followsParent(cur) && !isStopped(st)
+                                ? t('list.bundle.followsParent')
+                                : ''}
                     </span>
                   </div>
                 </button>
@@ -380,42 +432,50 @@ export function List({
                 {(
                   [
                     ['name', t('list.col.name')],
-                    [null, t('list.col.category')],
-                    [null, t('list.col.method')],
-                    [null, t('list.col.amount')],
+                    ['category', t('list.col.category')],
+                    ['method', t('list.col.method')],
+                    ['amount', t('list.col.amount')],
                     ['cost', t('list.col.monthly')],
                     ['start', t('list.col.start')],
                     ['next', t('list.col.next')],
-                  ] as Array<[Sort | null, string]>
-                ).map(([k, l]) =>
-                  k ? (
-                    <button
-                      key={l}
-                      className={`lt-sort ${sort === k ? 'on' : ''}`}
-                      onClick={() => toggleSort(k)}
-                      aria-sort={sort === k ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                    >
-                      {l}
-                      {sort === k && <Icon name={dir === 'asc' ? 'sort-asc' : 'sort-desc'} size={12} />}
-                    </button>
-                  ) : (
-                    <span key={l}>{l}</span>
-                  ),
-                )}
+                  ] as Array<[Sort, string]>
+                ).map(([k, l]) => (
+                  // 每列都可排序；默认排序不显示箭头，悬停/聚焦渐显双向排序图标，激活后显示单支箭头
+                  <button
+                    key={k}
+                    type="button"
+                    className={`lt-sort ${marked(k) ? 'on' : ''}`}
+                    onClick={() => toggleSort(k)}
+                    aria-sort={sort === k ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    title={t(`list.sort.${k}`)}
+                  >
+                    {l}
+                    <Icon name={marked(k) ? (dir === 'asc' ? 'arrow-up' : 'arrow-down') : 'updown'} size={12} className="lt-sort-ico" />
+                  </button>
+                ))}
               </div>
               {rows.map((s) => {
-                const st = effectiveStatus(s, today);
-                const n = nextCharge(s, addDays(today, 1));
+                const vs = viewOf(s);
+                const st = effectiveStatus(vs, today);
+                const n = nextCharge(vs, today);
                 const d = n ? diffDays(today, n) : undefined;
-                const cur = currentPhase(s, today);
-                const up = upcomingPhase(s, today);
+                const cur = currentPhase(vs, today);
+                const histEnd = isStopped(st)
+                  ? detailHistoryEnd(vs, today).date
+                  : (vs.end ??
+                    (st === 'ending' && cur.bundleAvail?.ended && cur.bundleAvail.ended.kind !== 'undated' ? cur.bundleAvail.ended.date : undefined));
+                // 不续订且已无扣款时按停止日算临近
+                const left = d ?? (st === 'ending' && histEnd ? diffDays(today, histEnd) : undefined);
+                const up = upcomingPhase(vs, today);
                 const m = state.methods.find((x) => x.id === cur.methodId);
-                const v = shown(s, n);
+                const v = shown(vs, n);
                 const live = !['lifetime', 'ended', 'terminated'].includes(st);
+                const freeBundle = isFreeBundlePhase(cur);
+                const parentInfo = cur.bundle?.parentId ? bundleSource(s, state.subscriptions, today) : undefined;
                 return (
                   <button key={s.id} className={`lt-row st-${st}`} role="row" onClick={() => onOpen(s)}>
                     <span className="lt-name">
-                      <SubIcon sub={s} size={32} />
+                      <SubIcon sub={s} size={28} parent={parentInfo?.parent} />
                       <span className="lt-title">
                         <span className="nm">
                           <b>{s.name}</b>
@@ -426,19 +486,7 @@ export function List({
                               state.methods.find((x) => x.id === cur.methodId),
                             )}
                           />
-                          {st === 'upcoming' && <span className="badge blue">{t('list.status.upcoming')}</span>}
-                          {st === 'trial' && <span className="badge green">{t('list.status.trialShort')}</span>}
-                          {st === 'ending' && <span className="badge orange">{t('list.status.ending')}</span>}
-                          {st === 'paused' && <span className="badge">{t('list.status.pausedShort')}</span>}
-                          {st === 'ended' && <span className="badge">{t('list.status.ended')}</span>}
-                          {st === 'terminated' && <span className="badge red">{t('list.status.terminated')}</span>}
-                          {s.share?.role === 'owner' && s.share.members.length > 0 && <span className="badge blue">{t('list.badge.share')}</span>}
-                          {s.share?.role === 'member' && <span className="badge blue">{t('list.badge.joined')}</span>}
-                          {s.proxy && (
-                            <span className="badge" title={t('list.badge.proxyFor', { name: s.proxy.forName || t('list.badge.someone') })}>
-                              {t('list.badge.proxy')}
-                            </span>
-                          )}
+                          <SubBadges state={state} s={s} today={today} />
                         </span>
                         {/* 退款情况单独一行，窄屏不挤掉名称 */}
                         {!state.readonly && stopLabel(cur, today) && (
@@ -447,7 +495,7 @@ export function List({
                           </small>
                         )}
                         {up && <ChangeNote cur={cur} up={up} st={st} today={today} state={state} />}
-                        <ParallelNote sub={s} cur={cur} today={today} />
+                        <ParallelNote sub={vs} cur={cur} today={today} />
                       </span>
                     </span>
                     <span className="lt-cat">
@@ -457,15 +505,29 @@ export function List({
                       <PayBadge m={m} />
                     </span>
                     <span className="lt-amt">
-                      <span>
-                        <Amount plain value={v.value} ccy={v.ccy} />
-                        <small>/{perLabel(cur)}</small>
-                      </span>
-                      {money2 !== 'orig' && s.currency !== money2 && <small>{v.sub}</small>}
+                      {freeBundle ? (
+                        <>
+                          <span>
+                            {t('list.badge.included')}
+                            <small>/{perLabel({ cycle: displayCycle(cur, today) })}</small>
+                          </span>
+                          {parentInfo && <small>{t('detail.bundle.withParent', { name: parentInfo.parent.name })}</small>}
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            <Amount plain value={v.value} ccy={v.ccy} />
+                            <small>/{perLabel(cur)}</small>
+                          </span>
+                          {money2 !== 'orig' && s.currency !== money2 && <small>{v.sub}</small>}
+                        </>
+                      )}
                     </span>
                     <span className="lt-mo">
                       {s.proxy ? (
                         <small>{t('list.notCounted')}</small>
+                      ) : freeBundle ? (
+                        '—'
                       ) : live ? (
                         cur.cycle.unit === 'month' && cur.cycle.every === 1 && v.ccy === base && Math.abs(mo(s) - v.value) < 0.005 ? (
                           <small>{t('list.monthlySame')}</small>
@@ -480,20 +542,21 @@ export function List({
                       {cnDate(s.start)}
                       <small>{s.start.slice(0, 4)}</small>
                     </span>
-                    <span className={`lt-next ${d != null && d <= 3 ? 'soon' : ''}`}>
+                    <span className={`lt-next ${left != null && left <= 3 ? 'soon' : ''}`}>
                       {st === 'lifetime' ? (
                         t('list.status.lifetime')
-                      ) : ['ended', 'terminated'].includes(st) ? (
-                        saved.get(s.id) ? (
-                          <span className="green">{t('list.saved', { amount: money(saved.get(s.id)!, base, { compact: true }) })}</span>
-                        ) : (
-                          <>{tx('list.endedOn', { date: <small>{s.end ?? '—'}</small> })}</>
-                        )
+                      ) : isStopped(st) ? (
+                        <>{tx('list.endedOn', { date: <small>{histEnd ? cnDateAuto(histEnd, today) : '—'}</small> })}</>
                       ) : n ? (
                         <>
                           {cnDate(n)}
                           <small>{relDays(d!)}</small>
                         </>
+                      ) : st === 'ending' && histEnd ? (
+                        // 不续订、已无下次扣款时显示停止日（含当天的最后服务日），与网格卡片一致
+                        <>{tx('list.serviceUntil', { date: <small>{cnDateAuto(histEnd, today)}</small> })}</>
+                      ) : freeBundle && followsParent(cur) ? (
+                        <small>{t('list.bundle.followsParent')}</small>
                       ) : (
                         '—'
                       )}
@@ -512,7 +575,8 @@ export function List({
             rows={rows}
             today={today}
             onOpen={onOpen}
-            title={t('scope.selectionTitle', { scope: reportScope || FILTERS().find(([k]) => k === filter)![1], count: rows.length })}
+            // 有搜索词时标题就是「DMIT 相关订阅」，订阅数在报告首卡里
+            title={q.trim() ? reportScope : t('scope.selectionTitle', { scope: reportScope || FILTERS().find(([k]) => k === filter)![1], count: rows.length })}
           />
         )}
       </div>
@@ -582,8 +646,7 @@ function readReportPref(pref: string, key: string): { key: string; open: boolean
 
 /** 待生效变更的简短说明（卡片右上角标签）与完整说明（悬停提示），和 ChangeNote 同一口径 */
 function changeSummary(cur: Subscription, up: Subscription, st: string, today: string, state: AppState) {
-  const d = diffDays(today, up.start);
-  const when = d <= 14 ? relDays(d) : cnDate(up.start);
+  const when = nearDate(up.start, today);
   const m = state.methods.find((x) => x.id === up.methodId);
   const short = t(st === 'upcoming' ? 'list.change.starts' : 'list.change.from', { when });
   const parts = [
@@ -609,8 +672,7 @@ function parallelSummary(sub: Subscription, cur: Subscription, today: string): s
 
 /** 待生效变更的一行提示：「10月27日起 🇺🇸 $9.99/月 · 支付方式」，未来才开始的订阅写「10月27日开始」 */
 function ChangeNote({ cur, up, st, today, state }: { cur: Subscription; up: Subscription; st: string; today: string; state: AppState }) {
-  const d = diffDays(today, up.start);
-  const when = d <= 14 ? relDays(d) : cnDate(up.start);
+  const when = nearDate(up.start, today);
   const m = state.methods.find((x) => x.id === up.methodId);
   const parts = [
     up.region && up.region !== cur.region ? up.region : '',
@@ -666,53 +728,69 @@ function ProxyBadge({ state, s, today }: { state: AppState; s: Subscription; tod
   );
 }
 
-/** 一行筛选：左边维度名，右边「全部」+ 各选项胶囊（数量在胶囊内；没有匹配的隐藏，已选中的保留）；再点已选中的回到「全部」，一行放不下时横向滑动 */
-function FacetRow({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: Array<{ key: string; label: string; n: number; icon?: React.ReactNode }>;
-}) {
+/**
+ * 卡片顶部的背景渐变：取图标里的两三种主色铺开，再用蒙版向下淡出
+ * （白底图标模糊后只剩一片白，所以不直接铺图片）。方向、颜色顺序、中间色位置和淡出深度
+ * 由订阅 id 决定：每张卡各不相同，同一张卡每次一样。
+ * 域名类用注册商图标（默认 Cloudflare）；取不到颜色时退回分类色的单色光晕
+ */
+function CardGlow({ sub }: { sub: Subscription }) {
+  const src = isDomainCat(sub.category) ? base(registrarIcon(sub.icon)) : sub.icon?.startsWith('/') ? sub.icon : subImage(sub);
+  const palette = useIconPalette(src);
+  if (!palette) return <div className="sc-glow" style={{ '--glow': catColor(sub.category) } as Record<string, string>} />;
+  let h = 0;
+  for (const ch of sub.id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+  const shift = (h >>> 8) % palette.length;
+  const [g1, g2 = g1, g3 = g2] = [...palette.slice(shift), ...palette.slice(0, shift)];
+  // 方向避开接近竖直的角度：竖直铺色会被蒙版吃掉，只剩一种颜色
+  const angle = 30 + (h % 120) + (h & 0x10000 ? 180 : 0);
+  const style = { '--g1': g1, '--g2': g2, '--g3': g3, '--ga': `${angle}deg`, '--gm': `${30 + ((h >>> 12) % 41)}%`, '--gf': `${62 + ((h >>> 20) % 21)}%` };
+  return <div className="sc-glow mesh" style={style as Record<string, string>} />;
+}
+
+/** 卡片与列表视图共用的状态徽章（试用、买断、即将到期、暂停、已结束、被停用）；未开始、合租、代付由 SubBadges 统一判定 */
+function StatusBadges({ st }: { st: string }) {
   return (
-    <div className="facet-row">
-      <span className="facet-label">{label}</span>
-      <div className="facet-opts">
-        {options
-          .filter((o) => o.key === 'all' || o.n > 0 || o.key === value)
-          .map((o) => (
-            <button
-              key={o.key}
-              className={`facet ${value === o.key ? 'on' : ''} ${o.icon ? 'has-icon' : ''}`}
-              aria-pressed={value === o.key}
-              onClick={() => onChange(value === o.key && o.key !== 'all' ? 'all' : o.key)}
-            >
-              {o.icon}
-              {o.label}
-              <span className="n">×{o.n}</span>
-            </button>
-          ))}
-      </div>
-    </div>
+    <>
+      {st === 'trial' && <span className="badge green">{t('list.status.trialShort')}</span>}
+      {st === 'lifetime' && (
+        <span className="badge green icon-text">
+          <Icon name="infinity" size={12} />
+          {t('list.status.lifetime')}
+        </span>
+      )}
+      {st === 'ending' && <span className="badge orange">{t('list.status.ending')}</span>}
+      {st === 'paused' && <span className="badge">{t('list.status.pausedShort')}</span>}
+      {st === 'ended' && <span className="badge">{t('list.status.ended')}</span>}
+      {st === 'terminated' && <span className="badge red">{t('list.status.terminated')}</span>}
+    </>
   );
 }
 
-/**
- * 卡片顶部的光晕：用图标的主色（白底图标模糊后只剩一片白，所以不直接铺图片）；
- * 域名类用注册商图标（默认 Cloudflare）；取不到颜色时用分类色
- */
-function CardGlow({ sub }: { sub: Subscription }) {
-  const src = isDomainCat(sub.category)
-    ? sub.icon?.startsWith('http')
-      ? sub.icon
-      : base('/brands/cloudflare.svg')
-    : sub.icon?.startsWith('/')
-      ? sub.icon
-      : subImage(sub);
-  const tint = useIconTint(src);
-  return <div className="sc-glow" style={{ '--glow': tint ?? catColor(sub.category) } as Record<string, string>} />;
+/** Both list layouts use the same relationship and upcoming-state rules. */
+function SubBadges({ state, s, today, children }: { state: AppState; s: Subscription; today: string; children?: React.ReactNode }) {
+  const subs = state.subscriptions ?? [];
+  const vs = bundleView(s, subs);
+  const st = effectiveStatus(vs, today);
+  const cur = currentPhase(vs, today);
+  const up = upcomingPhase(vs, today);
+  const freeBundle = isFreeBundlePhase(cur);
+  const kids = childrenOf(s.id, subs, today);
+  return (
+    <>
+      {st === 'upcoming' && !up && <span className="badge blue">{t('list.status.upcoming')}</span>}
+      <StatusBadges st={st} />
+      {children}
+      {freeBundle && <span className="badge blue">{t('list.badge.included')}</span>}
+      {!freeBundle && cur.bundle?.parentId && <span className="badge">{t('list.badge.addon')}</span>}
+      {kids.length > 0 && (
+        <span className="badge" title={kids.map((k) => k.sub.name).join(t('core.listSep'))}>
+          +{kids.length}
+        </span>
+      )}
+      {s.share?.role === 'owner' && s.share.members.length > 0 && <span className="badge blue">{t('list.badge.share')}</span>}
+      {s.share?.role === 'member' && <span className="badge blue">{t('list.badge.joined')}</span>}
+      {s.proxy && <ProxyBadge state={state} s={s} today={today} />}
+    </>
+  );
 }

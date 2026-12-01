@@ -36,6 +36,7 @@
     "goTopup": "Nạp tiền",
     "site": "Trang web",
     "projection": "Khoản phí sắp tới",
+    "forfeit": "Mất khi hết hạn",
     "linked": "Gói đăng ký liên kết\n{count}",
     "none": "Không có",
     "notes": "Ghi chú"
@@ -48,7 +49,7 @@
     "save": "Lưu",
     "modeAdd": "Nạp tiền",
     "modeSet": "Đặt số dư thực tế",
-    "amount": "Số tiền ({ccy})",
+    "amount": "Số tiền",
     "actual": "Số dư thực tế",
     "estimate": "Ước tính hiện tại",
     "after": "Sau khi lưu",
@@ -68,12 +69,10 @@
   "editor": {
     "titleNew": "Thêm phương thức thanh toán",
     "titleEdit": "Sửa phương thức thanh toán",
-    "confirmDelete": "Xóa “{name}”? Các gói đăng ký liên kết sẽ không còn phương thức thanh toán.",
     "deleted": "Đã xóa",
     "delete": "Xóa",
     "cancel": "Hủy",
     "saved": "Đã lưu",
-    "done": "Xong",
     "newName": "Phương thức thanh toán mới",
     "name": "Tên",
     "namePh": "Vietcombank, App Store Türkiye…",
@@ -99,6 +98,11 @@
     "balance": "Số dư hiện tại",
     "optional": "Tùy chọn",
     "asOf": "Tính đến",
+    "expires": "Hạn dùng số dư",
+    "spentSince": "Đã trừ {spent} kể từ khi đặt số dư, hiện khoảng {current}.",
+    "spentForfeit": "Đã trừ {spent} kể từ khi đặt số dư và mất {forfeit} khi hết hạn ngày {date}, hiện khoảng {current}.",
+    "nextCharge": "{name} ({amount}) vào {date} cũng sẽ trừ từ số dư này, còn lại {after}. Nếu đã trừ rồi, hãy ghi lại trước.",
+    "todayIncluded": "{name} ({amount}) hôm nay được xem là đã tính trong số dư này. Nếu chưa trừ, hãy cập nhật vào ngày mai.",
     "lowAlert": "Cảnh báo số dư thấp",
     "lowAlertOpt": { "other": "Trước {count} ngày" },
     "lowAlertAria": "Cảnh báo số dư",
@@ -111,8 +115,16 @@
     "bank": "Biểu tượng ngân hàng",
     "none": "Chưa đặt — hiển thị chữ cái đầu",
     "upload": "Tải lên",
-    "linkBtn": "URL",
     "clear": "Xóa",
     "wide": "Logo chữ ngang"
+  },
+  "delete": {
+    "title": "Xóa “{name}”",
+    "usedBy": "{count} gói đăng ký dùng phương thức thanh toán này.",
+    "usedInHistory": "Ngoài ra {count} gói đăng ký từng dùng nó trong lịch sử.",
+    "isDefault": "Đây là phương thức thanh toán mặc định cho gói đăng ký mới.",
+    "moveTo": "Chuyển tham chiếu sang",
+    "clear": "Xóa trống (không có phương thức thanh toán)",
+    "clearHint": "Các gói dùng nó sẽ không còn phương thức thanh toán; các khoản phí ghi trên nó theo gói của chúng. Các khoản thanh toán chia nhỏ có nó sẽ không còn chia nhỏ."
   }
 }

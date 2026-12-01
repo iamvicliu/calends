@@ -1,36 +1,46 @@
+import { ConfirmButton } from '../components/ConfirmButton.tsx';
+import { formatTotal, sumTotals, totalNote } from '../../../shared/fx-total.ts';
+import { FxAmount } from '../components/FxAmount.tsx';
 import { copyParts } from '../components/copy.tsx';
+import { CARD_KINDS, CardFace, faceClass } from '../components/PayCardFace.tsx';
 import { base } from '../base.ts';
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
-import { useId, useRef, useState } from 'react';
-import { activePhases, currentPhase, cycleLabel, diffDays, effectiveStatus, monthlyMine, runwayFor, uid, type Runway } from '../../../shared/billing.ts';
-import { flow, cnDate, cnDateFull, money, relDays } from '../../../shared/format.ts';
+import { useRef, useState } from 'react';
+import {
+  activePhases,
+  addDays,
+  currentPhase,
+  cycleLabel,
+  diffDays,
+  effectiveStatus,
+  monthlyTotal,
+  editedBalance,
+  liveExpiry,
+  runwayFor,
+  uid,
+  type Runway,
+  isStopped,
+} from '../../../shared/billing.ts';
+import { bundleView } from '../../../shared/bundle.ts';
+import { flow, cnDate, cnDateAuto, cnDateFull, money, relDays } from '../../../shared/format.ts';
 import { toBaseAt } from '../../../shared/fx.ts';
+import { intlLocale } from '../../../shared/i18n.ts';
 import { BALANCE_KINDS, type AppState, type CardNetwork, type MethodKind, type PaymentMethod, type Subscription, type TopUp } from '../../../shared/types.ts';
 import { DatePicker } from '../components/DatePicker.tsx';
-import {
-  IconButton,
-  Amount,
-  ask,
-  Cell,
-  FlagImg,
-  Group,
-  Icon,
-  MethodMark,
-  NetworkMark,
-  NumInput,
-  MoneyInput,
-  Seg,
-  Sheet,
-  SubIcon,
-  Toggle,
-  Toolbar,
-} from '../components/ui.tsx';
-import { bankOf, brandOf, domainOf, methodLogo, KIND_BG, KIND_LABEL, liveSubs, methodName, methodRegion, NETWORKS } from '../derive.ts';
-import { deleteMethod, getState, mergeEdits, reorderMethods, run, saveMethod, today } from '../store.ts';
+import { EmptyState } from '../components/EmptyGraphic.tsx';
+import { IconButton, Cell, Group, Toolbar } from '../components/ui.tsx';
+import { ClearablePreview, LinkInput, NumInput, MoneyInput, Seg, Toggle } from '../components/inputs.tsx';
+import { Sheet } from '../components/overlays.tsx';
+import { Icon } from '../components/icons.tsx';
+import { MethodMark, NetworkMark, SubIcon } from '../components/marks.tsx';
+import { bankOf, brandOf, domainOf, KIND_BG, KIND_LABEL, liveSubs, methodName, NETWORKS } from '../derive.ts';
+import { deleteMethod, getState, mergeEdits, reorderMethods, saveMethod, today } from '../store.ts';
+import { run } from '../toast.ts';
+import { methodReferences } from '../../../shared/ledger-edit.ts';
 import { go } from '../router.ts';
-import { BANKS } from '../banks.ts';
-import { CurrencySelect, Picker, RegionSelect } from '../components/Picker.tsx';
+import { BANKS } from '../../../shared/banks.ts';
+import { CurrencySelect, CurrencyTag, Picker, RegionSelect } from '../components/Picker.tsx';
 import { t } from '../../../shared/i18n.ts';
 import { tx } from '../i18n.ts';
 import { useMoneyPair } from '../components/MoneyPair.tsx';
@@ -40,7 +50,7 @@ function RunwayCard({ r, today, state, flat, detailsOnly }: { r: Runway; today: 
   const pair = useMoneyPair(state);
   const m = r.method;
   const daysLeft = r.runsOutOn ? diffDays(today, r.runsOutOn) : Infinity;
-  const pct = r.monthlyDrain <= 0 ? 0 : Math.min(100, (Math.min(daysLeft, 365) / 365) * 100);
+  const pct = r.incomplete || r.monthlyDrain <= 0 ? 0 : Math.min(100, (Math.min(daysLeft, 365) / 365) * 100);
   const tone = daysLeft <= 7 ? 'out' : daysLeft <= (m.lowRunwayDays ?? 30) ? 'low' : '';
   const bal = pair(r.current, m.currency, { plain: true });
   const body = (
@@ -51,14 +61,14 @@ function RunwayCard({ r, today, state, flat, detailsOnly }: { r: Runway; today: 
           <div style={{ fontWeight: 600 }}>{m.name}</div>
           {!detailsOnly && (
             <div className="muted" style={{ fontSize: 'var(--fs-1)' }}>
-              {t('wallet.runway.drain', { amount: flow(-r.monthlyDrain, m.currency, { compact: true }) })}
+              {t('wallet.runway.drain', { amount: formatTotal(r.partial.monthlyDrain, m.currency, { direction: -1, compact: true }) })}
             </div>
           )}
         </div>
         {!detailsOnly && (
           <div style={{ textAlign: 'right' }}>
-            <div className="rw-bal">{bal.main}</div>
-            {bal.alt && (
+            <div className="rw-bal">{r.partial.current.incomplete ? formatTotal(r.partial.current, m.currency) : bal.main}</div>
+            {!r.partial.current.incomplete && bal.alt && (
               <div className="soft" style={{ fontSize: 'var(--fs-1)' }}>
                 {bal.alt}
               </div>
@@ -77,12 +87,15 @@ function RunwayCard({ r, today, state, flat, detailsOnly }: { r: Runway; today: 
         <span>{t('wallet.runway.scale.y1')}</span>
       </div>
       <div className="rw-note">
-        {r.monthlyDrain <= 0 ? (
+        {/* 缺汇率时月消耗、余额推演算不出：说明不完整，不说「够用」 */}
+        {r.incomplete ? (
+          totalNote(r.partial.topUp12m)
+        ) : r.monthlyDrain <= 0 && !r.shortfall ? (
           t('wallet.runway.noSubs')
         ) : r.shortfall && r.coveredCharges === 0 ? (
           <>
             {tx('wallet.runway.shortNow', {
-              date: <b>{cnDate(r.shortfall.date)}</b>,
+              date: <b>{cnDateAuto(r.shortfall.date, today)}</b>,
               rel: relDays(daysLeft),
               name: r.shortfall.sub.name,
               amount: money(r.shortfall.amount, r.shortfall.currency),
@@ -93,7 +106,7 @@ function RunwayCard({ r, today, state, flat, detailsOnly }: { r: Runway; today: 
           <>
             {tx('wallet.runway.shortLater', {
               periods: <b>{t('wallet.runway.periods', { count: r.coveredCharges })}</b>,
-              date: <b>{cnDateFull(r.shortfall.date)}</b>,
+              date: <b>{cnDateAuto(r.shortfall.date, today)}</b>,
               rel: relDays(daysLeft),
               name: r.shortfall.sub.name,
               topup: <b>{money(r.topUp12m, m.currency, { compact: true })}</b>,
@@ -108,142 +121,28 @@ function RunwayCard({ r, today, state, flat, detailsOnly }: { r: Runway; today: 
   return flat ? body : <div className="card">{body}</div>;
 }
 
-const CARD_KINDS: MethodKind[] = ['debit', 'credit', 'crypto'];
-
-/** 手机号分组显示：+63 917 123 4567 */
-function fmtPhone(p: string): string {
-  const d = p.replace(/[^\d+]/g, '');
-  const m = d.match(/^\+(\d{1,3})(\d{3})(\d{3})(\d{3,4})$/);
-  return m ? `+${m[1]} ${m[2]} ${m[3]} ${m[4]}` : p;
-}
-
-const isSim = (m: PaymentMethod) => m.kind === 'phone';
-
-/** 卡面样式：手机话费做成 SIM 卡，App Store 余额做成钛金属卡（参照 Apple Card），Google Play 是白底深字 */
-const faceClass = (m: PaymentMethod) => (isSim(m) ? 'sim' : brandOf(m) === 'appstore' ? 'apple' : m.kind === 'googleplay' ? 'light' : '');
-
-/** 卡面：品牌标旋转放大做水印并渐隐，角上放清晰的小 logo；手机话费做成 SIM 卡 */
-function CardFace({ m, label, value, right, rightSub }: { m: PaymentMethod; label: string; value: React.ReactNode; right: string; rightSub: string }) {
-  const brand = brandOf(m);
-  if (isSim(m)) {
-    // 卡托细槽分段留出连接桥；芯片与银行卡共用组件和尺寸，不随槽线 SVG 缩放。
-    return (
-      <>
-        <div className="sim-punch" aria-hidden="true">
-          <svg className="sim-cutouts" viewBox="0 0 120 72">
-            <path className="sim-slot" d="M2 32V6Q2 2 6 2H48M53 2H100L118 20V45M118 50V66Q118 70 114 70H75M70 70H6Q2 70 2 66V37" />
-            <path className="sim-slot" d="M18 33V16Q18 12 22 12H49M54 12H84L102 30V44M102 49V56Q102 60 98 60H66M61 60H22Q18 60 18 56V38" />
-          </svg>
-          <CardChip />
-        </div>
-        <div className="sim-top">
-          {/* 只有认出是哪家运营商（如 SMART）才放它的 logo，否则写名字，不默认套某一家 */}
-          {methodLogo(m) ? (
-            <img className={`sim-logo ${m.logoWide ? 'wide' : ''}`} src={base(methodLogo(m) || '')} alt="" />
-          ) : (
-            <b className="sim-carrier">{m.name.split(/\s/)[0]}</b>
-          )}
-        </div>
-        <div className="sim-name">
-          {m.name}
-          <small>
-            <FlagImg cc={methodRegion(m)} /> {copyParts(m.phone ? fmtPhone(m.phone) : `${KIND_LABEL[m.kind]}\n${m.currency}`)}
-          </small>
-        </div>
-        <div className="pc-foot">
-          <div>
-            {label && <div className="o">{label}</div>}
-            <div className="pc-bal">{value}</div>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div className="o">{right}</div>
-            <div style={{ fontWeight: 600 }}>{rightSub}</div>
-          </div>
-        </div>
-      </>
-    );
-  }
-  if (brand === 'appstore') {
-    // 白色钛金属卡面：左上激光蚀刻的 App Store 标与地区名，右上国旗；余额与其他卡一样放左下
-    return (
-      <>
-        <div className="pc-top">
-          <div className="pc-id">
-            <span className="ac-logo" aria-hidden="true" />
-            <div className="ac-name">{m.name}</div>
-          </div>
-          <span className="ac-flag">
-            <FlagImg cc={methodRegion(m)} />
-          </span>
-        </div>
-        <div className="pc-foot">
-          <div>
-            {label && <div className="ac-o">{label}</div>}
-            <div className="pc-bal">{value}</div>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div className="ac-o">{right}</div>
-            <div style={{ fontWeight: 600 }}>{rightSub}</div>
-          </div>
-        </div>
-      </>
-    );
-  }
-  // 自定义 logo 优先（可以放适配卡面的白色版本），其余银行卡用银行图标集
-  const bank = bankOf(m);
-  const logo = methodLogo(m);
-  const cls = m.logoWide ? 'wide' : (brand ?? '');
-  return (
-    <>
-      {logo && <img className={`pc-mark ${cls}`} src={base(logo)} alt="" aria-hidden="true" />}
-      <div className="pc-top">
-        <div className="pc-id">
-          {logo ? (
-            <img className={`pc-logo ${cls}`} src={base(logo)} alt="" />
-          ) : bank ? (
-            <img className="pc-logo bank" src={base(`/banks/${bank}-rect.svg`)} alt="" />
-          ) : null}
-          <div style={{ minWidth: 0 }}>
-            <div className="pc-name text-ellipsis">{m.name}</div>
-            <div className="pc-kind">
-              {KIND_LABEL[m.kind]}
-              {copyParts(m.network ? `\n${m.currency}` : '')}
-              {copyParts(m.region ? `\n${m.region}` : '')}
-              {copyParts(m.cashback ? `\n${t('wallet.card.cashback', { pct: m.cashback })}` : '')}
-            </div>
-          </div>
-        </div>
-        {m.network ? <NetworkMark network={m.network} height={26} /> : <span className="pc-ccy">{m.currency}</span>}
-      </div>
-      {CARD_KINDS.includes(m.kind) && <CardChip />}
-      <div className="pc-foot">
-        <div>
-          {label && <div className="o">{label}</div>}
-          <div className="pc-bal">{value}</div>
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <div className="o">{right}</div>
-          <div style={{ fontWeight: 600 }}>{rightSub}</div>
-        </div>
-      </div>
-    </>
-  );
-}
-
 /** 扣款推演只列到余额第一次变成负数的那一期，之后都不够扣，没必要再列 */
 function projRows(r: Runway) {
   const first = r.upcoming.findIndex((c) => c.balanceAfter < 0);
   return first < 0 ? r.upcoming.slice(0, 10) : r.upcoming.slice(0, Math.min(first + 1, 10));
 }
 function projFoot(r: Runway, m: PaymentMethod): string | undefined {
-  if (!r.shortfall) return undefined;
+  // 列表截断在不足那一期之前（如余额到期后才断供）时，不能说「之后都不够扣」
+  const rows = projRows(r);
+  if (!r.shortfall || !(rows[rows.length - 1]?.balanceAfter < 0)) return undefined;
   return t('wallet.runway.projFoot', { amount: money(r.topUp12m, m.currency, { compact: true }) });
+}
+
+/** 这张卡正在付的订阅：按当前阶段归属（换区后新旧两段并行时，两张卡各算各的）；代付的钱不算我的支出。卡面与卡片详情同一口径 */
+function paysWith(s: Subscription, m: PaymentMethod, today: string): boolean {
+  return !s.proxy && [currentPhase(s, today), ...activePhases(s, today)].some((v) => v.methodId === m.id);
 }
 
 /** 卡面右下角的小字：设了余额的说还够扣几期，没设的显示卡号尾号 */
 function cardHint(m: PaymentMethod, r: Runway | undefined): string {
   if (r) {
-    if (r.monthlyDrain <= 0) return t('wallet.card.noCharges');
+    if (r.incomplete) return totalNote(r.partial.current.incomplete ? r.partial.current : r.partial.topUp12m);
+    if (r.monthlyDrain <= 0 && !r.shortfall) return t('wallet.card.noCharges');
     if (!r.shortfall) return t('wallet.card.enough');
     return r.coveredCharges ? t('wallet.card.periodsLeft', { count: r.coveredCharges }) : t('wallet.card.low');
   }
@@ -298,8 +197,8 @@ export function Wallet({ state, today, onOpen }: { state: AppState; today: strin
   const [open, setOpen] = useState<string | null>(null);
   const ro = !!state.readonly;
   const live = liveSubs(state, today);
-  const base = state.settings.baseCurrency;
   const unassigned = live.filter((s) => !s.methodId || !state.methods.some((m) => m.id === s.methodId));
+  const sharedCount = state.subscriptions.filter((s) => s.share).length;
   const opened = state.methods.find((m) => m.id === open);
   const [dragging, setDragging] = useState(false);
   // 鼠标拖 6px 才算拖动，单击仍是打开；触屏长按 250ms 再拖，不影响滚动
@@ -309,64 +208,91 @@ export function Wallet({ state, today, onOpen }: { state: AppState; today: strin
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  const add = () => setEdit({ id: uid(), name: '', kind: 'appstore', currency: 'TRY' });
+
   return (
     <>
-      <Toolbar title={t('wallet.title')} sub={t('wallet.sub', { count: state.methods.length })}>
+      <Toolbar
+        title={t('wallet.title')}
+        sub={state.methods.length > 0 ? t('wallet.sub', { count: state.methods.length }) : undefined}
+        onAdd={ro ? undefined : add}
+        addLabel={t('wallet.add')}
+      >
         {!ro && (
-          <button className="btn primary" onClick={() => setEdit({ id: uid(), name: '', kind: 'appstore', currency: 'TRY' })}>
+          <button className="btn primary d-only" onClick={add}>
             <Icon name="plus" /> {t('wallet.add')}
           </button>
         )}
       </Toolbar>
       <div className="page fade-in stack">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragStart={() => setDragging(true)}
-          onDragCancel={() => setDragging(false)}
-          onDragEnd={(e: DragEndEvent) => {
-            setDragging(false);
-            const ids = state.methods.map((m) => m.id);
-            const from = ids.indexOf(String(e.active.id));
-            const to = e.over ? ids.indexOf(String(e.over.id)) : -1;
-            if (from < 0 || to < 0 || from === to) return;
-            run(() => reorderMethods(arrayMove(ids, from, to)), t('wallet.orderSaved'));
-          }}
-        >
-          <SortableContext items={state.methods.map((m) => m.id)} strategy={rectSortingStrategy} disabled={ro}>
-            <div className={`wallet-grid ${dragging ? 'dragging' : ''}`}>
-              {state.methods.map((m) => {
-                // 按当前阶段归属支付方式（换区后新旧两段并行时，两张卡各算各的）；代付的钱不算我的支出
-                const liveHere = live.filter((s) => !s.proxy && [currentPhase(s, today), ...activePhases(s, today)].some((v) => v.methodId === m.id));
-                const r = runwayFor(m, state, today);
-                const monthly = liveHere.reduce((a, s) => a + monthlyMine(state, s, today, m.id), 0);
-                return (
-                  <SortableCard key={m.id} m={m} onOpen={() => setOpen(m.id)}>
-                    <CardFace
-                      m={m}
-                      // 设了余额的账户主数字是余额，右下是每月扣多少、还能扣几期；没有余额的卡主数字是每月支出
-                      label={r ? t('wallet.card.balance') : t('wallet.card.monthlySpend')}
-                      value={r ? <Amount plain value={r.current} ccy={m.currency} /> : <Amount value={-monthly} ccy={base} />}
-                      right={
-                        r && r.monthlyDrain > 0
-                          ? t('wallet.runway.drain', { amount: flow(-r.monthlyDrain, m.currency, { compact: true }) })
-                          : t('wallet.card.subs', { count: liveHere.length })
-                      }
-                      rightSub={r && r.monthlyDrain > 0 ? t('wallet.card.subs', { count: liveHere.length }) : cardHint(m, r)}
-                    />
-                  </SortableCard>
-                );
-              })}
-            </div>
-          </SortableContext>
-        </DndContext>
+        {state.methods.length === 0 ? (
+          <EmptyState kind="wallet" size="hero" title={t('wallet.sub', { count: 0 })} />
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={() => setDragging(true)}
+            onDragCancel={() => setDragging(false)}
+            onDragEnd={(e: DragEndEvent) => {
+              setDragging(false);
+              const ids = state.methods.map((m) => m.id);
+              const from = ids.indexOf(String(e.active.id));
+              const to = e.over ? ids.indexOf(String(e.over.id)) : -1;
+              if (from < 0 || to < 0 || from === to) return;
+              run(() => reorderMethods(arrayMove(ids, from, to)), t('wallet.orderSaved'));
+            }}
+          >
+            <SortableContext items={state.methods.map((m) => m.id)} strategy={rectSortingStrategy} disabled={ro}>
+              <div className={`wallet-grid ${dragging ? 'dragging' : ''}`}>
+                {state.methods.map((m) => {
+                  const liveHere = live.filter((s) => paysWith(s, m, today));
+                  const r = runwayFor(m, state, today);
+                  // 卡面角上写着卡的币种，没设余额的卡每月支出也按卡的币种写，与设了余额的卡一致
+                  const monthly = sumTotals(liveHere.map((s) => monthlyTotal(state, s, today, m.id, false, m.currency)));
+                  return (
+                    <SortableCard key={m.id} m={m} onOpen={() => setOpen(m.id)}>
+                      <CardFace
+                        m={m}
+                        // 设了余额的账户主数字是余额，右下是每月扣多少、还能扣几期；没有余额的卡主数字是每月支出
+                        label={r ? t('wallet.card.balance') : t('wallet.card.monthlySpend')}
+                        value={r ? <FxAmount plain total={r.partial.current} ccy={m.currency} /> : <FxAmount total={monthly} direction={-1} ccy={m.currency} />}
+                        right={
+                          r && r.monthlyDrain > 0
+                            ? t('wallet.runway.drain', { amount: formatTotal(r.partial.monthlyDrain, m.currency, { direction: -1, compact: true }) })
+                            : t('wallet.card.subs', { count: liveHere.length })
+                        }
+                        rightSub={
+                          !r && monthly.incomplete
+                            ? totalNote(monthly)
+                            : r && r.monthlyDrain > 0
+                              ? t('wallet.card.subs', { count: liveHere.length })
+                              : cardHint(m, r)
+                        }
+                      />
+                    </SortableCard>
+                  );
+                })}
+                {/* 手机端工具栏不放新建：最后一张卡的位置留一个虚线占位 */}
+                {!ro && (
+                  <button type="button" className="wallet-add" onClick={add}>
+                    <Icon name="plus" />
+                    {t('wallet.add')}
+                  </button>
+                )}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
 
         {/* 只列有关联计费订阅的余额；空着的账户（比如还没用上的美国区）不占位置 */}
-        {state.methods.some((m) => (runwayFor(m, state, today)?.monthlyDrain ?? 0) > 0) && (
+        {state.methods.some((m) => {
+          const drain = runwayFor(m, state, today)?.monthlyDrain ?? 0;
+          return drain > 0 || !Number.isFinite(drain);
+        }) && (
           <Group title={t('wallet.runwayGroup')}>
             {state.methods
               .map((m) => runwayFor(m, state, today))
-              .filter((r): r is NonNullable<typeof r> => r != null && r.monthlyDrain > 0)
+              .filter((r): r is NonNullable<typeof r> => r != null && (r.monthlyDrain > 0 || !Number.isFinite(r.monthlyDrain)))
               .map((r) => (
                 <div key={r.method.id} className="cell" style={{ display: 'block', padding: '14px 16px' }}>
                   <RunwayCard r={r} today={today} state={state} flat detailsOnly />
@@ -375,19 +301,22 @@ export function Wallet({ state, today, onOpen }: { state: AppState; today: strin
           </Group>
         )}
 
-        <Group>
-          <Cell
-            label={
-              <span className="row">
-                <Icon name="car" />
-                {t('wallet.family')}
-              </span>
-            }
-            onClick={() => go('family')}
-          >
-            {t('wallet.familyCount', { count: state.subscriptions.filter((s) => s.share).length })}
-          </Cell>
-        </Group>
+        {/* 没有合租时不占位置，入口仍在侧栏 */}
+        {sharedCount > 0 && (
+          <Group>
+            <Cell
+              label={
+                <span className="row">
+                  <Icon name="car" />
+                  {t('wallet.family')}
+                </span>
+              }
+              onClick={() => go('family')}
+            >
+              {t('wallet.familyCount', { count: sharedCount })}
+            </Cell>
+          </Group>
+        )}
 
         {unassigned.length > 0 && (
           <Group title={t('wallet.unassigned', { count: unassigned.length })}>
@@ -447,32 +376,51 @@ function MethodSheet({
   onOpen: (s: Subscription) => void;
 }) {
   const r = runwayFor(m, state, today);
-  const subs = state.subscriptions.filter((s) => s.methodId === m.id);
+  // 关联订阅：还在用的（含买断）在前，已退订、被停用的排到后面；同组内保持原有顺序
+  const stopped = (s: Subscription) => isStopped(effectiveStatus(bundleView(s, state.subscriptions), today));
+  const subs = state.subscriptions.filter((s) => s.methodId === m.id).sort((a, b) => Number(stopped(a)) - Number(stopped(b)));
   const ro = !!state.readonly;
   return (
-    <Sheet narrow title={methodName(m)} onClose={onClose}>
-      <div className="stack" style={{ gap: 18 }}>
-        {!ro && (
-          <div className="sheet-actions">
-            <button className="btn" onClick={onEdit}>
-              <Icon name="edit" /> {t('wallet.sheet.edit')}
-            </button>
-            {m.url && (
-              <a className="btn" href={m.url} target="_blank" rel="noreferrer">
-                <Icon name="link" /> {BALANCE_KINDS.includes(m.kind) ? t('wallet.sheet.goTopup') : t('wallet.sheet.site')}
+    <Sheet
+      narrow
+      title={methodName(m)}
+      onClose={onClose}
+      actions={
+        !ro && (
+          <>
+            <IconButton onClick={onEdit} title={t('wallet.sheet.edit')} aria-label={t('wallet.sheet.edit')}>
+              <Icon name="edit" />
+            </IconButton>
+            {m.url && !BALANCE_KINDS.includes(m.kind) && (
+              <a className="icon-btn" href={m.url} target="_blank" rel="noreferrer" title={t('wallet.sheet.site')} aria-label={t('wallet.sheet.site')}>
+                <Icon name="link" />
               </a>
             )}
             {(r || BALANCE_KINDS.includes(m.kind)) && (
-              <button className="btn primary" onClick={() => onTopup(r?.current ?? 0)}>
-                {r ? t('wallet.sheet.topup') : t('wallet.sheet.setBalance')}
-              </button>
+              <IconButton
+                className="accent"
+                onClick={() => onTopup(r?.current ?? 0)}
+                title={r ? t('wallet.sheet.topup') : t('wallet.sheet.setBalance')}
+                aria-label={r ? t('wallet.sheet.topup') : t('wallet.sheet.setBalance')}
+              >
+                <Icon name="plus" />
+              </IconButton>
             )}
-          </div>
-        )}
+          </>
+        )
+      }
+    >
+      <div className="stack" style={{ gap: 18 }}>
         {r && (
           <div className="card">
             <RunwayCard r={r} today={today} state={state} flat />
           </div>
+        )}
+        {r && liveExpiry(m, today) && (
+          <Group>
+            <Cell label={t('wallet.editor.expires')}>{cnDateAuto(m.balanceExpires!, today)}</Cell>
+            {r.expiring && <Cell label={t('wallet.sheet.forfeit')}>{money(r.expiring.amount, m.currency, { compact: true })}</Cell>}
+          </Group>
         )}
         {r && r.upcoming.length > 0 && (
           <Group title={t('wallet.sheet.projection')} foot={projFoot(r, m)}>
@@ -490,21 +438,26 @@ function MethodSheet({
                 }
                 onClick={() => onOpen(state.subscriptions.find((x) => x.id === c.sub.id) ?? c.sub)}
               >
-                <span className={c.amountInMethod < 0 ? 'green' : undefined}>{flow(-c.amountInMethod, m.currency, { compact: true })}</span>
+                <span className={c.amountInMethod < 0 ? 'green' : undefined}>{formatTotal(c.partial, m.currency, { direction: -1, compact: true })}</span>
+                {/* 两个金额并排时写明右边是扣后余额，手机上也分得清 */}
                 <b style={{ color: c.balanceAfter < 0 ? 'var(--red)' : 'var(--label)', fontWeight: 600, minWidth: 80 }}>
-                  {money(c.balanceAfter, m.currency, { compact: true })}
+                  <small className="soft" style={{ fontSize: 'var(--fs-1)', fontWeight: 400 }}>
+                    {t('wallet.card.balance')}
+                  </small>{' '}
+                  {formatTotal(c.balancePartial, m.currency, { compact: true })}
                 </b>
               </Cell>
             ))}
           </Group>
         )}
-        <Group title={t('wallet.sheet.linked', { count: subs.length })}>
+        {/* 标题的数与卡面「N 个订阅」同一口径（在付的）；已停的仍按原样淡显排在后面 */}
+        <Group title={t('wallet.sheet.linked', { count: liveSubs(state, today).filter((s) => paysWith(s, m, today)).length })}>
           {subs.length === 0 && <div className="cell muted">{t('wallet.sheet.none')}</div>}
           {subs.map((s) => (
             <Cell
               key={s.id}
               label={
-                <span className="row" style={{ opacity: ['ended', 'terminated'].includes(effectiveStatus(s, today)) ? 0.45 : 1 }}>
+                <span className="row" style={{ opacity: stopped(s) ? 0.45 : 1 }}>
                   <SubIcon sub={s} size={28} />
                   {s.name}
                 </span>
@@ -531,17 +484,71 @@ function MethodSheet({
  * 充值 / 校准余额。充值时可以顺便记下实际花了多少（比如买土耳其区礼品卡花的人民币），
  * 下面列出历次充值和实际汇率，对比市价看溢价多少。
  */
+/** 校准前说清楚：校准后已扣了多少，近几天还有哪笔要从这个余额扣 */
+function calibrationNote(after: Runway | undefined, m: PaymentMethod, today: string, included: Runway['dueToday'] = []) {
+  if (!after) return undefined;
+  const notes: string[] = [];
+  // 已过期作废的钱不算「已扣」，单独写出来，校准值 = 已扣 + 作废 + 现在
+  const gone = after.expiring && after.expiring.date < today ? after.expiring : undefined;
+  const spent = (after.method.balance ?? 0) - after.current - (gone?.amount ?? 0);
+  if (gone)
+    notes.push(
+      t('wallet.editor.spentForfeit', {
+        spent: money(Math.max(0, spent), m.currency),
+        date: cnDateAuto(gone.date, today),
+        forfeit: money(gone.amount, m.currency),
+        current: money(after.current, m.currency),
+      }),
+    );
+  else if (spent > 0.005) notes.push(t('wallet.editor.spentSince', { spent: money(spent, m.currency), current: money(after.current, m.currency) }));
+  const includedTotal = included.reduce((a, c) => a + c.amountInMethod, 0);
+  if (included.length && Number.isFinite(includedTotal))
+    notes.push(
+      t('wallet.editor.todayIncluded', {
+        name: new Intl.ListFormat(intlLocale()).format(included.map((c) => c.sub.name)),
+        amount: money(includedTotal, m.currency),
+      }),
+    );
+  const next = after.forecast.find((c) => !c.kind && c.amountInMethod > 0);
+  if (next && Number.isFinite(next.balanceAfter) && diffDays(today, next.date) <= 7)
+    notes.push(
+      t('wallet.editor.nextCharge', {
+        date: cnDateAuto(next.date, today),
+        name: next.sub.name,
+        amount: money(next.amountInMethod, m.currency),
+        after: money(next.balanceAfter, m.currency),
+      }),
+    );
+  return notes.length ? notes.join(' ') : undefined;
+}
+
+/** 今天到期的那笔；和卡上原来的校准日无关，第一次填余额时也要提示 */
+const dueTodayOf = (m: PaymentMethod, balance: number, state: AppState, today: string) =>
+  runwayFor({ ...m, balance, balanceAsOf: addDays(today, -1) }, state, today)?.dueToday;
+
 function TopupSheet({ m, current, today, onClose }: { m: PaymentMethod; current: number; today: string; onClose: () => void }) {
   const state = getState();
-  const [mode, setMode] = useState<'add' | 'set'>(m.balance == null ? 'set' : 'add');
+  const [mode, setMode] = useState<'add' | 'set'>(m.balance == null || !Number.isFinite(current) ? 'set' : 'add');
   const [val, setVal] = useState('');
   const [date, setDate] = useState(today);
   const [cost, setCost] = useState('');
   const [costCcy, setCostCcy] = useState(state.settings.baseCurrency);
   const [note, setNote] = useState('');
+  const [expires, setExpires] = useState(liveExpiry(m, today));
   const n = Number(val);
   const next = mode === 'add' ? current + (n || 0) : n || 0;
   const tops = (m.topUps ?? []).slice().sort((a, b) => b.date.localeCompare(a.date));
+  const saved = Math.round(next * 100) / 100;
+  // 汇率缺失时 next 是 NaN，不能预览也不能保存（存下去就成了空余额）
+  const balanceNote =
+    val && Number.isFinite(saved)
+      ? calibrationNote(
+          runwayFor({ ...m, balance: saved, balanceAsOf: today, balanceExpires: expires }, state, today),
+          m,
+          today,
+          mode === 'set' ? dueTodayOf(m, saved, state, today) : undefined,
+        )
+      : undefined;
   // 实际成本折算：每 1 单位账户币种花了多少（成本币种），对比当天市价
   const rateOf = (tp: TopUp) => (tp.cost != null && tp.amount ? tp.cost / tp.amount : undefined);
   const market = (tp: TopUp) => toBaseAt(state, 1, m.currency, tp.date, tp.costCurrency ?? state.settings.baseCurrency);
@@ -552,7 +559,7 @@ function TopupSheet({ m, current, today, onClose }: { m: PaymentMethod; current:
           mode === 'add' && n > 0
             ? { date, amount: n, cost: cost === '' ? undefined : Number(cost), costCurrency: cost === '' ? undefined : costCcy, note: note.trim() || undefined }
             : undefined;
-        await saveMethod({ ...m, balance: Math.round(next * 100) / 100, balanceAsOf: today, topUps: top ? [...(m.topUps ?? []), top] : m.topUps });
+        await saveMethod({ ...m, balance: saved, balanceAsOf: today, balanceExpires: expires, topUps: top ? [...(m.topUps ?? []), top] : m.topUps });
         onClose();
       },
       mode === 'add' ? t('wallet.topup.toastAdd') : t('wallet.topup.toastSet'),
@@ -569,7 +576,7 @@ function TopupSheet({ m, current, today, onClose }: { m: PaymentMethod; current:
           <button className="btn" onClick={onClose}>
             {t('wallet.topup.cancel')}
           </button>
-          <button className="btn primary" disabled={!val || !Number.isFinite(n)} onClick={save}>
+          <button className="btn primary" disabled={!val || !Number.isFinite(n) || !Number.isFinite(next)} onClick={save}>
             {t('wallet.topup.save')}
           </button>
         </>
@@ -584,20 +591,26 @@ function TopupSheet({ m, current, today, onClose }: { m: PaymentMethod; current:
             ['set', t('wallet.topup.modeSet')],
           ]}
         />
-        <Group>
-          <Cell label={mode === 'add' ? t('wallet.topup.amount', { ccy: m.currency }) : t('wallet.topup.actual')}>
-            <MoneyInput
-              ccy={m.currency}
-              className="num"
-              autoFocus
-              value={val}
-              onChange={(e) => setVal((e.target as HTMLInputElement).value)}
-              placeholder={`${m.currency} 0.00`}
-            />
+        <Group foot={balanceNote}>
+          <Cell label={mode === 'add' ? t('wallet.topup.amount') : t('wallet.topup.actual')}>
+            <span className="contact-field">
+              <MoneyInput
+                ccy={m.currency}
+                className="num"
+                autoFocus
+                value={val}
+                onChange={(e) => setVal((e.target as HTMLInputElement).value)}
+                placeholder="0.00"
+              />
+              <CurrencyTag code={m.currency} />
+            </span>
           </Cell>
           <Cell label={t('wallet.topup.estimate')}>{money(current, m.currency)}</Cell>
           <Cell label={t('wallet.topup.after')}>
             <b style={{ color: 'var(--label)' }}>{money(next, m.currency)}</b>
+          </Cell>
+          <Cell label={t('wallet.editor.expires')}>
+            <DatePicker value={expires} onChange={setExpires} clearable />
           </Cell>
         </Group>
         {mode === 'add' && (
@@ -605,17 +618,17 @@ function TopupSheet({ m, current, today, onClose }: { m: PaymentMethod; current:
             <Cell label={t('wallet.topup.date')}>
               <DatePicker value={date} onChange={(v) => setDate(v ?? today)} />
             </Cell>
-            <Cell label={t('wallet.topup.costCcy')}>
-              <CurrencySelect value={costCcy} onChange={setCostCcy} />
-            </Cell>
             <Cell label={t('wallet.topup.cost')}>
-              <MoneyInput
-                ccy={costCcy}
-                className="num"
-                value={cost}
-                placeholder={t('wallet.topup.costPh')}
-                onChange={(e) => setCost((e.target as HTMLInputElement).value)}
-              />
+              <span className="contact-field">
+                <MoneyInput
+                  ccy={costCcy}
+                  className="num"
+                  value={cost}
+                  placeholder={t('wallet.topup.costPh')}
+                  onChange={(e) => setCost((e.target as HTMLInputElement).value)}
+                />
+                <CurrencySelect value={costCcy} onChange={setCostCcy} ariaLabel={t('wallet.topup.costCcy')} />
+              </span>
             </Cell>
             <Cell label={t('wallet.topup.note')}>
               <input value={note} placeholder={t('wallet.topup.notePh')} onChange={(e) => setNote((e.target as HTMLInputElement).value)} />
@@ -633,7 +646,7 @@ function TopupSheet({ m, current, today, onClose }: { m: PaymentMethod; current:
                   <span className="cell-l">
                     <span className="green">{flow(tp.amount, m.currency)}</span>
                     <small>
-                      {tp.date}
+                      {cnDateFull(tp.date)}
                       {copyParts(
                         tp.cost != null ? `\n${t('wallet.topup.spent', { amount: flow(-tp.cost, tp.costCurrency ?? state.settings.baseCurrency) })}` : '',
                       )}
@@ -667,11 +680,90 @@ function TopupSheet({ m, current, today, onClose }: { m: PaymentMethod; current:
   );
 }
 
+/** 删除一张仍被引用的卡：引用迁到另一张卡，或清空（与 MCP 删卡同一套处理，见 deleteMethodData） */
+function MethodDeleteSheet({ m, state, onClose, onDeleted }: { m: PaymentMethod; state: AppState; onClose: () => void; onDeleted: () => void }) {
+  const others = state.methods.filter((x) => x.id !== m.id);
+  const refs = methodReferences(state, m.id);
+  // 与卡片「关联订阅」同一口径：当前方案用它的；只在历史阶段或单笔扣款里用过的另算
+  const all = new Set(refs.flatMap((r) => ('subscription' in r ? [r.subscription] : [])));
+  const subs = state.subscriptions.filter((s) => s.methodId === m.id && all.has(s.id)).length;
+  const past = all.size - subs;
+  const isDefault = refs.some((r) => r.kind === 'default_method');
+  // 空字符串表示清空引用
+  const [target, setTarget] = useState(others[0]?.id ?? '');
+  const usage = [
+    subs ? t('wallet.delete.usedBy', { count: subs }) : '',
+    past ? t('wallet.delete.usedInHistory', { count: past }) : '',
+    isDefault ? t('wallet.delete.isDefault') : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return (
+    <Sheet
+      narrow
+      title={t('wallet.delete.title', { name: m.name })}
+      onClose={onClose}
+      foot={
+        <>
+          <button className="btn" onClick={onClose}>
+            {t('wallet.editor.cancel')}
+          </button>
+          <ConfirmButton
+            hint={usage}
+            onConfirm={() =>
+              run(async () => {
+                await deleteMethod(m.id, target || null);
+                onDeleted();
+              }, t('wallet.editor.deleted'))
+            }
+          >
+            {t('wallet.editor.delete')}
+          </ConfirmButton>
+        </>
+      }
+    >
+      <div className="stack">
+        <p className="ask-msg" style={{ whiteSpace: 'pre-line' }}>
+          {usage}
+        </p>
+        <Group foot={target ? undefined : t('wallet.delete.clearHint')}>
+          <Cell label={t('wallet.delete.moveTo')}>
+            <Picker
+              value={target}
+              onChange={setTarget}
+              ariaLabel={t('wallet.delete.moveTo')}
+              options={[
+                ...others.map((x) => ({
+                  value: x.id,
+                  label: x.name,
+                  hint: x.last4 ? `•••• ${x.last4}` : x.currency,
+                  icon: <MethodMark m={x} size={20} flag={false} />,
+                })),
+                { value: '', label: t('wallet.delete.clear') },
+              ]}
+            />
+          </Cell>
+        </Group>
+      </div>
+    </Sheet>
+  );
+}
+
 function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState; onClose: () => void }) {
-  const [f, setF] = useState<PaymentMethod>(m);
-  const isNew = !state.methods.some((x) => x.id === m.id);
+  // 已失效的到期日不带进表单：改早校准日时不会让它重新生效
+  const [f, setF] = useState<PaymentMethod>(() => (m.balanceExpires && !liveExpiry(m, today()) ? { ...m, balanceExpires: undefined } : m));
+  const [deleting, setDeleting] = useState(false);
+  const [pickedAsOf, setPickedAsOf] = useState<string>();
+  // 打开时决定：编辑期间这张卡在别处被删，保存时报错而不是当新卡建回来
+  const [isNew] = useState(() => !state.methods.some((x) => x.id === m.id));
   const up = (p: Partial<PaymentMethod>) => setF({ ...f, ...p });
   const balanceKind = BALANCE_KINDS.includes(f.kind);
+  const day = today();
+  const recalibrated = f.balanceAsOf === day && (f.balance !== m.balance || m.balanceAsOf !== day);
+  const balanceFoot =
+    balanceKind && f.balance != null
+      ? calibrationNote(runwayFor(f, state, day), f, day, recalibrated ? dueTodayOf(f, f.balance, state, day) : undefined)
+      : undefined;
   const val = (e: { target: EventTarget | null }) => (e.target as HTMLInputElement).value;
   return (
     <Sheet
@@ -680,20 +772,25 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
       onClose={onClose}
       foot={
         <>
-          {!isNew && (
-            <button
-              className="btn danger"
-              onClick={async () =>
-                (await ask(t('wallet.editor.confirmDelete', { name: m.name }))) &&
-                run(async () => {
-                  await deleteMethod(m.id);
-                  onClose();
-                }, t('wallet.editor.deleted'))
-              }
-            >
-              {t('wallet.editor.delete')}
-            </button>
-          )}
+          {!isNew &&
+            (methodReferences(state, m.id).length ? (
+              <button className="btn confirm-btn" onClick={() => setDeleting(true)}>
+                {t('wallet.editor.delete')}
+              </button>
+            ) : (
+              <ConfirmButton
+                onConfirm={() => {
+                  // 编辑期间新增了引用时，仍须先选择迁移目标。
+                  if (methodReferences(getState(), m.id).length) return setDeleting(true);
+                  void run(async () => {
+                    await deleteMethod(m.id);
+                    onClose();
+                  }, t('wallet.editor.deleted'));
+                }}
+              >
+                {t('wallet.editor.delete')}
+              </ConfirmButton>
+            ))}
           <span className="grow" />
           <button className="btn" onClick={onClose}>
             {t('wallet.editor.cancel')}
@@ -717,7 +814,8 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
               }, t('wallet.editor.saved'))
             }
           >
-            {t('wallet.editor.done')}
+            {/* 新建写「添加」、编辑写「保存」，与人员、成员表单一致 */}
+            {isNew ? t('common.add') : t('common.save')}
           </button>
         </>
       }
@@ -827,19 +925,31 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
           </Cell>
         </Group>
         {balanceKind && (
-          <Group title={t('wallet.editor.balanceGroup')}>
+          <Group title={t('wallet.editor.balanceGroup')} foot={balanceFoot}>
             <Cell label={t('wallet.editor.balance')}>
               <NumInput
                 className="num"
                 ccy={f.currency}
                 value={f.balance}
                 placeholder={t('wallet.editor.optional')}
-                onValue={(n) => up({ balance: n, balanceAsOf: f.balanceAsOf ?? today() })}
+                onValue={(n) => up({ ...editedBalance(m, n, day, pickedAsOf), ...(n == null ? { balanceExpires: undefined } : {}) })}
               />
             </Cell>
             <Cell label={t('wallet.editor.asOf')}>
-              <DatePicker value={f.balanceAsOf} onChange={(v) => up({ balanceAsOf: v })} />
+              <DatePicker
+                value={f.balanceAsOf}
+                max={day}
+                onChange={(v) => {
+                  setPickedAsOf(v);
+                  up({ balanceAsOf: v ?? (f.balance == null ? undefined : day) });
+                }}
+              />
             </Cell>
+            {f.balance != null && (
+              <Cell label={t('wallet.editor.expires')}>
+                <DatePicker value={liveExpiry(f, day)} onChange={(v) => up({ balanceExpires: v })} clearable />
+              </Cell>
+            )}
             <Cell label={t('wallet.editor.lowAlert')}>
               <Picker
                 value={f.lowRunwayDays ?? 30}
@@ -858,6 +968,7 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
           </div>
         </Group>
       </div>
+      {deleting && <MethodDeleteSheet m={m} state={getState()} onClose={() => setDeleting(false)} onDeleted={onClose} />}
     </Sheet>
   );
 }
@@ -867,7 +978,6 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
  * 横向字标（如 BYBIT）勾上「横向字标」，卡面上会按宽版显示。
  */
 function LogoField({ f, up }: { f: PaymentMethod; up: (p: Partial<PaymentMethod>) => void }) {
-  const [link, setLink] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target as HTMLInputElement;
@@ -899,67 +1009,27 @@ function LogoField({ f, up }: { f: PaymentMethod; up: (p: Partial<PaymentMethod>
           Logo
           <small>{source}</small>
         </span>
+        {/* 和订阅图标一样一行写完：链接输入与上传在左，实际图标固定在最右；上传的图片输入框里没有内容，悬停图标出现 × 清除 */}
         <span className="cell-r">
-          <MethodMark m={f} size={32} />
+          <LinkInput
+            value={f.logo?.startsWith('data:') ? '' : (f.logo ?? '')}
+            aria-label={t('wallet.logo.link')}
+            onChange={(e) => up({ logo: (e.target as HTMLInputElement).value.trim() || undefined })}
+          />
           <button type="button" className="chip-btn" onClick={() => file.current?.click()}>
             {t('wallet.logo.upload')}
           </button>
-          <button type="button" className={`chip-btn ${link ? 'on' : ''}`} onClick={() => setLink(!link)}>
-            {t('wallet.logo.linkBtn')}
-          </button>
-          {f.logo && (
-            <button type="button" className="chip-btn" onClick={() => up({ logo: undefined })}>
-              {t('wallet.logo.clear')}
-            </button>
-          )}
+          <ClearablePreview label={t('wallet.logo.clear')} onClear={f.logo?.startsWith('data:') ? () => up({ logo: undefined }) : undefined}>
+            <MethodMark m={f} size={32} />
+          </ClearablePreview>
           <input ref={file} type="file" accept="image/*" hidden onChange={onFile} />
         </span>
       </div>
-      {link && (
-        <Cell label={t('wallet.logo.link')}>
-          <input
-            value={f.logo?.startsWith('data:') ? '' : (f.logo ?? '')}
-            placeholder="https://…/logo.png"
-            onChange={(e) => up({ logo: (e.target as HTMLInputElement).value.trim() || undefined })}
-          />
-        </Cell>
-      )}
       {(f.logo || favicon) && (
         <Cell label={t('wallet.logo.wide')}>
           <Toggle label={t('wallet.logo.wide')} checked={!!f.logoWide} onChange={(v) => up({ logoWide: v || undefined })} />
         </Cell>
       )}
     </>
-  );
-}
-
-/**
- * 银行卡芯片：金属金色底 + 触点分区（中间焊盘、左右各三格、上下引线）+ 一道斜向高光，
- * 线条用深金色细线，尺寸由 .pc-chip 决定、随卡片缩放
- */
-function CardChip() {
-  const id = useId().replace(/:/g, '');
-  return (
-    <svg className="pc-chip" viewBox="0 0 36 27" aria-hidden="true">
-      <defs>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f6e7b8" />
-          <stop offset="0.45" stopColor="#dcbf78" />
-          <stop offset="0.7" stopColor="#c9a65a" />
-          <stop offset="1" stopColor="#e9d39a" />
-        </linearGradient>
-        <linearGradient id={`${id}h`} x1="0" y1="0" x2="1" y2="0.6">
-          <stop offset="0.25" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.45" stopColor="#fff" stopOpacity="0.55" />
-          <stop offset="0.6" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect x="0.4" y="0.4" width="35.2" height="26.2" rx="5" fill={`url(#${id}g)`} stroke="rgba(120,90,20,0.5)" strokeWidth="0.6" />
-      <g fill="none" stroke="rgba(110,80,20,0.55)" strokeWidth="0.6" strokeLinecap="round">
-        <rect x="12" y="8" width="12" height="11" rx="2.2" />
-        <path d="M18 0.6V8M18 19v7.4M0.6 9.5H12M0.6 17.5H12M24 9.5h11.4M24 17.5h11.4M12 13.5H0.6M24 13.5h11.4" />
-      </g>
-      <rect x="0.4" y="0.4" width="35.2" height="26.2" rx="5" fill={`url(#${id}h)`} />
-    </svg>
   );
 }

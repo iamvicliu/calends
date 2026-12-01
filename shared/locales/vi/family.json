@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "Đã trả {amount}",
-    "receiptHint": "Khi thành viên trả tiền, bấm «Thu» cạnh tên họ",
-    "tabIn": "Đã nhận {count}",
-    "tabOut": "Đã trả {count}",
+    "receiptHint": "Khi thành viên trả tiền, mở thông tin của họ rồi bấm «Ghi khoản thu»",
+    "tabIn": "{amount} ({count})",
+    "tabInShort": "Đã nhận",
+    "tabOut": "{amount} ({count})",
+    "tabOutShort": "Đã trả",
     "chargeDate": "Ngày trừ",
     "refund": "Hoàn tiền",
     "noCharges": "Chưa có khoản trừ",
@@ -21,18 +23,13 @@
     "amount": "Số tiền",
     "expandAll": "Mở rộng tất cả",
     "collapseAll": "Thu gọn tất cả",
-    "groupSum": {
-      "other": "{count} khoản\n{amount}"
-    },
     "fee": "Phí",
     "nextCollection": "Lần thu tiếp theo",
-    "actions": "Thao tác",
     "status": "Tình trạng thanh toán",
     "period": "Kỳ hiện tại",
     "range": "{from} – {until}",
     "rangeFrom": "Từ",
     "rangeTo": "Đến",
-    "showAllPeriods": "Hiện tất cả {count} kỳ",
     "vacancy": "Chỗ trống",
     "departed": "{count} người đã rời",
     "hidePersonal": "Ẩn thông tin cá nhân",
@@ -41,7 +38,8 @@
     "addMember": "Thêm thành viên",
     "vacancyTrack": "Tạm thời còn trống",
     "copyFailed": "Không thể sao chép ảnh",
-    "ownerFee": "Chủ nhóm"
+    "ownerFee": "Chủ nhóm",
+    "ledgerTitle": "Thu và chi"
   },
   "contact": {
     "via": {
@@ -82,11 +80,16 @@
     "account": "Tài khoản thành viên",
     "accountPh": "Email, điện thoại, tên người dùng hoặc ID trên {name}",
     "joined": "Ngày tham gia",
+    "tenure": "Thời gian tham gia",
+    "joinDrop": "{count} kỳ đã thu hoặc miễn trước ngày tham gia mới sẽ bị xóa khi lưu",
+    "joinDropPaid": "{count} kỳ đã thu hoặc miễn trước ngày tham gia mới (đã thu {amount}) sẽ bị xóa khi lưu",
     "joinedPh": "Ngày bắt đầu gói ({date})",
     "notSet": "Chưa đặt",
     "left": "Ngày rời",
     "leftPh": "Vẫn đang trong gói",
     "feeGroup": "Phí",
+    "billMonths": "Chu kỳ",
+    "monthsUnit": "tháng",
     "seg": {
       "m1": "Hằng tháng",
       "m3": "Hằng quý",
@@ -100,17 +103,16 @@
       "m12": "Mỗi năm",
       "custom": {
         "other": "Mỗi {count} tháng"
-      }
+      },
+      "once": "Thu một lần"
     },
     "feeCcyAria": "Tiền tệ",
     "exempt": "Không trả tiền",
-    "other": "Khác",
     "source": "Nguồn",
     "sourcePh": "Từ nhóm nào / ai giới thiệu",
     "payments": "Khoản thanh toán\n{count}",
     "receivedTotal": "Đã nhận tổng cộng khoảng {amount}",
     "paidUntil": "Đã trả đến",
-    "paidUntilPh": "Chưa có khoản thanh toán",
     "payCover": "Nhận {date}\ncho {from}–{until}",
     "payCoverTo": "Nhận {date}\ncho đến {until}",
     "copyAria": "Sao chép cho thành viên khác",
@@ -135,16 +137,18 @@
     "notePh": "Tùy chọn, VD: chuyển USDT",
     "record": "Ghi nhận",
     "recordBtn": {
-      "m1": "Ghi nhận thanh toán ({fee}/tháng)",
-      "m3": "Ghi nhận thanh toán ({fee}/quý)",
-      "m6": "Ghi nhận thanh toán ({fee} mỗi 6 tháng)",
-      "m12": "Ghi nhận thanh toán ({fee}/năm)",
+      "m1": "Ghi khoản thu ({fee}/tháng)",
+      "m3": "Ghi khoản thu ({fee}/quý)",
+      "m6": "Ghi khoản thu ({fee} mỗi 6 tháng)",
+      "m12": "Ghi khoản thu ({fee}/năm)",
       "custom": {
-        "other": "Ghi nhận thanh toán ({fee} mỗi {count} tháng)"
+        "other": "Ghi khoản thu ({fee} mỗi {count} tháng)"
       }
     },
     "firstPeriod": "Kỳ đầu",
     "firstAmount": "Số tiền kỳ đầu",
+    "bridge": "Kỳ chuyển tiếp",
+    "bridgeAmount": "Số tiền kỳ chuyển tiếp",
     "firstMode": {
       "prorate": "Tính theo ngày",
       "full": "Thu trọn kỳ",
@@ -152,14 +156,23 @@
     },
     "collectionSchedule": "Ngày thu chung: hằng năm {dates}",
     "coverAligned": "Kết thúc vào cuối kỳ thu chung",
-    "recordNext": "Ghi nhận thanh toán\n{amount}",
     "collectionAnchor": "Mốc bắt đầu thu chung",
-    "firstSummary": "Kỳ đầu {from}–{until}\n{mode} {amount}",
     "accountEmpty": "Chưa điền tài khoản",
     "editAccount": "Sửa tài khoản thành viên",
     "copyAccount": "Sao chép tài khoản",
     "toastPayEdited": "Đã cập nhật khoản thu",
-    "editPayAria": "Sửa khoản thu này"
+    "editPayAria": "Sửa khoản thu này",
+    "seatGroup": "Tham gia & rời đi",
+    "firstPayToggle": "Đã nhận khoản đầu tiên",
+    "pickPerson": "Chọn từ danh sách người",
+    "accountHere": "Tài khoản",
+    "accountPhShort": "Email / số điện thoại / tên người dùng",
+    "unlinkPerson": "Bỏ liên kết",
+    "namePickPh": "Nhập tên hoặc chọn người có sẵn",
+    "collectDay": "Ngày thu",
+    "collectDayCar": "Theo gói",
+    "collectDayOwn": "Từ ngày tham gia",
+    "nextCollect": "Lần thu tới {date}"
   },
   "pool": {
     "seatsFree": "Trống {count}",
@@ -173,8 +186,8 @@
       "none": "Không có nhóm phù hợp"
     },
     "title": "Gói chia sẻ",
-    "netGain": "Lãi ròng mỗi năm",
-    "netCost": "Chi phí ròng mỗi năm",
+    "netGain": "Lãi/lỗ gói dùng chung mỗi năm",
+    "netCost": "Lãi/lỗ gói dùng chung mỗi năm",
     "yearIncome": "Thành viên trả {amount}/năm",
     "owed": "Cần thu",
     "owedSub": {
@@ -201,7 +214,6 @@
     "unnamed": "Chưa đặt tên",
     "leftOn": "Rời ngày {date}",
     "exemptNote": "Giữ một suất, không trả tiền",
-    "paidUntil": "Đã trả đến {date}",
     "noPay": "Chưa có khoản thanh toán",
     "paymentsN": {
       "other": "{count} khoản thanh toán"
@@ -216,7 +228,8 @@
       "m12": "{fee}/năm",
       "custom": {
         "other": "{fee} mỗi {count} tháng"
-      }
+      },
+      "once": "Thu một lần {fee}"
     },
     "collect": "Thu tiền",
     "joinedGroup": "Gói tôi tham gia",
@@ -225,7 +238,13 @@
     "maybeGroup": "Có thể đang chia sẻ",
     "convert": "Chuyển thành gói chia sẻ",
     "dueOn": "Đến hạn {date}",
-    "nextDueOn": "Lần tới {date}"
+    "nextDueOn": "Lần tới {date}",
+    "members": "Thành viên",
+    "incomeShort": "Thu {amount}",
+    "status": "Trạng thái",
+    "countNote": "{members} thành viên, còn trống {free} chỗ",
+    "yearPnl": "Lãi lỗ năm nay",
+    "totalPnl": "Lãi lỗ lũy kế"
   },
   "convert": {
     "title": "Chuyển “{name}” thành gói chia sẻ",
@@ -239,13 +258,14 @@
     "footMember": "Khi đã tham gia, giá là số tiền bạn trả cho chủ nhóm mỗi kỳ.",
     "seats": "Tổng số suất (gồm cả bạn)",
     "owner": "Chủ nhóm",
-    "ownerPh": "Người bạn trả tiền"
+    "ownerPh": "Người bạn trả tiền",
+    "seatUnit": "chỗ"
   },
   "facts": {
     "cost": "Chi phí / năm",
     "income": "Thu nhập / năm",
     "loss": "Lỗ / năm",
-    "profit": "Lãi / năm",
+    "profit": "Lãi/lỗ mỗi năm",
     "since": "Từ {month}",
     "actual": "Đã trả {paid}\nĐã nhận {received}\n{result}",
     "gain": "Lãi {amount}",
@@ -255,55 +275,58 @@
     "yearIncome": "Thu mỗi năm"
   },
   "collect": {
-    "title": "Ghi khoản thu\n{name}",
     "next": "Lần thu tiếp theo {date}",
-    "editMember": "Sửa",
+    "editFee": "Sửa phí",
     "until": "Áp dụng đến",
-    "covers": "Khoản này áp dụng {from} – {until}",
-    "changeFee": "Đổi mức phí",
-    "lastPayment": "Lần thu gần nhất",
-    "adjustFee": "Điều chỉnh phí",
     "feeFrom": "Có hiệu lực từ",
     "feeHelp": "Mức phí tại ngày bắt đầu được áp dụng cho toàn kỳ. Các khoản thu đã lưu không thay đổi.",
     "viewSub": "Xem chi tiết",
-    "editTitle": "Sửa khoản thu\n{name}"
+    "period": "Kỳ này",
+    "due": "Phải thu kỳ này",
+    "actual": "Thực nhận",
+    "nextPeriod": "Kỳ tiếp theo",
+    "adjustPaid": "Điều chỉnh",
+    "periodPaid": "Đã trả",
+    "periods": "Số kỳ",
+    "periodUnit": "kỳ",
+    "owedTotal": "Tổng nợ",
+    "owedTotalValue": "{count} kỳ, tổng {amount}",
+    "firstOwed": "Kỳ nợ sớm nhất"
   },
   "rule": {
     "title": "Phí",
+    "mode": "Cách thu",
     "follow": "Theo gói",
     "custom": "Tùy chỉnh",
     "followValue": "{rule} (quy tắc gói)",
-    "sheetTitle": "Phí",
-    "from": "Áp dụng từ",
-    "anchor": "Ngày thu chung",
-    "applyNote": "{count} thành viên theo gói chuyển sang quy tắc mới từ ngày áp dụng; thành viên tùy chỉnh và khoản thu cũ không đổi."
+    "sheetTitle": "Phí và số chỗ",
+    "applyNote": "{count} thành viên theo gói trả mức mới từ lần thu tiếp theo; phí riêng và các khoản đã ghi không đổi.",
+    "followNote": "Thu theo mức phí của gói và thay đổi theo khi mức phí gói thay đổi."
   },
   "quick": {
-    "more": "Thêm thông tin",
-    "paid": "Đã trả đến",
-    "paidFrom": "Đầu kỳ",
-    "paidTo": "Cuối kỳ",
     "late": {
       "other": "Quá hạn {count} ngày"
     },
     "owe": "Còn nợ {amount}\ntừ {date}",
-    "settled": "Đã thanh toán\nlần tới {date}"
+    "settled": "Đã thanh toán\nlần tới {date}",
+    "backCollect": "Ghi khoản thu"
   },
   "strip": {
-    "yearNet": "Ròng mỗi năm",
+    "yearNet": "Lãi/lỗ mỗi năm",
     "costIncome": "Chi phí {cost}\nThu {income}",
     "noneOwed": "Không ai nợ",
     "since": "Từ {date}",
     "profit": "Lãi / lỗ",
-    "annualApprox": "Khoảng {amount} mỗi năm",
     "paid": "Đã chi",
-    "received": "Đã thu"
+    "received": "Đã nhận",
+    "thisYear": "Năm nay {amount}"
   },
   "timeline": {
     "paid": "Đã trả",
     "due": "Còn nợ",
     "future": "Kỳ tiếp theo",
-    "unused": "Đã trả, chưa dùng"
+    "unused": "Đã trả, chưa dùng",
+    "waived": "Đã miễn thu"
   },
   "refund": {
     "title": "Hoàn tiền khi rời nhóm",
@@ -313,8 +336,13 @@
   },
   "sort": {
     "owed": "Khoản chờ thu",
-    "net": "Ròng mỗi năm",
     "received": "Tổng đã nhận",
     "lastPaid": "Lần nhận gần nhất"
+  },
+  "costChange": {
+    "title": "Chi phí đã thay đổi. Điều chỉnh mức thu?",
+    "price": "Giá gói",
+    "since": "Từ {date}",
+    "adjust": "Điều chỉnh mức thu"
   }
 }

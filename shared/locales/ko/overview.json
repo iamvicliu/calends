@@ -30,11 +30,25 @@
     "year": "{year}년",
     "projected": "\n예측",
     "inProgress": "\n진행 중",
-    "paid": "\n{amount} 결제됨",
-    "empty": "이 기간에는 결제가 없습니다"
+    "paid": "\n{amount} 결제 완료",
+    "empty": "이 기간에는 결제가 없습니다",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "기간",
+      "extended": "18개월",
+      "year": "올해",
+      "past12": "지난 12개월",
+      "next12": "향후 12개월",
+      "lastYear": "작년",
+      "nextYear": "내년"
+    },
+    "view": {
+      "bars": "막대 그래프",
+      "stream": "스트림 그래프"
+    }
   },
   "due": {
-    "title": "다음 30일",
+    "title": "예정된 결제",
     "empty": "다음 30일 동안 예정된 결제가 없습니다",
     "thisWeek": "이번 주",
     "later": "이후",
@@ -58,15 +72,11 @@
     "good": "재미있는 사실"
   },
   "stmt": {
-    "kicker": "월 구독 지출",
-    "vsLastMonth": "지난달 말 대비",
-    "annual": "연간",
-    "ytd": "{year}년 결제액",
+    "kicker": "이번 달 구독 지출",
+    "hint": "이번 달 1일부터 말일까지의 결제 합계로, 결제 완료와 예정을 포함합니다. 지난달 전체와 비교합니다.",
     "perDay": "하루",
     "active": "이용 중",
     "share": "{amount}/월\n{pct}%",
-    "caption": "구독 별자리\n거품 크기는 월 비용을 나타냅니다",
-    "aria": "{name}, 월 {amount}",
-    "loss": "미환불 손실 포함"
+    "aria": "{name}, 월 {amount}"
   }
 }

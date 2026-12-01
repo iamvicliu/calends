@@ -33,11 +33,25 @@
     "year": "{year}",
     "projected": "\nPrevisto",
     "inProgress": "\nEn curso",
-    "paid": "\n{amount} pagado",
-    "empty": "No hay cobros en este periodo"
+    "paid": "\n{amount} cobrado",
+    "empty": "No hay cobros en este periodo",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "Periodo",
+      "extended": "18 meses",
+      "year": "Este año",
+      "past12": "Últimos 12 meses",
+      "next12": "Próximos 12 meses",
+      "lastYear": "Año pasado",
+      "nextYear": "Próximo año"
+    },
+    "view": {
+      "bars": "Gráfico de barras",
+      "stream": "Gráfico de flujo"
+    }
   },
   "due": {
-    "title": "Próximos 30 días",
+    "title": "Próximos cargos",
     "empty": "No hay cobros en los próximos 30 días",
     "thisWeek": "Esta semana",
     "later": "Más adelante",
@@ -62,15 +76,11 @@
     "good": "Dato curioso"
   },
   "stmt": {
-    "kicker": "Gasto mensual en suscripciones",
-    "vsLastMonth": "vs. final del mes pasado",
-    "annual": "Al año",
-    "ytd": "Pagado en {year}",
+    "kicker": "Gasto en suscripciones este mes",
+    "hint": "Cargos del día 1 al final de este mes, cobrados y próximos; comparado con todo el mes pasado.",
     "perDay": "Al día",
     "active": "Activas",
     "share": "{amount}/mes\n{pct}%",
-    "caption": "Constelación de suscripciones\nel tamaño indica el coste mensual",
-    "aria": "{name}, {amount} al mes",
-    "loss": "Incluye pérdida no reembolsada"
+    "aria": "{name}, {amount} al mes"
   }
 }

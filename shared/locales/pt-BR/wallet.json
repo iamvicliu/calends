@@ -39,6 +39,7 @@
     "goTopup": "Recarregar",
     "site": "Site",
     "projection": "Próximas cobranças",
+    "forfeit": "Perdido no vencimento",
     "linked": "Assinaturas vinculadas\n{count}",
     "none": "Nenhuma",
     "notes": "Notas"
@@ -51,7 +52,7 @@
     "save": "Salvar",
     "modeAdd": "Recarregar",
     "modeSet": "Definir saldo real",
-    "amount": "Valor ({ccy})",
+    "amount": "Valor",
     "actual": "Saldo real",
     "estimate": "Estimativa atual",
     "after": "Depois de salvar",
@@ -71,12 +72,10 @@
   "editor": {
     "titleNew": "Adicionar forma de pagamento",
     "titleEdit": "Editar forma de pagamento",
-    "confirmDelete": "Apagar “{name}”? As assinaturas vinculadas ficarão sem forma de pagamento.",
     "deleted": "Apagada",
     "delete": "Apagar",
     "cancel": "Cancelar",
     "saved": "Salvo",
-    "done": "OK",
     "newName": "Nova forma de pagamento",
     "name": "Nome",
     "namePh": "Nubank, App Store Türkiye…",
@@ -102,6 +101,11 @@
     "balance": "Saldo atual",
     "optional": "Opcional",
     "asOf": "Em",
+    "expires": "Validade do saldo",
+    "spentSince": "{spent} cobrados desde que este saldo foi definido, agora cerca de {current}.",
+    "spentForfeit": "{spent} cobrados desde que este saldo foi definido e {forfeit} perdidos em {date}, agora cerca de {current}.",
+    "nextCharge": "{name} ({amount}) em {date} ainda sairá deste saldo, restando {after}. Se já foi cobrado, registre primeiro.",
+    "todayIncluded": "A cobrança de hoje de {name} ({amount}) é considerada incluída neste saldo. Se ainda não foi cobrada, atualize amanhã.",
     "lowAlert": "Alerta de saldo baixo",
     "lowAlertOpt": { "one": "{count} dia antes", "other": "{count} dias antes" },
     "lowAlertAria": "Alerta de saldo",
@@ -114,8 +118,16 @@
     "bank": "Ícone do banco",
     "none": "Não definido — mostra a inicial",
     "upload": "Enviar",
-    "linkBtn": "URL",
     "clear": "Limpar",
     "wide": "Logotipo horizontal"
+  },
+  "delete": {
+    "title": "Apagar “{name}”",
+    "usedBy": { "one": "{count} assinatura usa esta forma de pagamento.", "other": "{count} assinaturas usam esta forma de pagamento." },
+    "usedInHistory": { "one": "Mais {count} assinatura a usou no histórico.", "other": "Mais {count} assinaturas a usaram no histórico." },
+    "isDefault": "É a forma de pagamento padrão para novas assinaturas.",
+    "moveTo": "Mover referências para",
+    "clear": "Limpar (sem forma de pagamento)",
+    "clearHint": "Os planos que a usam ficarão sem forma de pagamento; cobranças registradas nela seguem o plano. Pagamentos divididos que a incluem deixam de ser divididos."
   }
 }

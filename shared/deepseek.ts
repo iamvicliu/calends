@@ -1,43 +1,78 @@
-// DeepSeek（OpenAI 兼容的 Chat Completions）：请求体、流式响应的解析与累积。
-// 只放纯函数，服务端发请求、前端显示都用它，单元测试也直接测这里。
+// AI 助手消息格式与兼容辅助函数（历史兼容保留原模块路径）。
+// 供应商注册表、配置规范化与错误分类统一由 shared/ai-providers.ts 维护。
 
-export const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
-/** DeepSeek-V4.1-Flash：支持图片输入、工具调用和思考模式 */
-export const DEEPSEEK_MODEL = 'deepseek-flash';
-export type Effort = 'none' | 'low' | 'high';
+import { DEEPSEEK_BASE_URL, DEEPSEEK_MODEL, inferProvider, normProviderBaseUrl } from './ai-providers.ts';
 
-/** 服务端保存的配置；apiKey 只在服务端，绝不下发给浏览器 */
-export interface AssistantConfig {
-  apiKey?: string;
-  baseUrl?: string;
-  model?: string;
-  effort?: Effort;
-}
+export {
+  AI_PROVIDERS,
+  DEEPSEEK_BASE_URL,
+  DEEPSEEK_MODEL,
+  configView,
+  errorKind,
+  getProvider,
+  inferProvider,
+  isConfigured,
+  isProviderId,
+  modelDisplayName,
+  modelsRequest,
+  normProviderBaseUrl,
+  parseModelsResponse,
+  resolveProvider,
+  type AiProtocol,
+  type AiProviderPreset,
+  type AssistantConfig,
+  type AssistantConfigView,
+  type Effort,
+  type ErrorKind,
+  type ModelsRequest,
+  type ProviderGroup,
+  type ProviderId,
+} from './ai-providers.ts';
 
-/** 给浏览器看的配置：没有 Key 本身，只有末四位 */
-export interface AssistantConfigView {
-  configured: boolean;
-  keyHint?: string;
-  baseUrl: string;
-  model: string;
-  effort: Effort;
-}
-
-export function configView(c: AssistantConfig | undefined): AssistantConfigView {
-  return {
-    configured: !!c?.apiKey,
-    keyHint: c?.apiKey ? `…${c.apiKey.slice(-4)}` : undefined,
-    baseUrl: c?.baseUrl || DEEPSEEK_BASE_URL,
-    model: c?.model || DEEPSEEK_MODEL,
-    effort: c?.effort ?? 'low',
-  };
-}
-
-/** Base URL 规范化：去掉末尾的斜杠和误填的 /v1、/chat/completions */
+/**
+ * 兼容旧入口的 Base URL 规范化：不指定供应商时按 URL 推断协议后规范化。
+ */
 export function normBaseUrl(raw: string | undefined): string {
-  const u = (raw ?? '').trim().replace(/\/+$/, '');
-  if (!u) return DEEPSEEK_BASE_URL;
-  return u.replace(/\/chat\/completions$/, '').replace(/\/v1$/, '');
+  const cleaned = (raw ?? '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/chat\/completions$/i, '')
+    .replace(/\/+$/, '');
+  if (!cleaned) return DEEPSEEK_BASE_URL;
+  return normProviderBaseUrl(inferProvider(cleaned), cleaned);
+}
+
+const hostOf = (baseUrl: string | undefined) => {
+  try {
+    return new URL(normBaseUrl(baseUrl)).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+};
+
+/** OpenAI、Azure OpenAI 与 Gemini 的兼容接口严格校验参数，遇到 thinking 这类未知字段直接 400 */
+const isOpenAI = (host: string) => host === 'api.openai.com' || /\.(openai|cognitiveservices|services\.ai)\.azure\.com$/.test(host);
+const isStrict = (host: string) => isOpenAI(host) || host === 'generativelanguage.googleapis.com';
+
+/**
+ * 兼容保留：思考相关的请求参数（供单测与兼容端点参考；实际模型请求现由 AI SDK 负责）。
+ */
+export function reasoningParams(effort: 'none' | 'low' | 'high', baseUrl: string | undefined, model: string | undefined): Record<string, unknown> {
+  const on = effort !== 'none';
+  const host = hostOf(baseUrl);
+  if (!isStrict(host)) return { thinking: { type: on ? 'enabled' : 'disabled' }, ...(on ? { reasoning_effort: effort } : {}) };
+  const reasons = !isOpenAI(host) || /^(o\d|gpt-5(?!.*-chat))/i.test(model ?? '');
+  return on && reasons ? { reasoning_effort: effort } : {};
+}
+
+/** 严格校验的服务不认 assistant 消息里的 reasoning_content（换服务商后历史里可能还带着），发送前去掉 */
+export function messagesFor(baseUrl: string | undefined, messages: ApiMessage[]): ApiMessage[] {
+  if (!isStrict(hostOf(baseUrl))) return messages;
+  return messages.map((m) => {
+    if (m.role !== 'assistant' || m.reasoning_content === undefined) return m;
+    const { reasoning_content: _, ...rest } = m;
+    return rest;
+  });
 }
 
 export type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
@@ -48,7 +83,7 @@ export interface ToolCall {
   function: { name: string; arguments: string };
 }
 
-/** 发给 DeepSeek 的消息；带工具时 assistant 的 reasoning_content 必须原样回传，否则 400 */
+/** 助手对话历史消息格式（服务端 D1 与浏览器本地持久化共用） */
 export type ApiMessage =
   | { role: 'system'; content: string }
   | { role: 'user'; content: string | ContentPart[] }
@@ -98,8 +133,7 @@ interface Delta {
 }
 
 /**
- * 处理 SSE 的一行。返回这一行带来的增量（文字、思考），并把它累积进 turn；
- * 工具调用按 index 拼接（名字、参数分多段到来）。不是 data 行、心跳或 [DONE] 返回 null。
+ * 处理 SSE 的一行（保留用于纯函数单测与兼容参考）。
  */
 export function applyLine(turn: Turn, line: string): { text?: string; reasoning?: string } | null {
   if (!line.startsWith('data:')) return null;
@@ -156,12 +190,4 @@ export function parseArgs(raw: string): { args: Record<string, unknown>; error?:
   }
 }
 
-/** DeepSeek 的 HTTP 错误码 → 错误类别（前端按类别给出提示与处理办法） */
-export type ErrorKind = 'auth' | 'balance' | 'rate' | 'params' | 'server' | 'network' | 'config';
-export function errorKind(status: number): ErrorKind {
-  if (status === 401 || status === 403) return 'auth';
-  if (status === 402) return 'balance';
-  if (status === 429) return 'rate';
-  if (status === 400 || status === 422) return 'params';
-  return 'server';
-}
+export const DEFAULT_ASSISTANT_MODEL = DEEPSEEK_MODEL;

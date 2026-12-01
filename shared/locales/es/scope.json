@@ -5,8 +5,10 @@
   "annual": "Gasto anualizado",
   "active": "Suscripciones con cobro activo",
   "yearPaid": "Pagado este año",
+  "yearTotal": "Este año",
+  "paidAmount": "Pagado {amount}",
   "includedLoss": "Incluye pérdidas sin reembolso",
-  "monthTotal": "Cargos del mes",
+  "monthTotal": "Gasto neto del mes",
   "previousMonth": "Respecto al mes anterior",
   "previousYear": "Respecto al mismo mes del año anterior",
   "paid": "Cobrado",
@@ -17,11 +19,11 @@
   "cashWindow": "12 meses incluido el actual y 3 meses de previsión. El mes actual incluye los cargos previstos restantes.",
   "forecast": "Previsión",
   "chartData": "Ver datos del gráfico",
-  "added": "Nuevas suscripciones",
+  "added": "Nuevas",
   "expansion": "Subidas de precio",
   "contraction": "Bajadas de precio",
-  "churned": "Suscripciones detenidas",
-  "fx": "Tipos de cambio",
+  "churned": "Detenidas",
+  "fx": "Divisas",
   "movement": "Cambios en {month}",
   "composition": "Distribución del gasto",
   "categories": "Por categoría",
@@ -56,7 +58,7 @@
     "resume": "Reanudada"
   },
   "generate": "Generar informe",
-  "search": "Búsqueda «{query}»",
+  "search": "Suscripciones de {query}",
   "selectionTitle": {
     "one": "{scope}\n{count} suscripción",
     "other": "{scope}\n{count} suscripciones"
@@ -71,5 +73,15 @@
   "totalSince": "Desde {date}",
   "subsCount": "Suscripciones",
   "average": "Media por suscripción",
-  "topTotal": "Los {count} con mayor gasto total"
+  "topTotal": "Los {count} con mayor gasto total",
+  "lifecycle": {
+    "times": "{count} veces",
+    "allStopped": "Todas las suscripciones finalizaron",
+    "noActive": "Sin suscripciones activas",
+    "stopped": "Finalizadas",
+    "averageDuration": "Duración media",
+    "omitted": "Las 12 con mayor gasto total; {count} más",
+    "cashWindow": "12 meses hasta este mes; gasto hasta hoy, menos reembolsos.",
+    "stoppedMonthly": "Mensual antes de detener"
+  }
 }

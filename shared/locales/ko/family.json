@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "지출 {amount}",
-    "receiptHint": "돈을 받으면 멤버 옆 「받기」로 기록하세요",
-    "tabIn": "받음 {count}",
-    "tabOut": "결제 {count}",
+    "receiptHint": "돈을 받으면 멤버 상세를 열고 「입금 기록」을 누르세요",
+    "tabIn": "{count}건 {amount}",
+    "tabInShort": "받음",
+    "tabOut": "{count}건 {amount}",
+    "tabOutShort": "결제",
     "chargeDate": "결제일",
     "refund": "환불",
     "noCharges": "아직 결제 내역이 없습니다",
@@ -21,18 +23,13 @@
     "amount": "금액",
     "expandAll": "모두 펼치기",
     "collapseAll": "모두 접기",
-    "groupSum": {
-      "other": "{count}건\n{amount}"
-    },
     "fee": "요금",
     "nextCollection": "다음 수금",
-    "actions": "작업",
     "status": "납부 상태",
     "period": "이번 기간",
     "range": "{from} – {until}",
     "rangeFrom": "시작",
     "rangeTo": "종료",
-    "showAllPeriods": "전체 {count}개 기간 보기",
     "vacancy": "빈자리",
     "departed": "탈퇴 {count}명",
     "hidePersonal": "개인정보 숨기기",
@@ -41,7 +38,8 @@
     "addMember": "멤버 추가",
     "vacancyTrack": "현재 빈자리",
     "copyFailed": "이미지 복사 실패",
-    "ownerFee": "방장"
+    "ownerFee": "방장",
+    "ledgerTitle": "입출금 기록"
   },
   "contact": {
     "via": {
@@ -82,11 +80,16 @@
     "account": "멤버 계정",
     "accountPh": "{name}의 이메일, 전화번호, 사용자 이름 또는 ID",
     "joined": "참여일",
+    "tenure": "참여 기간",
+    "joinDrop": "새 가입일 이전의 수금 또는 면제 {count}회차는 저장하면 삭제됩니다",
+    "joinDropPaid": "새 가입일 이전의 수금 또는 면제 {count}회차(받은 금액 {amount})는 저장하면 삭제됩니다",
     "joinedPh": "플랜 시작일({date})",
     "notSet": "설정 안 함",
     "left": "탈퇴일",
     "leftPh": "참여 중",
     "feeGroup": "요금",
+    "billMonths": "청구 간격",
+    "monthsUnit": "개월",
     "seg": {
       "m1": "매월",
       "m3": "분기",
@@ -100,17 +103,16 @@
       "m12": "연",
       "custom": {
         "other": "{count}개월마다"
-      }
+      },
+      "once": "한 번에"
     },
     "feeCcyAria": "통화",
     "exempt": "납부 면제",
-    "other": "기타",
     "source": "경로",
     "sourcePh": "어느 그룹 / 누구의 소개인지",
     "payments": "납부\n{count}",
     "receivedTotal": "총 약 {amount} 받음",
     "paidUntil": "납부 완료 기한",
-    "paidUntilPh": "아직 납부 없음",
     "payCover": "{date} 받음\n{from}–{until}분",
     "payCoverTo": "{date} 받음\n{until}까지",
     "copyAria": "다른 멤버에게 복사",
@@ -130,21 +132,23 @@
       "m12": "결제 주기에 따라 자동 설정, 수정 가능",
       "custom": "결제 주기에 따라 자동 설정, 수정 가능"
     },
-    "receivedOn": "받은 날짜",
+    "receivedOn": "입금일",
     "note": "메모",
     "notePh": "선택 사항, 예: USDT 송금",
     "record": "기록",
     "recordBtn": {
-      "m1": "납부 기록({fee}/월)",
-      "m3": "납부 기록({fee}/분기)",
-      "m6": "납부 기록(6개월마다 {fee})",
-      "m12": "납부 기록({fee}/년)",
+      "m1": "입금 기록({fee}/월)",
+      "m3": "입금 기록({fee}/분기)",
+      "m6": "입금 기록(6개월마다 {fee})",
+      "m12": "입금 기록({fee}/년)",
       "custom": {
-        "other": "납부 기록({count}개월마다 {fee})"
+        "other": "입금 기록({count}개월마다 {fee})"
       }
     },
     "firstPeriod": "첫 기간 청구 방식",
     "firstAmount": "첫 기간 금액",
+    "bridge": "전환 기간",
+    "bridgeAmount": "전환 기간 금액",
     "firstMode": {
       "prorate": "일할 계산",
       "full": "전체 기간 요금",
@@ -152,14 +156,23 @@
     },
     "collectionSchedule": "공통 수금일: 매년 {dates}",
     "coverAligned": "공통 청구 기간 종료일로 자동 설정",
-    "recordNext": "수금 기록\n{amount}",
     "collectionAnchor": "공통 수금 시작일",
-    "firstSummary": "첫 기간 {from}–{until}\n{mode} {amount}",
     "accountEmpty": "계정 미입력",
     "editAccount": "멤버 계정 편집",
     "copyAccount": "계정 복사",
     "toastPayEdited": "수령 내역을 수정했습니다",
-    "editPayAria": "이 수령 수정"
+    "editPayAria": "이 수령 수정",
+    "seatGroup": "참여와 탈퇴",
+    "firstPayToggle": "첫 입금을 이미 받음",
+    "pickPerson": "사람 목록에서 선택",
+    "accountHere": "계정",
+    "accountPhShort": "이메일 / 전화번호 / 사용자 이름",
+    "unlinkPerson": "연결 해제",
+    "namePickPh": "이름을 입력하거나 기존 사람을 선택",
+    "collectDay": "수금일",
+    "collectDayCar": "요금제 따름",
+    "collectDayOwn": "참여일부터",
+    "nextCollect": "다음 수금 {date}"
   },
   "pool": {
     "seatsFree": "빈자리 {count}",
@@ -173,8 +186,8 @@
       "none": "조건에 맞는 공유가 없습니다"
     },
     "title": "공유 플랜",
-    "netGain": "연간 순이익",
-    "netCost": "연간 순비용",
+    "netGain": "공유 요금제 연간 손익",
+    "netCost": "공유 요금제 연간 손익",
     "yearIncome": "멤버 납부액 {amount}/년",
     "owed": "받을 금액",
     "owedSub": {
@@ -201,7 +214,6 @@
     "unnamed": "이름 없음",
     "leftOn": "{date} 탈퇴",
     "exemptNote": "자리만 차지, 납부 없음",
-    "paidUntil": "{date}까지 납부 완료",
     "noPay": "아직 납부 없음",
     "paymentsN": {
       "other": "납부 {count}건"
@@ -216,7 +228,8 @@
       "m12": "{fee}/년",
       "custom": {
         "other": "{count}개월마다 {fee}"
-      }
+      },
+      "once": "한 번에 {fee}"
     },
     "collect": "받기",
     "joinedGroup": "참여 중인 플랜",
@@ -225,7 +238,13 @@
     "maybeGroup": "공유 가능성 있음",
     "convert": "공유로 전환",
     "dueOn": "{date} 수금 예정",
-    "nextDueOn": "다음 {date}"
+    "nextDueOn": "다음 {date}",
+    "members": "멤버",
+    "incomeShort": "수입 {amount}",
+    "status": "상태",
+    "countNote": "멤버 {members}명, 빈자리 {free}개",
+    "yearPnl": "올해 손익",
+    "totalPnl": "누적 손익"
   },
   "convert": {
     "title": "‘{name}’을(를) 공유로 전환",
@@ -239,15 +258,16 @@
     "footMember": "참여 후 가격은 매 주기 주최자에게 보내는 금액입니다.",
     "seats": "총 인원(본인 포함)",
     "owner": "주최자",
-    "ownerPh": "돈을 보낼 사람"
+    "ownerPh": "돈을 보낼 사람",
+    "seatUnit": "자리"
   },
   "facts": {
     "cost": "비용 / 년",
     "income": "수입 / 년",
     "loss": "손실 / 년",
-    "profit": "이익 / 년",
+    "profit": "연간 손익",
     "since": "{month}부터",
-    "actual": "지출 {paid}\n받음 {received}\n{result}",
+    "actual": "지출 {paid}\n입금 {received}\n{result}",
     "gain": "{amount} 이익",
     "lost": "{amount} 손해",
     "noRecords": "아직 납부 없음",
@@ -255,55 +275,58 @@
     "yearIncome": "연간 수입"
   },
   "collect": {
-    "title": "입금 기록\n{name}",
     "next": "다음 수금 {date}",
-    "editMember": "편집",
+    "editFee": "요금 편집",
     "until": "적용 종료일",
-    "covers": "이번 입금 적용 {from} – {until}",
-    "changeFee": "요금 변경",
-    "lastPayment": "최근 수금",
-    "adjustFee": "요금 조정",
     "feeFrom": "적용 시작일",
     "feeHelp": "적용 기간 시작일의 요금이 전체 기간에 적용됩니다. 저장된 수금 내역은 변경되지 않습니다.",
     "viewSub": "상세 보기",
-    "editTitle": "수령 수정\n{name}"
+    "period": "이번 기간",
+    "due": "이번 기간 받을 금액",
+    "actual": "실제 입금액",
+    "nextPeriod": "다음 기간",
+    "adjustPaid": "조정",
+    "periodPaid": "결제 완료",
+    "periods": "기간 수",
+    "periodUnit": "기간",
+    "owedTotal": "총 미수",
+    "owedTotalValue": "{count}기간, 총 {amount}",
+    "firstOwed": "가장 오래된 미수 기간"
   },
   "rule": {
     "title": "요금",
+    "mode": "청구 방식",
     "follow": "요금제 따름",
     "custom": "개별",
     "followValue": "{rule} (요금제 규칙)",
-    "sheetTitle": "요금",
-    "from": "적용일",
-    "anchor": "공통 수금일",
-    "applyNote": "요금제를 따르는 {count}명은 적용일부터 새 규칙을 사용합니다. 개별 설정과 지난 수금은 바뀌지 않습니다."
+    "sheetTitle": "요금과 좌석",
+    "applyNote": "플랜을 따르는 {count}명은 다음 수금일부터 새 요금을 냅니다. 개별 요금 멤버와 기록된 입금은 바뀌지 않습니다.",
+    "followNote": "플랜 요금으로 받으며, 플랜 요금이 바뀌면 함께 바뀝니다."
   },
   "quick": {
-    "more": "자세히",
-    "paid": "납부한 기간",
-    "paidFrom": "기간 시작",
-    "paidTo": "기간 종료",
     "late": {
       "other": "{count}일 연체"
     },
     "owe": "미수 {amount}\n{date}부터",
-    "settled": "정산 완료\n다음 {date}"
+    "settled": "정산 완료\n다음 {date}",
+    "backCollect": "입금 기록"
   },
   "strip": {
-    "yearNet": "연간 순액",
+    "yearNet": "연간 손익",
     "costIncome": "비용 {cost}\n수입 {income}",
     "noneOwed": "미납 없음",
     "since": "{date}부터",
     "profit": "손익",
-    "annualApprox": "연간 약 {amount}",
     "paid": "지출",
-    "received": "회수"
+    "received": "입금",
+    "thisYear": "올해 {amount}"
   },
   "timeline": {
     "paid": "납부 완료",
     "due": "미수",
     "future": "다음 기간",
-    "unused": "결제 완료, 미사용"
+    "unused": "결제 완료, 미사용",
+    "waived": "면제"
   },
   "refund": {
     "title": "탈퇴 환불",
@@ -313,8 +336,13 @@
   },
   "sort": {
     "owed": "미수금",
-    "net": "연간 순액",
-    "received": "누적 수령액",
+    "received": "누적 입금액",
     "lastPaid": "최근 수령"
+  },
+  "costChange": {
+    "title": "비용이 바뀌었습니다. 요금 기준을 조정할까요?",
+    "price": "구독 가격",
+    "since": "{date}부터",
+    "adjust": "요금 기준 조정"
   }
 }

@@ -2,8 +2,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FALLBACK_FX, memberDues } from './billing.ts';
 import { chargeValue } from './fx.ts';
-import { cashVsAccrual, contributionOn, movement, mrrOn, stopLosses } from './metrics.ts';
-import { compactComposition, monthReport, scopeReport, type Block, type ScopeReport } from './scope-report.ts';
+import { amountTotal } from './fx-total.ts';
+import { cashVsAccrual, contributionOn, movement, mrrOn, stopLosses, yearReview } from './metrics.ts';
+import {
+  allOutlook,
+  compactComposition,
+  cumulativeTrend,
+  regionSpend,
+  spendPiecesBetween,
+  subscriptionTenure,
+  monthReport,
+  scopeReport,
+  yearDays,
+  yearOutlook,
+  type Block,
+  type ScopeReport,
+} from './scope-report.ts';
 import { DEFAULT_SETTINGS, type AppState, type Subscription } from './types.ts';
 
 const today = '2026-10-22';
@@ -52,9 +66,10 @@ const owner = () =>
           feeCurrency: 'USD',
           joined: '2026-01-01',
           billEvery: 1,
-          payments: [
-            { date: '2026-09-01', amount: 4, currency: 'USD', until: '2026-09-30' },
-            { date: '2026-10-03', amount: 4, currency: 'USD', until: '2026-10-31' },
+          // 9 月初收 8 月那期、10 月初收 9 月那期；10 月那期还没收
+          receipts: [
+            { id: 'r1', date: '2026-09-01', amount: 4, currency: 'USD', periods: ['2026-08-01'] },
+            { id: 'r2', date: '2026-10-03', amount: 4, currency: 'USD', periods: ['2026-09-01'] },
           ],
         },
       ],
@@ -316,15 +331,15 @@ test('movement context keeps rebased monthly costs and dates across price, phase
   assert.ok(rows.every((r) => Math.abs(r.to - r.from - r.delta) < 1e-10));
 });
 
-test('scope has a fixed 15-month cash series, while upcoming is tomorrow through day 30', () => {
+test('scope has a fixed 12-month cash series, while upcoming is tomorrow through day 30', () => {
   const st = state([sub('Today', { start: today }), sub('Day30', { start: '2026-11-21' })]);
   const report = scopeReport(st, st.subscriptions, today);
   const trend = get(report, 'trend')!;
   if (trend.mode !== 'scope') assert.fail('scope trend');
-  assert.equal(trend.rows.length, 15);
+  assert.equal(trend.rows.length, 12);
   assert.equal(trend.rows[0].month, '2025-11');
-  assert.equal(trend.rows.at(-1)!.month, '2027-01');
-  assert.equal(trend.rows.filter((r) => r.projected).length, 3);
+  assert.equal(trend.rows.at(-1)!.month, '2026-10');
+  assert.equal(trend.rows.filter((r) => r.projected).length, 0);
   assert.deepEqual(
     get(report, 'upcoming')!.rows.map((r) => r.date),
     ['2026-11-21'],
@@ -390,7 +405,7 @@ test('top is limited to five, refunds are not charges, and ties are stable', () 
 
 test('proxy subscriptions never enter any block', () => {
   const own = sub('Own');
-  const proxy = sub('Proxy', { ...stopped(), id: 'Proxy', proxy: { forName: 'Other', entries: [] }, share: owner().share });
+  const proxy = sub('Proxy', { ...stopped(), id: 'Proxy', proxy: { forName: 'Other' }, share: owner().share });
   const st = state([own, proxy]);
   assert.deepEqual(scopeReport(st, [own, proxy], today), scopeReport(st, [own], today));
   assert.deepEqual(monthReport(st, '2026-10', today), monthReport(state([own]), '2026-10', today));
@@ -404,7 +419,7 @@ test('mini calendar series uses six consecutive selected months and the exact fu
     { date: '2026-10-22', amount: -30, kind: 'refund' },
     { date: '2026-10-23', amount: 999, kind: 'failed' },
   ];
-  const st = state([s, sub('Proxy', { price: 999, proxy: { forName: 'Other', entries: [] } })]);
+  const st = state([s, sub('Proxy', { price: 999, proxy: { forName: 'Other' } })]);
   for (const month of ['2026-01', '2026-10', '2026-12']) {
     const report = monthReport(st, month, today);
     assert.equal(report.months.length, 6);
@@ -489,4 +504,295 @@ test('没有持续计费的范围（如只看买断）改为累计花费头部�
   );
   const mixed = [...subs, sub('M')];
   assert.equal(get(scopeReport(state(mixed), mixed, today), 'headline')!.mode, 'scope');
+});
+
+test('year outlook: this year is paid plus forecast, same period compares Jan 1 through the same day', () => {
+  const st = state([
+    sub('Base'),
+    sub('New', { price: 120, cycle: { unit: 'year', every: 1 }, start: '2026-03-15' }),
+    sub('Gone', { price: 5, status: 'cancelled', end: '2025-12-31' }),
+  ]);
+  const r = yearOutlook(st, today);
+  assert.equal(r.year, '2026');
+  assert.deepEqual([r.current.total, r.current.paid, r.current.pending], [240, 220, 20]);
+  // 逐月拆分与全年同一口径，十二个月加起来就是今年预计
+  assert.deepEqual(
+    r.months.map((m) => m.month),
+    Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`),
+  );
+  assert.equal(
+    r.months.reduce((a, m) => a + m.total, 0),
+    240,
+  );
+  // 往年：全年都已发生，与上一年全年比较
+  const past = yearOutlook(st, today, 2025);
+  assert.equal(past.year, '2025');
+  assert.deepEqual([past.current.total, past.current.paid, past.current.pending], [180, 180, 0]);
+  assert.equal(past.samePeriod.through, '2025-12-31');
+  assert.equal(
+    past.months.reduce((a, m) => a + m.total, 0),
+    past.current.total,
+  );
+  assert.equal(r.samePeriod.previousThrough, '2025-10-22');
+  assert.deepEqual([r.samePeriod.amount, r.samePeriod.previous], [220, 150]);
+  assert.equal(r.samePeriod.change?.amount, 70);
+  assert.ok(Math.abs(r.samePeriod.change!.percent! - 70 / 150) < 1e-9);
+  assert.deepEqual(
+    r.drivers.map((d) => [d.sub.id, d.kind, d.delta]),
+    [
+      ['New', 'added', 120],
+      ['Gone', 'stopped', -50],
+    ],
+  );
+  assert.deepEqual([r.nextMonth.month, r.nextMonth.total, r.nextMonth.paid], ['2026-11', 10, 0]);
+  assert.deepEqual([r.nextYear.year, r.nextYear.total], ['2027', 240]);
+  // 下月比去年同月（Base 10 + Gone 5），明年比今年合计
+  assert.equal(r.nextMonth.change?.amount, -5);
+  assert.equal(r.nextYear.change?.amount, 0);
+  // 同一份年数，订阅列表的迷你报告也按「已付 + 预计」给出
+  const head = get(scopeReport(st, st.subscriptions, today), 'headline');
+  assert.ok(head?.mode === 'scope');
+  assert.deepEqual([head.paid, head.year], [220, 240]);
+});
+
+test('year outlook maps Feb 29 to Feb 28 and keeps missing FX incomplete instead of zero', () => {
+  assert.equal(yearOutlook(state([sub('A')]), '2028-02-29').samePeriod.previousThrough, '2027-02-28');
+  const r = yearOutlook(state([sub('A', { currency: 'XXX' })]), today);
+  assert.ok(r.current.partial.total.incomplete);
+  assert.ok(Number.isNaN(r.samePeriod.change!.amount));
+  // 去年同期没有支出时不做对比，也不列变化来源
+  const fresh = yearOutlook(state([sub('A', { start: '2026-02-01' })]), today);
+  assert.deepEqual([fresh.samePeriod.change, fresh.drivers], [undefined, []]);
+});
+
+test('all-time outlook sums paid cash from the first charge through today, by month, year and subscription', () => {
+  const st = state([
+    sub('Base'),
+    sub('New', { price: 120, cycle: { unit: 'year', every: 1 }, start: '2026-03-15' }),
+    sub('Gone', { price: 5, status: 'cancelled', end: '2025-12-31' }),
+    sub('Proxy', { price: 99, proxy: { forName: 'Mom' } as Subscription['proxy'] }),
+  ]);
+  const r = allOutlook(st, today);
+  assert.equal(r.since, '2025-01-01');
+  // 累计只算到今天、不含预计与代付；逐年与选单一年时的已付一致
+  assert.equal(r.total.value, 400);
+  assert.equal(r.months.length, 22);
+  assert.equal(
+    r.months.reduce((a, m) => a + m.total, 0),
+    400,
+  );
+  assert.deepEqual(
+    r.years.map((y) => [y.year, y.paid, y.pending]),
+    [
+      ['2025', yearOutlook(st, today, 2025).current.paid, 0],
+      ['2026', yearOutlook(st, today).current.paid, 0],
+    ],
+  );
+  assert.deepEqual(
+    r.bySub.map((x) => [x.sub.id, x.amount]),
+    [
+      ['Base', 220],
+      ['New', 120],
+      ['Gone', 60],
+    ],
+  );
+  // 构成按支付方式、币种拆块，拆完合计不变
+  assert.equal(
+    r.pieces.reduce((a, p) => a + p.amount, 0),
+    400,
+  );
+  // 转让卖出（哪怕换了币种）并入该订阅的主块，各维度下都与扣款相抵
+  const sold = allOutlook(
+    state([sub('S', { methodId: 'visa', transfers: [{ kind: 'sell', date: '2026-01-15', amount: 30, currency: 'EUR' }] } as Partial<Subscription>)]),
+    today,
+  );
+  assert.deepEqual(
+    sold.pieces.map((p) => [p.methodId, p.currency, p.amount]),
+    [['visa', 'USD', sold.total.value]],
+  );
+  const card = allOutlook(state([sub('A', { methodId: 'visa' }), sub('B')]), today).pieces;
+  assert.deepEqual(
+    card.map((p) => [p.sub.id, p.methodId, p.currency]),
+    [
+      ['A', 'visa', 'USD'],
+      ['B', '', 'USD'],
+    ],
+  );
+  // 单年构成与所选年份的全年（已付 + 预计）同一口径
+  assert.deepEqual(
+    spendPiecesBetween(st, '2026-01-01', '2026-12-31', today).map((x) => [x.sub.id, x.amount]),
+    [
+      ['Base', 120],
+      ['New', 120],
+    ],
+  );
+  // 分享「全部」回顾与报告页累计同一个数
+  const review = yearReview(st, today, 'all');
+  assert.deepEqual([review.total, review.items.length, review.ended.length], [400, 3, 1]);
+  // 缺汇率不当成 0：合计标不完整，订阅仍在排行里
+  const fx = allOutlook(state([sub('A', { currency: 'XXX' })]), today);
+  assert.ok(fx.total.incomplete);
+  assert.deepEqual(
+    fx.bySub.map((x) => x.sub.id),
+    ['A'],
+  );
+});
+
+test('month report carries the following month for the calendar three-month view', () => {
+  const st = state([sub('Base')]);
+  const r = monthReport(st, '2026-09', today);
+  assert.deepEqual([r.months.at(-1)!.month, r.next.month], ['2026-09', '2026-10']);
+  assert.deepEqual([r.next.total, r.next.paid, r.next.pending], [10, 10, 0]);
+  assert.deepEqual([monthReport(st, '2026-10', today).next.pending], [10]);
+});
+
+test('subscription tenure averages served days, flags quick stops and counts current subscriptions per month', () => {
+  const st = state([
+    sub('Old', { start: '2024-10-22' }),
+    sub('New', { start: '2026-09-22' }),
+    sub('Gone', { start: '2025-01-01', status: 'cancelled', end: '2025-06-30' }),
+    sub('Quick', { start: '2026-03-01', status: 'cancelled', end: '2026-03-20' }),
+    sub('Later', { start: '2026-12-01' }),
+    sub('Proxy', { start: '2020-01-01', proxy: { forName: 'Mom' } as Subscription['proxy'] }),
+  ]);
+  const r = subscriptionTenure(st, today);
+  // 未开始与代付不计；在用按今天、已停按服务到的那天
+  assert.deepEqual(
+    r.longest.map((x) => [x.sub.id, x.days]),
+    [
+      ['Old', 730],
+      ['New', 30],
+    ],
+  );
+  assert.deepEqual([r.active.count, r.active.avgDays], [2, 380]);
+  assert.deepEqual([r.stopped.count, r.stopped.avgDays], [2, (181 + 20) / 2]);
+  assert.deepEqual(
+    r.quick.map((s) => s.id),
+    ['Quick'],
+  );
+  assert.equal(r.byMonth[0].month, '2024-10');
+  assert.deepEqual(
+    r.byMonth.filter((m) => ['2025-03', '2025-07', '2026-03', '2026-10'].includes(m.month)).map((m) => m.count),
+    [2, 1, 1, 2],
+  );
+  // 单年构成与报告头部的全年合计同一个数
+  assert.equal(
+    spendPiecesBetween(st, '2026-01-01', '2026-12-31', today).reduce((a, p) => a + p.amount, 0),
+    yearOutlook(st, today).current.total,
+  );
+});
+
+test('refunds to another card fold into the main piece so every composition view nets the same', () => {
+  const st = state([
+    sub('A', {
+      methodId: 'visa',
+      start: '2026-01-01',
+      cycle: { unit: 'year', every: 1 },
+      price: 80,
+      payments: [
+        { date: '2026-01-01', amount: 80 },
+        { date: '2026-02-01', amount: -10, kind: 'refund', methodId: 'amex' },
+      ],
+    }),
+  ]);
+  const pieces = spendPiecesBetween(st, '2026-01-01', '2026-12-31', today);
+  assert.deepEqual(
+    pieces.map((p) => [p.methodId, p.amount]),
+    [['visa', 70]],
+  );
+});
+
+test('tenure counts paused and undated cancellations as current before they stopped', () => {
+  const st = state([
+    sub('Paused', { start: '2025-01-01', status: 'paused', pausedAt: '2026-06-01' }),
+    sub('Dropped', { start: '2025-01-01', status: 'cancelled', payments: [{ date: '2025-06-01', amount: 10 }] }),
+  ]);
+  const r = subscriptionTenure(st, today);
+  const at = (m: string) => r.byMonth.find((x) => x.month === m)?.count;
+  assert.deepEqual([at('2025-03'), at('2026-03'), at('2026-07')], [2, 1, 0]);
+  assert.equal(r.active.count, 0);
+  // 退订没写结束日：服务天数到最后一次扣款为止，不一直累计到今天
+  const dropped = r.stopped.count ? r.stopped.avgDays : NaN;
+  assert.ok(dropped < 365, `dropped served ${dropped} days`);
+});
+
+test('year trend: the solid line runs through today, forecast only after it', () => {
+  // 每月 1 日扣 10，再加一笔 10 月 31 日的年付 120：10 月 30 日时当月已付 10、待扣 120
+  const st = state([sub('Base'), sub('Late', { price: 120, cycle: { unit: 'year', every: 1 }, start: '2026-10-31' })]);
+  const day = '2026-10-30';
+  const r = yearOutlook(st, day);
+  const { values, now } = cumulativeTrend(r.months, day);
+  assert.equal(values[8], 90);
+  assert.equal(values[9], 220);
+  // 今天落在 9 月底与 10 月底之间，值是到今天为止的已付，不是整月
+  assert.ok(now && Math.abs(now.at - (8 + 30 / 31)) < 1e-9);
+  assert.equal(now?.value, 100);
+  assert.equal(now?.value, r.current.paid);
+  // 月末当天：今天就是 10 月这一点
+  assert.equal(cumulativeTrend(r.months, '2026-10-31').now?.at, 9);
+  // 一月贴在首点上；往年全已发生；明年全是预计
+  assert.equal(cumulativeTrend(yearOutlook(st, '2026-01-05').months, '2026-01-05').now?.at, 0);
+  assert.equal(cumulativeTrend(yearOutlook(st, day, 2025).months, day).now, undefined);
+  assert.equal(cumulativeTrend(yearOutlook(st, day, 2027).months, day).now?.at, -1);
+});
+
+test('year days: every day of the year on the year outlook basis, adding up to its total', () => {
+  const st = state([
+    sub('Base'),
+    sub('New', { price: 120, cycle: { unit: 'year', every: 1 }, start: '2026-03-15' }),
+    sub('Gone', { price: 5, status: 'cancelled', end: '2025-12-31' }),
+  ]);
+  const days = yearDays(st, today, 2026);
+  assert.equal(days.length, 365);
+  assert.deepEqual([days[0].date, days[364].date], ['2026-01-01', '2026-12-31']);
+  const r = yearOutlook(st, today);
+  for (const k of ['total', 'paid', 'pending'] as const) assert.ok(Math.abs(days.reduce((a, d) => a + d[k], 0) - r.current[k]) < 1e-9, k);
+  // 今天之后的日子只有预计，之前只有已付
+  assert.ok(days.every((d) => (d.date > today ? d.paid === 0 : d.pending === 0)));
+  const big = days.find((d) => d.date === '2026-03-15')!;
+  assert.deepEqual(
+    big.subs.map((s) => s.name),
+    ['New'],
+  );
+  assert.equal(yearDays(st, today, 2028).length, 366);
+  // 退款日是净流入，保持负值；缺汇率的日子标为不完整，不当作没花钱
+  const refunded = yearDays(state([sub('R', { payments: [{ date: '2026-05-03', amount: -30, kind: 'refund' }] })]), today, 2026);
+  assert.equal(refunded.find((d) => d.date === '2026-05-03')!.total, -30);
+  const missing = yearDays(state([sub('A', { currency: 'XXX' })]), today, 2026).find((d) => d.date === '2026-03-01')!;
+  assert.ok(missing.partial.total.incomplete);
+  assert.deepEqual(
+    missing.subs.map((s) => s.id),
+    ['A'],
+  );
+});
+
+test('报告地区卡：按扣款所在阶段的地区归类，同地区先按订阅净额，退款为负的丢掉', () => {
+  const st = state([
+    sub('Moved', {
+      region: 'tr',
+      phases: [
+        { start: '2026-01-01', end: '2026-06-30', price: 10, currency: 'USD', cycle: { unit: 'month', every: 1 }, region: 'us' },
+        { start: '2026-07-01', price: 10, currency: 'USD', cycle: { unit: 'month', every: 1 }, region: 'tr' },
+      ],
+    } as Partial<Subscription>),
+    sub('Plain', { start: '2026-01-01' }),
+  ]);
+  const pieces = spendPiecesBetween(st, '2026-01-01', '2026-12-31', today);
+  const rows = regionSpend(pieces, (p) => p.region || undefined);
+  assert.deepEqual(
+    rows.map((r) => [r.cc, r.total.value]),
+    [
+      ['TR', 60],
+      ['US', 60],
+    ],
+  );
+  // 同一订阅同一地区退款超过扣款：净额为负，不计入
+  const neg = regionSpend(
+    [
+      { sub: st.subscriptions[1], methodId: '', currency: 'USD', region: 'jp', amount: 10, partial: amountTotal(10, 'USD', 10) },
+      { sub: st.subscriptions[1], methodId: 'x', currency: 'USD', region: 'jp', amount: -15, partial: amountTotal(-15, 'USD', -15) },
+    ],
+    (p) => p.region,
+  );
+  assert.deepEqual(neg, []);
 });

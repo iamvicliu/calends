@@ -4,6 +4,7 @@
   "invalidItem": "{name}: {error}",
   "notPublic": "Este registro no es público",
   "idMismatch": "El ID no coincide",
+  "invalidJson": "El cuerpo de la solicitud no es JSON válido.",
   "invalidMethod": "Método de pago no válido",
   "invalidBackup": "Archivo de copia de seguridad no válido",
   "refreshFailed": "No se pudo actualizar",
@@ -28,15 +29,19 @@
       "other": "La nueva contraseña debe tener al menos {min} caracteres"
     },
     "invalidDevice": "Dispositivo no válido",
+    "nameRequired": "El nombre no puede estar vacío",
     "cannotRemoveCurrent": "No puedes quitar este dispositivo. Usa Cerrar sesión.",
     "expired": "La solicitud caducó. Inténtalo de nuevo.",
-    "passkeyFailed": "No se pudo verificar la llave de acceso",
-    "passkeyNotBound": "Esta llave de acceso no está registrada en este sitio"
+    "passkeyFailed": "No se pudo verificar la llave de acceso. Inicia sesión con tu contraseña y vuelve a añadirla en Ajustes → Seguridad",
+    "passkeyRegisterFailed": "No se pudo verificar la llave de acceso",
+    "passkeyNotBound": "Esta llave de acceso no está registrada en este sitio. Inicia sesión con tu contraseña y vuelve a añadirla en Ajustes → Seguridad"
   },
   "ics": {
     "calName": "Cobros de suscripciones",
     "method": "Pago: {name}",
-    "alarm": "{name} se renueva pronto"
+    "alarm": "{name} se renueva pronto",
+    "contract": "Se renueva el contrato de {name}",
+    "contractEnd": "Termina el contrato de {name}"
   },
   "invalidPerson": "El nombre es obligatorio",
   "personNotFound": "Persona no encontrada",
@@ -54,5 +59,19 @@
   },
   "invalidAvatar": "Imagen no válida",
   "avatarInvalid": "Usa un PNG/WebP cuadrado sin metadatos, de hasta 128×128 y 64 KB. Cargas: PNG/JPEG/WebP hasta 8 MB y 40 megapíxeles.",
-  "avatarRosterFull": "La lista de personas está llena. Quita un avatar antes de añadir otro."
+  "avatarRosterFull": "La lista de personas está llena. Quita un avatar antes de añadir otro.",
+  "methodInUse": "Este método de pago sigue en uso. Mueve sus referencias a otro método o vacíalas primero.",
+  "autobackup": {
+    "badEndpoint": "Endpoint no válido; debe empezar por https:// o http://",
+    "badBucket": "Nombre de bucket no válido",
+    "noCredentials": "Introduce el Access Key ID y el Secret Access Key",
+    "noLogin": "Introduce el usuario y la contraseña",
+    "noPassphrase": "Define una frase de cifrado",
+    "badKeep": "Conservar debe estar entre 1 y 365",
+    "notConfigured": "La copia automática no está configurada",
+    "interrupted": "La última copia no terminó",
+    "beforeRestoreFailed": "Falló la copia previa a la restauración; el registro no ha cambiado: {error}"
+  },
+  "conflict": "El registro acaba de cambiar en otro lugar. Actualiza e inténtalo de nuevo.",
+  "duplicateId": "ID de suscripción duplicado en la importación: {id}"
 }

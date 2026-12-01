@@ -30,11 +30,25 @@
     "year": "{year}",
     "projected": "\nDự kiến",
     "inProgress": "\nĐang diễn ra",
-    "paid": "\nđã trả {amount}",
-    "empty": "Không có khoản phí trong kỳ này"
+    "paid": "\nđã trừ {amount}",
+    "empty": "Không có khoản phí trong kỳ này",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "Khoảng thời gian",
+      "extended": "18 tháng",
+      "year": "Năm nay",
+      "past12": "12 tháng qua",
+      "next12": "12 tháng tới",
+      "lastYear": "Năm ngoái",
+      "nextYear": "Năm sau"
+    },
+    "view": {
+      "bars": "Biểu đồ cột",
+      "stream": "Biểu đồ dòng chảy"
+    }
   },
   "due": {
-    "title": "30 ngày tới",
+    "title": "Khoản trừ sắp tới",
     "empty": "Không có gì đến hạn trong 30 ngày tới",
     "thisWeek": "Tuần này",
     "later": "Sau đó",
@@ -58,15 +72,11 @@
     "good": "Thú vị"
   },
   "stmt": {
-    "kicker": "Chi tiêu gói đăng ký hằng tháng",
-    "vsLastMonth": "so với cuối tháng trước",
-    "annual": "Mỗi năm",
-    "ytd": "Đã trả trong {year}",
+    "kicker": "Chi tiêu gói đăng ký tháng này",
+    "hint": "Các khoản trừ tiền từ ngày 1 đến cuối tháng này, gồm đã trừ và sắp trừ; so với cả tháng trước.",
     "perDay": "Mỗi ngày",
     "active": "Đang hoạt động",
     "share": "{amount}/tháng\n{pct}%",
-    "caption": "Chòm sao gói đăng ký\nkích thước bong bóng thể hiện chi phí hằng tháng",
-    "aria": "{name}, {amount} mỗi tháng",
-    "loss": "Gồm tổn thất chưa hoàn tiền"
+    "aria": "{name}, {amount} mỗi tháng"
   }
 }

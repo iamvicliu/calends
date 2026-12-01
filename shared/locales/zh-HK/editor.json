@@ -87,7 +87,18 @@
     "showDomainOff": "公開頁遮蔽顯示",
     "tagsPlaceholder": "以空格分隔",
     "notesPlaceholder": "備註（可選）",
-    "pausedAt": "暫停日"
+    "pausedAt": "暫停日",
+    "plan": "方案",
+    "iconImported": "輸入網址或 emoji 可替換",
+    "iconImage": "圖片圖示",
+    "iconUpload": "上傳",
+    "iconChange": "更換圖示",
+    "iconUploadHelp": "上傳 PNG/JPEG/WebP（最大 8 MB），會縮成 128px；也可拖入或貼上圖片",
+    "iconClear": "清除",
+    "iconUploadInvalid": "無法使用這張圖片：請選擇 8 MB 以內的 PNG/JPEG/WebP",
+    "iconUploadTooLarge": "圖片壓縮後仍超過 64 KB：換一張更簡單的圖片（如透明底 logo）試試",
+    "billing": "付費方式",
+    "settlement": "帳單與繳費"
   },
   "share": {
     "none": "自用",
@@ -98,20 +109,9 @@
     "perHead": "人均 {amount}",
     "ownerName": "發起人",
     "ownerPlaceholder": "付給誰",
-    "seats": "總席位（含自己）",
-    "memberN": "成員 {n}",
     "perPeriod": "每期份額",
     "paidUntil": "已付至",
-    "remove": "移除",
-    "addMember": "新增成員",
-    "manageHint": "點成員可單獨設定跟隨車或自訂收費、週期",
-    "follows": "跟隨車",
-    "custom": "自訂",
-    "nextDue": "下次應收 {date}",
-    "editMember": "編輯",
-    "overdue": "已逾期 {count} 天",
-    "dueOn": "應收 {date}",
-    "confirmRemove": "確認"
+    "manageHint": "儲存後喺「共享」打開呢個合租，新增成員、記收款。"
   },
   "proxy": {
     "for": "替誰付",
@@ -121,14 +121,15 @@
   },
   "more": {
     "title": "更多選項",
+    "bundle": "關聯訂閱",
     "intro": "首期優惠",
     "bonus": "贈送時長",
     "remind": "提醒",
     "links": "連結",
     "tags": "標籤",
     "notes": "備註",
-    "summary": "首期優惠、贈送時長、提醒、連結、標籤、備註",
-    "summaryLt": "連結、標籤、備註"
+    "summary": "關聯訂閱、首期優惠、贈送時長、提醒、連結、標籤、備註",
+    "summaryLt": "關聯訂閱、連結、標籤、備註"
   },
   "intro": {
     "has": "有首期優惠",
@@ -151,6 +152,8 @@
   "remind": {
     "days": "提前天數",
     "default": "預設（{count} 天）",
+    "defaultSameDay": "預設（到期當天）",
+    "defaultNever": "預設（不提醒）",
     "sameDay": "到期當天",
     "before": "提前 {count} 天",
     "never": "不提醒"
@@ -177,7 +180,13 @@
     "newPrice": "新價格（{currency}）",
     "priceLabel": "價格",
     "planned": "尚未確定，只是計劃",
-    "plannedHint": "照常計入預測，詳情中會標示「計劃」，屆時一鍵確認或取消"
+    "plannedHint": "照常計入預測，詳情中會標示「計劃」，屆時一鍵確認或取消",
+    "credit": "抵扣原套餐剩餘 {amount}",
+    "renewal": "下次扣款 {date}",
+    "renewalReset": "從生效日重算",
+    "renewalKeep": "保持原扣款日",
+    "firstPay": "首期實付（{currency}）",
+    "adjustPay": "補差（{currency}）"
   },
   "history": {
     "gapMonths": "中斷 {count} 個月",
@@ -211,11 +220,25 @@
     },
     "amount": "金額（{currency}）",
     "refundHint": "填退回多少，儲存為負數",
-    "settled": "卡上實扣（可選）",
     "settledCcy": "實扣貨幣",
     "settledAmount": "實扣金額",
-    "blank": "不填",
-    "freezeHint": "這一段目前依週期推算扣款；儲存後會先把到今天為止推算出的 {amount} 各期固化成記錄，以後完全以記錄為準，未來的扣款照舊。"
+    "orderAmount": "訂單金額",
+    "usageFoot": "記在這筆的計費週期 {period}",
+    "earlyHint": "這筆算提前續費：結清 {settles} 這一期，下一期 {next}。",
+    "earlyExtra": "這是額外費用",
+    "earlyMulti": "一次付了多期？改為分開記",
+    "earlyTogether": "改回一起記",
+    "freezeHint": "這一段目前依週期推算扣款；儲存後會先把到今天為止推算出的 {amount} 各期固化成記錄，以後完全以記錄為準，未來的扣款照舊。",
+    "method": "付款方式",
+    "scopeOne": "只改這一筆",
+    "scopePhase": "這一段 {count} 筆",
+    "scope": "改哪些",
+    "split": "拆分付款",
+    "unsplit": "單一來源",
+    "sources": "付款來源",
+    "addSource": "新增來源",
+    "splitOk": "合計 {amount}，與金額一致",
+    "splitLeft": "還差 {amount} 未分配"
   },
   "timeline": {
     "home": "回到今天（也可以在時間軸上按兩下）"
@@ -223,6 +246,40 @@
   "ai": {
     "title": "用 AI 識別",
     "hint": "貼上收據、截圖或一段文字，自動整理好",
-    "go": "貼上辨識"
+    "go": "貼上辨識",
+    "open": "前往助手",
+    "setup": "設定 AI 助手後可貼上帳單識別"
+  },
+  "plan": {
+    "choose": {
+      "other": "App Store 有 {count} 個方案"
+    }
+  },
+  "billing": {
+    "prepaid": "先付費",
+    "postpaid": "後付費"
+  },
+  "settlement": {
+    "together": "一起記",
+    "separate": "分開記"
+  },
+  "bundle": {
+    "parent": "關聯主訂閱",
+    "none": "無（獨立訂閱）",
+    "mode": "週期模式",
+    "follow": "跟隨主訂閱",
+    "independent": "獨立週期",
+    "followsCycle": "跟隨主訂閱（{cycle}）",
+    "children": "關聯訂閱",
+    "childrenHint": "隨本訂閱附贈或加購的其他訂閱，儲存時一併關聯。",
+    "childrenNone": "未有關聯訂閱",
+    "addTitle": "新增關聯訂閱",
+    "editTitle": "編輯關聯訂閱",
+    "sourceNew": "新增",
+    "sourceExisting": "關聯現有",
+    "chooseSub": "訂閱",
+    "priceHint": "金額為 0 表示免費附贈，填寫金額則為付費加購。",
+    "unlink": "解除關聯",
+    "remove": "移除"
   }
 }

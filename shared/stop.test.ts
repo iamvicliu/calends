@@ -21,9 +21,10 @@ import { cancelAtEnd, reactivate, resume, savePayment, statusChangeError, stopSu
 import { cancelSavings, events, insights, prepaidValue, stopLosses, yearReview } from './metrics.ts';
 import { maskForPublic } from './mask.ts';
 import { chargeValue } from './fx.ts';
-import { flatten, LOCALES, setLocale, t } from './i18n.ts';
+import { flatten, TRANSLATED_LOCALES, setLocale, t } from './i18n.ts';
 import { DEFAULT_SETTINGS, type AppState, type Subscription } from './types.ts';
-import { TOOLS, type ToolCtx } from '../worker/ai/mcp-tools.ts';
+import { TOOLS } from '../worker/ai/mcp-tools.ts';
+import type { ToolCtx } from '../worker/ai/tool-kit.ts';
 import { MIGRATIONS } from '../worker/migrations.gen.ts';
 import { exportAll, parseBackup } from '../worker/backup.ts';
 import { buildDaily } from '../worker/notify.ts';
@@ -220,7 +221,13 @@ test('年度回顾和范围按停止日含两端筛选，排除前年停止与�
   assert.equal(stopLosses(st, at, { from: '2026-12-31', to: '2026-12-31' }).total, 4);
   assert.equal(stopLosses(st, at, { from: '2027-01-01' }).total, 0);
   assert.equal(stopLosses(st, at).total, prepaidValue(st, at).unusedTotal);
-  assert.deepEqual(stopLosses({ ...st, subscriptions: [] }, at), { total: 0, byKind: { cancel: 0, terminate: 0 }, items: [], incomplete: false });
+  assert.deepEqual(stopLosses({ ...st, subscriptions: [] }, at), {
+    partial: { value: 0, incomplete: false, unconverted: {}, known: false },
+    total: 0,
+    byKind: { cancel: 0, terminate: 0 },
+    items: [],
+    incomplete: false,
+  });
 });
 
 test('缺少汇率保留原币损失并标记汇总不可用，不变成零损失或空明细', () => {
@@ -248,12 +255,20 @@ test('三种停止状态与恢复边界', () => {
   assert.equal(normal.stop, undefined);
   assert.equal(effectiveStatus(normal, today), 'ending');
   assert.equal(effectiveStatus(normal, '2026-11-05'), 'ended');
-  const restored = reactivate(cancel, today);
+  const restored = reactivate(cancel);
   assert.equal(restored.end, undefined);
   assert.equal(restored.stop, undefined);
   assert.equal(effectiveStatus(restored, today), 'active');
-  assert.throws(() => reactivate(terminate, today), { message: t('mcp.error.terminatedReactivate') });
-  assert.equal(statusChangeError(terminate, { ...terminate, end: undefined, stop: undefined, status: 'active' }, today), t('mcp.error.terminatedReactivate'));
+  // 用户反馈回归：误记的被服务方停用可以撤销，停用连同损失一起消失；但不能改成别的停用方式
+  const undone = reactivate(terminate);
+  assert.equal(undone.stop, undefined);
+  assert.equal(undone.end, undefined);
+  assert.equal(effectiveStatus(undone, today), 'active');
+  assert.equal(statusChangeError(terminate, undone, today), undefined);
+  assert.equal(
+    statusChangeError(terminate, { ...terminate, end: undefined, stop: undefined, status: 'cancelled' }, today),
+    t('mcp.error.terminatedReactivate'),
+  );
   assert.equal(
     statusChangeError(terminate, { ...terminate, stop: { ...terminate.stop!, kind: 'cancel' }, status: 'cancelled' }, today),
     t('mcp.error.terminatedReactivate'),
@@ -382,6 +397,8 @@ function fixture(sub = base({ start: addDays(todayIn('UTC'), -14) })) {
   const run = async (name: string, args: Record<string, unknown> = {}) => {
     const tool = TOOLS.find((tool) => tool.name === name)!;
     const hasSubscription = Object.hasOwn(tool.inputSchema.properties as object, 'subscription');
+    // 停用不再默认今天：这些用例检验的是「今天停用」时的账期规则，显式传今天
+    if (name === 'set_status' && ['cancel', 'terminate'].includes(String(args.action)) && !('at' in args)) args = { ...args, at: todayIn('UTC') };
     return tool.run({ ...(hasSubscription ? { subscription: sub.id } : {}), ...args }, ctx) as Promise<Record<string, any>>;
   };
   const saved = () => JSON.parse((db.prepare('SELECT data FROM subscriptions WHERE id = ?').get(sub.id) as { data: string }).data) as Subscription;
@@ -472,6 +489,21 @@ test('MCP 缺少汇率时返回 null 与 incomplete 标记，原币损失仍可�
   }
 });
 
+test('MCP 买断不能暂停或到期不续，带日期的立即停用照常', async () => {
+  const f = fixture(base({ start: addDays(todayIn('UTC'), -14), cycle: { unit: 'lifetime', every: 1 } }));
+  const at = addDays(todayIn('UTC'), -1);
+  try {
+    await assert.rejects(f.run('set_status', { action: 'pause' }));
+    await assert.rejects(f.run('set_status', { action: 'cancel', at }));
+    await assert.rejects(f.run('set_status', { action: 'terminate', at: null }));
+    assert.equal(f.saved().status, 'active');
+    await f.run('set_status', { action: 'cancel', immediate: true, at });
+    assert.equal(f.saved().stop?.date, at);
+  } finally {
+    f.db.close();
+  }
+});
+
 test('MCP pause / reactivate / 默认到期不续，不生成 stop', async () => {
   const f = fixture();
   try {
@@ -489,21 +521,85 @@ test('MCP pause / reactivate / 默认到期不续，不生成 stop', async () =>
   }
 });
 
-test('MCP dry_run 叠加层可查询并恢复提前退订；停用不能恢复', async () => {
+test('MCP dry_run 叠加层可查询并恢复提前退订与误记的停用', async () => {
   for (const action of ['cancel', 'terminate']) {
     const f = fixture();
     f.ctx.overlay = new Map();
     try {
       await f.run('set_status', { action, immediate: true, dry_run: true });
       assert.equal((await f.run('get_subscription')).status, action === 'cancel' ? 'ended' : 'terminated');
-      if (action === 'terminate')
-        await assert.rejects(() => f.run('set_status', { action: 'reactivate', dry_run: true }), { message: t('mcp.error.terminatedReactivate') });
-      else assert.equal((await f.run('set_status', { action: 'reactivate', dry_run: true })).subscription.stop, null);
+      assert.equal((await f.run('set_status', { action: 'reactivate', dry_run: true })).subscription.stop, null);
       assert.equal(f.saved().stop, undefined);
     } finally {
       f.db.close();
     }
   }
+});
+
+test('用户反馈回归：MCP 可撤销误记的被服务方停用，原记录恢复且不再算停用损失', async () => {
+  const f = fixture();
+  try {
+    await f.run('set_status', { action: 'terminate', reason: 'mistake' });
+    assert.equal(f.saved().stop?.kind, 'terminate');
+    await f.run('set_status', { action: 'reactivate' });
+    const s = f.saved();
+    assert.equal(s.stop, undefined);
+    assert.equal(s.end, undefined);
+    assert.equal(s.status, 'active');
+    assert.equal(s.phases?.length ?? 0, f.sub.phases?.length ?? 0);
+    assert.equal(stopLosses(state(s), todayIn('UTC')).items.length, 0);
+  } finally {
+    f.db.close();
+  }
+});
+
+test('审查回归：撤销服务方停用不能在同一次保存里另加阶段或停用，变相改成别的停用方式', () => {
+  const base: Subscription = {
+    id: 'u',
+    name: 'U',
+    category: '工具',
+    tags: [],
+    price: 20,
+    currency: 'USD',
+    cycle: { unit: 'month', every: 1 },
+    start: '2026-08-01',
+    status: 'active',
+  };
+  const phased = switchPlan(base, '2026-10-01', { price: 30, currency: 'USD', cycle: { unit: 'month', every: 1 } });
+  const stopped = stopSubscription(phased, '2026-11-07', 'terminate', '2026-11-07', 'mistake');
+  assert.equal(statusChangeError(stopped, reactivate(stopped), '2026-11-07'), undefined);
+  const open = reactivate(stopped);
+  const sneaky: Subscription = {
+    ...open,
+    phases: [
+      ...open.phases!,
+      {
+        start: '2026-11-08',
+        end: '2026-11-08',
+        price: 30,
+        currency: 'USD',
+        cycle: { unit: 'month', every: 1 },
+        stop: { kind: 'cancel', date: '2026-11-08', paidThrough: '2026-12-07' },
+      },
+    ],
+  };
+  assert.equal(statusChangeError(stopped, sneaky, '2026-11-07'), t('mcp.error.terminatedReactivate'));
+  const restop = {
+    ...open,
+    phases: open.phases!.map((p, i, all) =>
+      i === all.length - 1 ? { ...p, stop: { kind: 'cancel' as const, date: '2026-11-07', paidThrough: '2026-11-30' } } : p,
+    ),
+  };
+  assert.equal(statusChangeError(stopped, restop, '2026-11-07'), t('mcp.error.terminatedReactivate'));
+  // 审查回归：较早阶段合法的停用保留时，仍能撤销最后一次误记
+  const history = resume(stopSubscription(base, '2026-09-15', 'terminate', '2026-09-10'), '2026-10-01', {
+    price: 30,
+    currency: 'USD',
+    cycle: { unit: 'month', every: 1 },
+  });
+  const again = stopSubscription(history, '2026-11-07', 'terminate', '2026-11-07', 'mistake');
+  assert.equal(statusChangeError(again, reactivate(again), '2026-11-07'), undefined);
+  assert.equal(reactivate(again).phases![0].stop?.kind, 'terminate');
 });
 
 test('MCP 全部新增业务错误不写库', async () => {
@@ -527,7 +623,6 @@ test('MCP 全部新增业务错误不写库', async () => {
     await f.run('set_status', { action: 'terminate' });
     await assert.rejects(() => f.run('set_status', { action: 'terminate' }), { message: t('mcp.error.subscriptionEnded') });
     await assert.rejects(() => f.run('set_status', { action: 'cancel' }), { message: t('mcp.error.subscriptionEnded') });
-    await assert.rejects(() => f.run('set_status', { action: 'reactivate' }), { message: t('mcp.error.terminatedReactivate') });
     await assert.rejects(() => f.run('record_payment', { kind: 'refund', amount: 32 }), { message: t('mcp.error.refundExceedsPaid') });
     await assert.rejects(() => f.run('record_payment', { kind: 'refund', amount: 1, currency: 'EUR' }), { message: t('mcp.error.refundCurrency') });
     await f.run('record_payment', { kind: 'refund', amount: 10 });
@@ -541,7 +636,7 @@ test('14 种语言都有停止状态、表单文案及全部新增错误，且�
   const load = (loc: string, ns: string) => JSON.parse(readFileSync(new URL(`./locales/${loc}/${ns}.json`, import.meta.url), 'utf8'));
   const enStop = load('en', 'core').stop;
   const enError = load('en', 'mcp').error;
-  for (const { code } of LOCALES) {
+  for (const { code } of TRANSLATED_LOCALES) {
     assert.ok(load(code, 'list').status.terminated);
     for (const [key, text] of Object.entries(enStop)) {
       const translated = load(code, 'core').stop[key];
@@ -581,7 +676,7 @@ test('月末实付与退款固化后仍保留 31 日锚点，年付与自定义�
   });
   assert.equal(billingPeriod(monthEnd, '2026-03-01').paidThrough, '2026-03-30');
   const stopped = stopSubscription(base({ start: '2026-01-31' }), '2026-02-15', 'cancel', '2026-02-15', undefined, { amount: 1 });
-  const restored = reactivate(stopped, '2026-02-15');
+  const restored = reactivate(stopped);
   assert.deepEqual(
     chargesBetween(restored, '2026-02-16', '2026-04-30', '2026-02-15').map((c) => c.date),
     ['2026-02-28', '2026-03-31', '2026-04-30'],
@@ -648,7 +743,7 @@ test('API 编辑器保存复用停止与退款校验、禁止恢复停用订阅�
     const s = stopSubscription(f.sub, now, 'terminate', now, 'PRIVATE', { amount: 3 });
     let response = await request(s);
     assert.equal(response.status, 200);
-    response = await request({ ...s, status: 'active', stop: undefined, end: undefined });
+    response = await request({ ...s, status: 'cancelled', stop: { ...s.stop!, kind: 'cancel', reason: undefined } });
     assert.equal(response.status, 400);
     assert.equal((await response.json()).error, t('mcp.error.terminatedReactivate'));
     response = await request({ ...s, payments: [...s.payments!, { date: now, amount: -100, kind: 'refund' }] }, 'zh-CN');
@@ -728,15 +823,18 @@ test('MCP 合租：首期字段预览不写入、保存/备份保留、收款默
     await assert.rejects(f.run('save_share_member', { member: 'jj', first_amount: -1 }));
     await assert.rejects(f.run('save_share_member', { member: 'jj', first_period: 'invalid' }));
     await f.run('record_receivable', { kind: 'share', member: 'jj', currency: 'CNY', amount: 21.5, date: '2026-10-22', dry_run: true });
-    assert.equal(f.saved().share!.members[0].paidUntil, undefined);
-    assert.equal(f.ctx.overlay.get(s.id)!.share!.members[0].payments![0].until, '2027-01-16');
+    assert.equal(f.saved().share!.members[0].receipts, undefined);
+    assert.deepEqual(f.ctx.overlay.get(s.id)!.share!.members[0].receipts![0].periods, ['2026-10-20']);
     f.ctx.overlay.clear();
     await f.run('record_receivable', { kind: 'share', member: 'jj', currency: 'CNY', amount: 21.5, date: '2026-10-22' });
-    assert.deepEqual(f.saved().share!.members[0].payments![0], { date: '2026-10-22', amount: 21.5, currency: 'CNY', from: '2026-10-20', until: '2027-01-16' });
-    await f.run('record_receivable', { kind: 'share', member: 'jj', currency: 'CNY', amount: 60, date: '2027-01-17' });
-    assert.equal(f.saved().share!.members[0].paidUntil, '2027-07-16');
-    await f.run('record_receivable', { kind: 'share', member: 'jj', currency: 'CNY', amount: 0, date: '2027-01-17', until: '2026-12-01' });
-    assert.equal(f.saved().share!.members[0].paidUntil, '2027-07-16');
+    const { id: _id, ...first } = f.saved().share!.members[0].receipts![0];
+    assert.deepEqual(first, { date: '2026-10-22', amount: 21.5, currency: 'CNY', periods: ['2026-10-20'] });
+    const second = await f.run('record_receivable', { kind: 'share', member: 'jj', currency: 'CNY', amount: 60, date: '2027-01-17' });
+    assert.deepEqual(second.after.periods, ['2027-01-17']);
+    assert.equal(second.member.paid_until, '2027-07-16');
+    // 同一期不能再记一次
+    await assert.rejects(f.run('record_receivable', { kind: 'share', member: 'jj', currency: 'CNY', amount: 0, periods: ['2026-10-20'] }));
+    assert.equal(f.saved().share!.members[0].receipts!.length, 2);
     await f.run('set_share', { role: 'owner', collect_from: '2026-01-31', dry_run: true });
     assert.equal(f.saved().share!.collectFrom, '2026-01-17');
     assert.equal(f.ctx.overlay.get(s.id)!.share!.collectFrom, '2026-01-31');
@@ -841,21 +939,15 @@ describe('MCP 合租统一收款与首期', () => {
       await f.run('get_carpool');
       const before = f.saved();
       const preview = await f.run('record_receivable', { member: 'jj', dry_run: true });
-      assert.deepEqual(preview.receipt, {
-        date: '2026-10-22',
-        from: '2026-10-20',
-        until: '2027-01-16',
-        amount: 29.02,
-        currency: 'CNY',
-        note: undefined,
-      });
+      const { id: _id, ...receipt } = preview.after;
+      assert.deepEqual(receipt, { date: '2026-10-22', periods: ['2026-10-20'], amount: 29.02, currency: 'CNY' });
       assert.equal(preview.member.paid_until, '2027-01-16');
       assert.equal(preview.member.next_collection_date, '2027-01-17');
       assert.equal(preview.member.is_first_period, false);
       assert.deepEqual(f.saved(), before);
       const saved = await f.run('record_receivable', { member: 'jj' });
-      assert.deepEqual(saved.receipt, preview.receipt);
-      assert.equal(f.saved().share!.members[0].payments![0].amount, 29.02);
+      assert.deepEqual({ ...saved.after, id: undefined }, { ...preview.after, id: undefined });
+      assert.equal(f.saved().share!.members[0].receipts![0].amount, 29.02);
       const member = (await f.run('get_carpool')).plans[0].members[0];
       assert.equal(member.paid_until, '2027-01-16');
       assert.equal(member.next_collection_date, '2027-01-17');
@@ -864,9 +956,8 @@ describe('MCP 合租统一收款与首期', () => {
       assert.equal(member.pending_amount.currency, 'CNY');
       assert.equal(member.owed, null); // 兼容旧返回字段。
       const second = await f.run('record_receivable', { member: 'jj', date: '2027-01-18' });
-      assert.equal(second.receipt.from, '2027-01-17');
-      assert.equal(second.receipt.until, '2027-07-16');
-      assert.equal(second.receipt.amount, 60);
+      assert.deepEqual(second.after.periods, ['2027-01-17']);
+      assert.equal(second.after.amount, 60);
       assert.equal(second.member.next_collection_date, '2027-07-17');
     } finally {
       f.db.close();
@@ -883,8 +974,8 @@ describe('MCP 合租统一收款与首期', () => {
       assert.equal(member.next_collection_date, '2026-10-20');
       assert.equal(member.is_first_period, true);
       const receipt = await f.run('record_receivable', { member: 'jj' });
-      assert.equal(receipt.receipt.amount, 29.02);
-      assert.equal(receipt.receipt.from, '2026-10-20');
+      assert.equal(receipt.after.amount, 29.02);
+      assert.deepEqual(receipt.after.periods, ['2026-10-20']);
       member = (await f.run('get_carpool')).plans[0].members[0];
       assert.equal(member.pending_amount.amount, 60);
       assert.equal(member.next_collection_date, '2027-01-17');
@@ -893,22 +984,31 @@ describe('MCP 合租统一收款与首期', () => {
     }
   });
 
-  test('实际金额可不同或为零；旧式显式金额默认收款币种，覆盖区间可指定且已付至不回退', async () => {
+  test('实际金额可不同或为零，币种缺省同应收；可以跳过中间的期先收后面的期，已付至只算连续结清的部分', async () => {
     const f = fixture(owned());
     try {
       await f.run('save_share_member', args);
       const first = await f.run('record_receivable', { member: 'jj', amount: 12.34 });
-      assert.equal(first.receipt.amount, 12.34);
-      assert.equal(first.receipt.currency, DEFAULT_SETTINGS.collectCurrency ?? DEFAULT_SETTINGS.baseCurrency);
-      assert.equal(first.receipt.until, '2027-01-16');
+      assert.equal(first.after.amount, 12.34);
+      assert.equal(first.after.currency, 'CNY');
+      assert.deepEqual(first.after.periods, ['2026-10-20']);
       const second = await f.run('record_receivable', { member: 'jj', amount: 0, currency: 'CNY' });
-      assert.equal(second.receipt.amount, 0);
+      assert.equal(second.after.amount, 0);
       assert.equal(second.member.paid_until, '2027-07-16');
-      await f.run('record_receivable', { member: 'jj', amount: 5, from: '2026-10-20', until: '2026-11-01' });
-      const m = f.saved().share!.members[0];
-      assert.equal(m.paidUntil, '2027-07-16');
-      assert.equal(m.payments!.at(-1)!.from, '2026-10-20');
-      assert.equal(m.payments!.at(-1)!.until, '2026-11-01');
+      // 跳过 2027-07-17 那期，先收 2028-01-17 那期：已付至不变，下一次收款仍是没收的那期
+      const skip = await f.run('record_receivable', { member: 'jj', amount: 60, periods: ['2028-01-17'] });
+      assert.equal(skip.member.paid_until, '2027-07-16');
+      assert.equal(skip.member.next_collection_date, '2027-07-17');
+      // 免收那期之后，已付至接上
+      const waived = await f.run('record_receivable', { member: 'jj', action: 'waive', periods: ['2027-07-17'] });
+      assert.equal(waived.member.paid_until, '2028-07-16');
+      // 删掉免收，那期恢复为没收
+      const undone = await f.run('record_receivable', { member: 'jj', action: 'delete', id: waived.after.id });
+      assert.equal(undone.member.paid_until, '2027-07-16');
+      // 改一笔收款：金额改了，抵扣的期不变
+      const edited = await f.run('record_receivable', { member: 'jj', action: 'update', id: skip.after.id, amount: 55 });
+      assert.deepEqual([edited.after.amount, edited.after.periods], [55, ['2028-01-17']]);
+      assert.equal(f.saved().share!.members[0].receipts!.length, 3);
     } finally {
       f.db.close();
     }
@@ -919,19 +1019,18 @@ describe('MCP 合租统一收款与首期', () => {
     try {
       await f.run('save_share_member', { ...args, first_period: 'free' });
       const preview = await f.run('record_receivable', { member: 'jj', dry_run: true, currency: 'USD' });
-      assert.equal(preview.receipt.from, '2027-01-17');
-      assert.equal(preview.receipt.until, '2027-07-16');
-      assert.equal(preview.receipt.amount, 8.43);
-      assert.equal(preview.receipt.currency, 'USD');
+      assert.deepEqual(preview.after.periods, ['2027-01-17']);
+      assert.equal(preview.after.amount, 8.43);
+      assert.equal(preview.after.currency, 'USD');
       await assert.rejects(f.run('record_receivable', { member: 'jj', currency: 'XYZ' }));
-      assert.equal(f.saved().share!.members[0].payments, undefined);
-      assert.equal((await f.run('record_receivable', { member: 'jj' })).receipt.amount, 60);
+      assert.equal(f.saved().share!.members[0].receipts, undefined);
+      assert.equal((await f.run('record_receivable', { member: 'jj' })).after.amount, 60);
     } finally {
       f.db.close();
     }
   });
 
-  test('旧数据没有新字段时按历史覆盖推断，查询不补写；旧调用与删除仍可用', async () => {
+  test('旧数据（已付至 + 按覆盖期的收款）读出时转成按期：基准日按旧规则写死、收款对上那一期，查询不补写', async () => {
     const s = owned([
       {
         id: 'old',
@@ -957,15 +1056,26 @@ describe('MCP 合租统一收款与首期', () => {
       const preview = await f.run('set_share', { role: 'owner', dry_run: true });
       assert.equal(preview.collect_from, '2026-09-17');
       assert.equal(f.saved().share!.collectFrom, undefined);
+      // 读出来已经是按期记账：期初结清 1 至 8 月、9 月那期对上旧收款
+      const legacy = plan.members[0];
+      assert.equal(legacy.receipts, 2);
       const set = await f.run('set_share', { role: 'owner', collect_from: '2026-01-31', dry_run: true });
       assert.equal(set.collect_from, '2026-01-31');
       assert.deepEqual(f.saved(), before);
       await f.run('set_share', { role: 'owner', collect_from: '2026-01-31' });
       assert.equal((await f.run('get_carpool')).plans[0].collect_from, '2026-01-31');
-      const received = await f.run('record_receivable', { kind: 'share', member: 'old', amount: 9, currency: 'USD', until: '2026-11-15' });
-      assert.equal(received.member.paid_until, '2026-11-15');
-      const history = f.saved().share!.members[0].payments!;
-      assert.deepEqual(history[0], s.share!.members[0].payments![0]);
+      // 改了基准日，期重新切过；旧收款按落在哪一期对上，不会变成欠款
+      const received = await f.run('record_receivable', { kind: 'share', member: 'old', amount: 9, currency: 'USD' });
+      assert.equal(received.member.paid_until, '2026-10-30');
+      const history = f.saved().share!.members[0].receipts!;
+      assert.deepEqual(
+        history.map((r) => [r.amount, r.opening ?? false]),
+        [
+          [0, true],
+          [10, false],
+          [9, false],
+        ],
+      );
       await f.run('remove_share_member', { member: 'old', dry_run: true });
       assert.equal(f.saved().share!.members.length, 1);
       await f.run('remove_share_member', { member: 'old' });
@@ -985,10 +1095,9 @@ describe('MCP 合租统一收款与首期', () => {
       assert.equal(plan.collect_from, '2026-09-17');
       assert.equal(plan.members[0].pending_amount.amount, 10);
       const saved = await f.run('record_receivable', { member: 'old' });
-      assert.equal(saved.receipt.from, '2026-10-17');
-      assert.equal(saved.receipt.until, '2026-11-16');
-      assert.equal(saved.receipt.amount, 10);
-      assert.equal(saved.receipt.currency, 'USD');
+      assert.deepEqual(saved.after.periods, ['2026-10-17']);
+      assert.equal(saved.after.amount, 10);
+      assert.equal(saved.after.currency, 'USD');
       assert.equal(saved.member.next_collection_date, '2026-11-17');
       assert.equal(f.saved().share!.collectFrom, '2026-09-17');
     } finally {
@@ -1043,11 +1152,11 @@ describe('MCP 合租统一收款与首期', () => {
       assert.equal(readback.body.result.structuredContent.plans[0].members[0].pending_amount.amount, 29.02);
       const paymentArgs = { subscription: f.sub.id, member: 'jj' };
       const receiptPreview = await rpc(write, 'tools/call', { name: 'record_receivable', arguments: { ...paymentArgs, dry_run: true } });
-      assert.equal(receiptPreview.body.result.structuredContent.receipt.amount, 29.02);
-      assert.equal(f.saved().share!.members[0].paidUntil, undefined);
+      assert.equal(receiptPreview.body.result.structuredContent.after.amount, 29.02);
+      assert.equal(f.saved().share!.members[0].receipts, undefined);
       const receipt = await rpc(write, 'tools/call', { name: 'record_receivable', arguments: paymentArgs });
       assert.equal(receipt.body.result.structuredContent.member.next_collection_date, '2027-01-17');
-      assert.equal(f.saved().share!.members[0].payments![0].amount, 29.02);
+      assert.equal(f.saved().share!.members[0].receipts![0].amount, 29.02);
       const tools = (await rpc(write, 'tools/list')).body.result.tools;
       const schema = tools.find((x: { name: string }) => x.name === 'record_receivable').inputSchema;
       assert.ok(!schema.required.includes('amount'));
@@ -1080,12 +1189,14 @@ describe('MCP 合租统一收款与首期', () => {
           },
           { index: 2, id: 'read', type: 'function', function: { name: 'get_carpool', arguments: JSON.stringify({ subscription: f.sub.id }) } },
         ];
-        return new Response(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls } }] })}\n\ndata: [DONE]\n\n`);
+        return new Response(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`);
       }
       const results = request.messages.filter((m: { role: string }) => m.role === 'tool').map((m: { content: string }) => JSON.parse(m.content));
-      assert.equal(results[1].preview.receipt.amount, 29.02);
+      assert.equal(results[1].preview.after.amount, 29.02);
       assert.equal(results[2].plans[0].members[0].next_collection_date, '2027-01-17');
-      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Drafts ready.' } }] })}\n\ndata: [DONE]\n\n`);
+      return new Response(
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'Drafts ready.' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`,
+      );
     });
     try {
       const response = chat(f.ctx.env, { text: 'Add Fictional JJ and record their first payment.' }, new AbortController().signal);
@@ -1099,12 +1210,11 @@ describe('MCP 合租统一收款与首期', () => {
       assert.equal(proposals.length, 2);
       assert.equal(proposals[1].args.amount, 29.02);
       assert.equal(proposals[1].args.currency, 'CNY');
-      assert.equal(proposals[1].args.from, '2026-10-20');
-      assert.equal(proposals[1].args.until, '2027-01-16');
+      assert.deepEqual(proposals[1].args.periods, ['2026-10-20']);
       assert.equal(f.saved().share!.members.length, 0);
       for (const proposal of proposals) await apply(f.ctx.env, { tool: proposal.tool, args: proposal.args });
-      assert.equal(f.saved().share!.members[0].paidUntil, '2027-01-16');
-      assert.equal(f.saved().share!.members[0].payments![0].amount, 29.02);
+      assert.deepEqual(f.saved().share!.members[0].receipts![0].periods, ['2026-10-20']);
+      assert.equal(f.saved().share!.members[0].receipts![0].amount, 29.02);
     } finally {
       f.db.close();
     }
@@ -1137,8 +1247,8 @@ test('MCP 成员生效日调价：预览、保存、备份、默认收款和独�
     feeCurrency: 'CNY',
     billEvery: 6,
     joined: '2025-10-14',
-    paidUntil: '2026-07-16',
-    payments: [{ date: '2026-01-17', amount: 40, currency: 'CNY', from: '2026-01-17', until: '2026-07-16' }],
+    // 已收前两期（2025-10-14、2026-04-14 起）
+    receipts: [{ id: 'r1', date: '2026-01-17', amount: 80, currency: 'CNY', periods: ['2025-10-14', '2026-04-14'] }],
   };
   const f = fixture(base({ start: '2025-10-14', share: { role: 'owner', seats: 6, collectFrom: '2025-10-14', members: [old] } }));
   f.ctx.overlay = new Map();
@@ -1146,28 +1256,53 @@ test('MCP 成员生效日调价：预览、保存、备份、默认收款和独�
     const patch = { member: 'm', fee: 44, fee_from: '2026-07-01' };
     const preview = await f.run('save_share_member', { ...patch, dry_run: true });
     assert.equal(preview.member.next_collection.amount, 44);
-    assert.equal(preview.member.next_collection.until, '2027-01-16');
+    assert.equal(preview.member.next_collection.until, '2027-04-13');
     assert.equal(f.saved().share!.members[0].fee, 40);
     f.ctx.overlay.clear();
     await f.run('save_share_member', patch);
     const member = f.saved().share!.members[0];
     assert.equal(member.feeHistory!.length, 2);
-    assert.deepEqual(member.payments, old.payments);
+    assert.deepEqual(member.receipts, old.receipts);
     const draft = await f.run('record_receivable', { member: 'm', dry_run: true });
-    assert.deepEqual([draft.receipt.amount, draft.receipt.currency, draft.receipt.from, draft.receipt.until], [44, 'CNY', '2026-07-17', '2027-01-16']);
-    assert.equal(f.saved().share!.members[0].payments!.length, 1);
+    assert.deepEqual([draft.after.amount, draft.after.currency, draft.after.periods], [44, 'CNY', ['2026-10-14']]);
+    assert.equal(f.saved().share!.members[0].receipts!.length, 1);
     f.ctx.overlay.clear();
-    const saved = await f.run('record_receivable', { member: 'm', until: '2027-02-03' });
-    assert.equal(saved.member.next_collection_date, '2027-02-04');
+    const saved = await f.run('record_receivable', { member: 'm' });
+    assert.equal(saved.member.next_collection_date, '2027-04-14');
     const backup = parseBackup(JSON.parse(JSON.stringify(await exportAll(f.ctx.env))));
     assert.deepEqual(backup.subscriptions[0].share, f.saved().share);
     await f.run('save_share_member', { member: 'm', fee: 48 }); // no effective date means today
     assert.equal(f.saved().share!.members[0].feeHistory!.at(-1)!.from, '2026-10-22');
     const next = await f.run('record_receivable', { member: 'm', currency: 'USD', dry_run: true });
-    near(next.receipt.amount, 48 / FALLBACK_FX.rates.CNY);
-    assert.equal(next.receipt.until, '2027-08-03');
+    near(next.after.amount, 48 / FALLBACK_FX.rates.CNY);
+    assert.deepEqual(next.after.periods, ['2027-04-14']);
     await assert.rejects(f.run('save_share_member', { member: 'm', fee: 20, fee_from: '2026-02-30' }));
   } finally {
     f.db.close();
   }
+});
+
+test('duplicate check skips deliberate multi-account subscriptions and names the group once', () => {
+  const sub = (id: string, account?: string) => base({ id, name: `Claude Pro · ${id}`, account, start: '2026-09-01' });
+  const st = (subs: Subscription[]): AppState => ({ subscriptions: subs, methods: [], settings: { ...DEFAULT_SETTINGS }, fx: FALLBACK_FX });
+  const dups = (subs: Subscription[]) => insights(st(subs), today).filter((i) => i.id.startsWith('dup-'));
+  assert.equal(dups([sub('01', 'a@example.com'), sub('02', 'b@example.com'), sub('03', 'c@example.com')]).length, 0);
+  const same = dups([sub('01', 'A@example.com'), sub('02', 'a@example.com '), sub('03', 'b@example.com')]);
+  assert.equal(same.length, 1);
+  assert.equal(same[0].subs!.length, 2);
+  assert.ok(same[0].title.startsWith('Claude Pro '), same[0].title);
+  assert.ok(!same[0].title.includes('· 01'), same[0].title);
+  assert.equal(dups([sub('01'), sub('02')]).length, 1);
+});
+
+test('不续订的结束提醒按提前天数发送，关闭提醒后不发 (#18)', () => {
+  const end = '2026-10-31';
+  const s = base({ price: 0, cycle: { unit: 'year', every: 1 }, start: '2025-11-01', end, remindDays: 5 });
+  const at = (days: number, sub = s) => buildDaily(state(sub), addDays(end, -days));
+  assert.equal(effectiveStatus(s, addDays(end, -5)), 'ending');
+  assert.equal(nextCharge(s, addDays(end, -5)), undefined);
+  for (const days of [5, 1]) assert.match(JSON.stringify(at(days)), /Service/, `提前 ${days} 天`);
+  for (const days of [7, 4, 2]) assert.equal(at(days), undefined, `提前 ${days} 天不发`);
+  assert.equal(at(1, { ...s, remindDays: -1 }), undefined);
+  assert.match(JSON.stringify(at(3, { ...s, remindDays: undefined })), /Service/, '沿用全局提前天数');
 });

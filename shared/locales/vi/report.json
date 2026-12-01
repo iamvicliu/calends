@@ -1,6 +1,14 @@
 {
   "title": "Báo cáo",
   "shareReview": "Chia sẻ tổng kết năm {year}",
+  "shareAll": "Chia sẻ tổng kết toàn thời gian",
+  "pick": {
+    "label": "Chọn năm",
+    "all": "Tất cả",
+    "year": "Năm {year}",
+    "prev": "Trước",
+    "next": "Sau"
+  },
   "perMonth": "{amount}/tháng",
   "per": {
     "day": "ngày",
@@ -22,18 +30,30 @@
     "year": "{year}"
   },
   "hero": {
-    "label": "Chi tiêu gói đăng ký hằng tháng",
-    "vsLastMonth": "so với cuối tháng trước",
-    "yearAgo": "{amount} một năm trước",
-    "annual": "Mỗi năm",
-    "perDay": "Mỗi ngày",
-    "active": "Đang hoạt động",
-    "recover": "Thu lại từ gói chia sẻ/tháng",
-    "fxHist": "Tỷ giá lúc đó",
-    "fxNow": "Tỷ giá hôm nay",
-    "range1": "1N",
-    "range3": "3N",
-    "rangeAll": "Tất cả"
+    "label": "Chi tiêu đăng ký cả năm",
+    "tip": "Tháng {month}\nLũy kế {total}",
+    "tipNow": "Tháng {month}, Chờ trừ {pending}\nLũy kế {total}",
+    "avg": "Trung bình tháng",
+    "peak": "Tháng cao nhất",
+    "peakAt": "Cao nhất {when}"
+  },
+  "all": {
+    "label": "Tổng chi tiêu đăng ký",
+    "since": "Từ {date}",
+    "last12": "12 tháng qua",
+    "avg": "Trung bình năm",
+    "peak": "Năm cao nhất",
+    "subs": "Số đăng ký",
+    "detail": "Chi tiết lũy kế"
+  },
+  "tenure": {
+    "title": "Gói đăng ký kéo dài bao lâu",
+    "active": "Đang dùng, trung bình",
+    "stopped": "Đã dừng, trung bình",
+    "quick": "Dừng ngay",
+    "peak": "Nhiều nhất cùng lúc",
+    "longest": "Dùng lâu nhất",
+    "count": "Gói đang dùng"
   },
   "wf": {
     "vsFrom": "so với {amount} cuối tháng trước",
@@ -46,7 +66,7 @@
     "added": "Mới",
     "expansion": "Tăng giá",
     "contraction": "Giảm giá",
-    "churned": "Đã hủy",
+    "churned": "Đã dừng",
     "now": "Hiện tại",
     "monthEnd": "Cuối tháng",
     "empty": "Tháng này không có gói đăng ký mới, bị hủy hay đổi giá.",
@@ -67,14 +87,12 @@
     "legendAccrual": "Chi phí phân bổ theo tháng",
     "forecast": "\nDự báo",
     "tip": "Đã trừ {cash}\nChi phí {cost}",
+    "open": "\nMở tháng này trong lịch",
+    "openYear": "\nMở năm này trong lịch",
     "prepaidItem": "{name}\n{amount}\nđến {until}",
     "prepaid": "Giá trị trả trước",
     "prepaidSub": "{count} đã trả, chưa dùng hết",
-    "savedItem": "{name}\n{amount}\ntừ {since}",
-    "saved": "Mỗi tháng bớt nhờ hủy",
-    "savedSub": "{count} đã hủy",
     "next90": "Đến hạn trong 90 ngày tới",
-    "peak": "Cao nhất vào {month}\n{amount}",
     "fullPaidHint": "Toàn bộ số tiền đã trả, gồm khoản ứng trước cho thành viên"
   },
   "comp": {
@@ -90,6 +108,9 @@
     "monthly": "Hằng tháng",
     "groupTip": {
       "other": "{name}\n{count} mục\n{amount}/tháng"
+    },
+    "groupTipAll": {
+      "other": "{name}\n{count} mục\n{amount}"
     }
   },
   "topup": {
@@ -131,13 +152,44 @@
   },
   "stops": {
     "title": "Hủy và ngừng dịch vụ",
-    "saved": "Tiết kiệm",
     "loss": "Tổn thất chưa hoàn tiền",
-    "savedHint": "Ước tính phí gia hạn tránh được từ khi hủy đến hôm nay",
-    "lossHint": "Khoản đã trả cho dịch vụ kết thúc sớm nhưng không được hoàn lại",
-    "basis": "Toàn bộ lịch sử\nPhần của tôi; tiết kiệm theo tỷ giá hiện tại, tổn thất chưa hoàn tiền theo tỷ giá ngày dừng.",
-    "details": "Chi tiết tổn thất chưa hoàn tiền",
-    "empty": "Không có tổn thất chưa hoàn tiền.",
     "cancel": "Chủ động hủy sớm"
+  },
+  "year": {
+    "title": "Chi tiết năm",
+    "vsLast": "so với cùng kỳ năm ngoái",
+    "vsPrev": "so với năm trước",
+    "count": "{count} mục",
+    "added": "Mới",
+    "stopped": "Đã dừng",
+    "up": "Nhiều hơn",
+    "down": "Ít hơn",
+    "carpoolGain": "Gói chia sẻ: lãi",
+    "carpoolLoss": "Gói chia sẻ: lỗ",
+    "carpoolEven": "Gói chia sẻ: hòa vốn",
+    "carpoolNet": "Gói chia sẻ: lãi/lỗ",
+    "proxyGain": "Trả hộ: lãi",
+    "proxyLoss": "Trả hộ: lỗ",
+    "proxyEven": "Trả hộ: hòa vốn",
+    "proxyNet": "Trả hộ: lãi/lỗ",
+    "empty": "Bằng cùng kỳ năm ngoái."
+  },
+  "daily": {
+    "title": "Theo ngày",
+    "flat": "Lưới",
+    "bars": "3D"
+  },
+  "region": {
+    "title": "Khu vực đăng ký"
+  },
+  "flow": {
+    "title": "Dòng tiền",
+    "showPercent": "Hiển thị phần trăm",
+    "showAmount": "Hiển thị số tiền"
+  },
+  "profile": {
+    "title": "Cơ cấu chi tiêu",
+    "recent": "12 tháng gần nhất",
+    "before": "12 tháng trước đó"
   }
 }

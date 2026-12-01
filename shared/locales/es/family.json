@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "Pagado {amount}",
-    "receiptHint": "Cuando alguien pague, toca «Cobrar» junto al miembro",
-    "tabIn": "Recibido {count}",
-    "tabOut": "Pagado {count}",
+    "receiptHint": "Cuando un miembro pague, abre sus datos y toca «Registrar cobro»",
+    "tabIn": "{amount} ({count})",
+    "tabInShort": "Recibido",
+    "tabOut": "{amount} ({count})",
+    "tabOutShort": "Pagado",
     "chargeDate": "Cargado el",
     "refund": "Reembolso",
     "noCharges": "Aún no hay cargos",
@@ -21,19 +23,13 @@
     "amount": "Importe",
     "expandAll": "Expandir todo",
     "collapseAll": "Contraer todo",
-    "groupSum": {
-      "one": "{count} pago\n{amount}",
-      "other": "{count} pagos\n{amount}"
-    },
     "fee": "Tarifa",
     "nextCollection": "Próximo cobro",
-    "actions": "Acciones",
     "status": "Estado de pago",
     "period": "Periodo actual",
     "range": "{from} – {until}",
     "rangeFrom": "Desde",
     "rangeTo": "Hasta",
-    "showAllPeriods": "Mostrar los {count} periodos",
     "vacancy": "Plaza libre",
     "departed": "Salidas: {count}",
     "hidePersonal": "Ocultar datos personales",
@@ -42,7 +38,8 @@
     "addMember": "Añadir miembro",
     "vacancyTrack": "Vacante por ahora",
     "copyFailed": "No se pudo copiar la imagen",
-    "ownerFee": "Organizador"
+    "ownerFee": "Organizador",
+    "ledgerTitle": "Cobros y pagos"
   },
   "contact": {
     "via": {
@@ -84,11 +81,22 @@
     "account": "Cuenta del miembro",
     "accountPh": "Correo, teléfono, usuario o ID en {name}",
     "joined": "Se unió",
+    "tenure": "Antigüedad",
+    "joinDrop": {
+      "one": "{count} periodo pagado o exento antes de la nueva fecha de alta se eliminará al guardar.",
+      "other": "{count} periodos pagados o exentos antes de la nueva fecha de alta se eliminarán al guardar."
+    },
+    "joinDropPaid": {
+      "one": "{count} periodo pagado o exento antes de la nueva fecha de alta ({amount} recibidos) se eliminará al guardar.",
+      "other": "{count} periodos pagados o exentos antes de la nueva fecha de alta ({amount} recibidos) se eliminarán al guardar."
+    },
     "joinedPh": "Inicio del plan ({date})",
     "notSet": "Sin definir",
     "left": "Salió",
     "leftPh": "Sigue en el plan",
     "feeGroup": "Tarifa",
+    "billMonths": "Intervalo",
+    "monthsUnit": "meses",
     "seg": {
       "m1": "Mensual",
       "m3": "Trimestral",
@@ -103,17 +111,16 @@
       "custom": {
         "one": "Cada {count} mes",
         "other": "Cada {count} meses"
-      }
+      },
+      "once": "Una sola vez"
     },
     "feeCcyAria": "Moneda",
     "exempt": "No paga",
-    "other": "Otro",
     "source": "Origen",
     "sourcePh": "De qué grupo / quién lo recomendó",
     "payments": "Pagos\n{count}",
     "receivedTotal": "Unos {amount} recibidos en total",
     "paidUntil": "Pagado hasta",
-    "paidUntilPh": "Aún no hay pagos",
     "payCover": "Recibido {date}\ncubre {from}–{until}",
     "payCoverTo": "Recibido {date}\ncubre hasta {until}",
     "copyAria": "Copiar a otros miembros",
@@ -138,17 +145,19 @@
     "notePh": "Opcional, p. ej. transferencia en USDT",
     "record": "Registrar",
     "recordBtn": {
-      "m1": "Registrar pago ({fee}/mes)",
-      "m3": "Registrar pago ({fee}/trimestre)",
-      "m6": "Registrar pago ({fee}/semestre)",
-      "m12": "Registrar pago ({fee}/año)",
+      "m1": "Registrar cobro ({fee}/mes)",
+      "m3": "Registrar cobro ({fee}/trimestre)",
+      "m6": "Registrar cobro ({fee}/semestre)",
+      "m12": "Registrar cobro ({fee}/año)",
       "custom": {
-        "one": "Registrar pago ({fee} cada {count} mes)",
-        "other": "Registrar pago ({fee} cada {count} meses)"
+        "one": "Registrar cobro ({fee} cada {count} mes)",
+        "other": "Registrar cobro ({fee} cada {count} meses)"
       }
     },
     "firstPeriod": "Primer período",
     "firstAmount": "Importe del primer período",
+    "bridge": "Periodo de transición",
+    "bridgeAmount": "Importe de transición",
     "firstMode": {
       "prorate": "Prorrateo diario",
       "full": "Período completo",
@@ -156,14 +165,23 @@
     },
     "collectionSchedule": "Fechas de cobro: cada año {dates}",
     "coverAligned": "Termina en el límite del período común",
-    "recordNext": "Registrar pago\n{amount}",
     "collectionAnchor": "Inicio común de cobro",
-    "firstSummary": "Primer período {from}–{until}\n{mode} {amount}",
     "accountEmpty": "Sin cuenta",
     "editAccount": "Editar cuenta del miembro",
     "copyAccount": "Copiar cuenta",
     "toastPayEdited": "Pago actualizado",
-    "editPayAria": "Editar este pago"
+    "editPayAria": "Editar este pago",
+    "seatGroup": "Entrada y salida",
+    "firstPayToggle": "Ya recibí el primer pago",
+    "pickPerson": "Elegir de personas",
+    "accountHere": "Cuenta",
+    "accountPhShort": "Correo / teléfono / usuario",
+    "unlinkPerson": "Desvincular",
+    "namePickPh": "Escribe un nombre o elige a alguien",
+    "collectDay": "Día de cobro",
+    "collectDayCar": "Seguir plan",
+    "collectDayOwn": "Desde la fecha de alta",
+    "nextCollect": "Próximo cobro {date}"
   },
   "pool": {
     "seatsFree": "{count} libres",
@@ -177,8 +195,8 @@
       "none": "Ningún plan compartido coincide"
     },
     "title": "Planes compartidos",
-    "netGain": "Ganancia neta anual",
-    "netCost": "Coste neto anual",
+    "netGain": "Ganancia/pérdida anual del plan compartido",
+    "netCost": "Ganancia/pérdida anual del plan compartido",
     "yearIncome": "Los miembros pagan {amount}/año",
     "owed": "Por cobrar",
     "owedSub": {
@@ -208,7 +226,6 @@
     "unnamed": "Sin nombre",
     "leftOn": "Salió {date}",
     "exemptNote": "Ocupa una plaza, no paga",
-    "paidUntil": "Pagado hasta {date}",
     "noPay": "Aún no hay pagos",
     "paymentsN": {
       "one": "{count} pago",
@@ -225,7 +242,8 @@
       "custom": {
         "one": "{fee} cada {count} mes",
         "other": "{fee} cada {count} meses"
-      }
+      },
+      "once": "{fee} una sola vez"
     },
     "collect": "Cobrar",
     "joinedGroup": "Planes a los que me uní",
@@ -234,7 +252,13 @@
     "maybeGroup": "Posiblemente compartidos",
     "convert": "Hacer compartido",
     "dueOn": "Vence {date}",
-    "nextDueOn": "Próximo cobro {date}"
+    "nextDueOn": "Próximo cobro {date}",
+    "members": "Miembros",
+    "incomeShort": "Ingresos {amount}",
+    "status": "Estado",
+    "countNote": "Miembros {members}, plazas libres {free}",
+    "yearPnl": "Resultado del año",
+    "totalPnl": "Resultado acumulado"
   },
   "convert": {
     "title": "Hacer compartido «{name}»",
@@ -248,13 +272,17 @@
     "footMember": "Al unirte, el precio es lo que pagas al organizador cada periodo.",
     "seats": "Plazas totales (contigo)",
     "owner": "Organizador",
-    "ownerPh": "A quién pagas"
+    "ownerPh": "A quién pagas",
+    "seatUnit": {
+      "one": "plaza",
+      "other": "plazas"
+    }
   },
   "facts": {
     "cost": "Coste / año",
     "income": "Ingresos / año",
     "loss": "Pérdida / año",
-    "profit": "Ganancia / año",
+    "profit": "Ganancia/pérdida anual",
     "since": "Desde {month}",
     "actual": "Pagado {paid}\nRecibido {received}\n{result}",
     "gain": "+{amount}",
@@ -264,56 +292,65 @@
     "yearIncome": "Ingreso anual"
   },
   "collect": {
-    "title": "Registrar cobro\n{name}",
     "next": "Próximo cobro {date}",
-    "editMember": "Editar",
+    "editFee": "Editar cuota",
     "until": "Cubre hasta",
-    "covers": "El pago cubre {from} – {until}",
-    "changeFee": "Cambiar cuota",
-    "lastPayment": "Último pago",
-    "adjustFee": "Ajustar cuota",
     "feeFrom": "Vigente desde",
     "feeHelp": "El inicio de la cobertura determina la tarifa de todo el período. Los pagos registrados no cambian.",
     "viewSub": "Ver detalles",
-    "editTitle": "Editar pago\n{name}"
+    "period": "Periodo",
+    "due": "A cobrar este periodo",
+    "actual": "Importe recibido",
+    "nextPeriod": "Próximo periodo",
+    "adjustPaid": "Ajustar",
+    "periodPaid": "Pagado",
+    "periods": "Periodos",
+    "periodUnit": {
+      "one": "periodo",
+      "other": "periodos"
+    },
+    "owedTotal": "Total pendiente",
+    "owedTotalValue": "{count} periodos, {amount}",
+    "firstOwed": "Periodo pendiente más antiguo"
   },
   "rule": {
     "title": "Tarifa",
+    "mode": "Modo de cobro",
     "follow": "Seguir plan",
     "custom": "Personalizado",
     "followValue": "{rule} (regla del plan)",
-    "sheetTitle": "Tarifa",
-    "from": "Desde",
-    "anchor": "Fecha de cobro común",
-    "applyNote": "{count} miembros que siguen el plan cambian desde la fecha indicada; los personalizados y los cobros anteriores no cambian."
+    "sheetTitle": "Tarifa y plazas",
+    "applyNote": {
+      "one": "{count} miembro que sigue el plan paga la nueva cuota desde el próximo cobro; las cuotas personalizadas y los cobros registrados no cambian.",
+      "other": "{count} miembros que siguen el plan pagan la nueva cuota desde el próximo cobro; las cuotas personalizadas y los cobros registrados no cambian."
+    },
+    "followNote": "Se cobra con la tarifa del plan y cambia cuando esta cambie."
   },
   "quick": {
-    "more": "Más datos",
-    "paid": "Pagado hasta",
-    "paidFrom": "Inicio del periodo",
-    "paidTo": "Fin del periodo",
     "late": {
       "one": "{count} día de retraso",
       "other": "{count} días de retraso"
     },
     "owe": "{amount} pendiente\ndesde {date}",
-    "settled": "Al día\npróximo cobro {date}"
+    "settled": "Al día\npróximo cobro {date}",
+    "backCollect": "Registrar cobro"
   },
   "strip": {
-    "yearNet": "Neto al año",
+    "yearNet": "Ganancia/pérdida anual",
     "costIncome": "Coste {cost}\nIngresos {income}",
     "noneOwed": "Nadie debe",
     "since": "Desde {date}",
     "profit": "Ganancia / pérdida",
-    "annualApprox": "Unos {amount} al año",
     "paid": "Pagado",
-    "received": "Recuperado"
+    "received": "Recibido",
+    "thisYear": "Este año {amount}"
   },
   "timeline": {
     "paid": "Pagado",
     "due": "Pendiente",
     "future": "Siguiente periodo",
-    "unused": "Pagado, sin usar"
+    "unused": "Pagado, sin usar",
+    "waived": "Condonado"
   },
   "refund": {
     "title": "Reembolso al salir",
@@ -323,8 +360,13 @@
   },
   "sort": {
     "owed": "Pendiente de cobro",
-    "net": "Neto anual",
     "received": "Total recibido",
     "lastPaid": "Último pago"
+  },
+  "costChange": {
+    "title": "El coste ha cambiado. ¿Ajustar la cuota?",
+    "price": "Precio de la suscripción",
+    "since": "Desde el {date}",
+    "adjust": "Ajustar cuota"
   }
 }

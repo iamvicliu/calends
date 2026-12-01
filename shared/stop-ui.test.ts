@@ -1,15 +1,22 @@
-import { metricComponents } from '../scripts/ui-test-components.ts';
+import * as fxTotals from './fx-total.ts';
+import { editorMoreKeys, editorMoreOpen } from '../app/src/views/editor/more.ts';
+import { readUiSource } from '../scripts/ui-test-source.ts';
+import { fileStubs } from '../scripts/ui-test-file-stubs.ts';
+import { metricComponents, fxAmountComponent } from '../scripts/ui-test-components.ts';
+import * as transfers from './transfers.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'oxc-transform-react';
 import * as billing from './billing.ts';
+import * as bundle from './bundle.ts';
 import * as phases from './phases.ts';
 import * as stopForm from './stop-form.ts';
 import * as format from './format.ts';
 import * as gantt from './gantt.ts';
 import * as metrics from './metrics.ts';
 import * as fx from './fx.ts';
+import * as carpool from './carpool.ts';
 import { flatten, intlLocale, setLocale, t } from './i18n.ts';
 import { DEFAULT_SETTINGS, type Subscription } from './types.ts';
 
@@ -39,11 +46,15 @@ const React = {
   },
 };
 function runtime(file: string, extra: Record<string, unknown>, names = file.includes('StopPanel') ? 'StopPanel, stopLabel, stopDescription' : 'Gantt') {
-  const source = readFileSync(new URL(file, import.meta.url), 'utf8')
+  const source = readUiSource(new URL(file, import.meta.url))
     .replace(/^import[\s\S]*?;\n/gm, '')
     .replace(/^export \{.*\};\n/gm, '');
   const copySource = readFileSync(new URL('../app/src/components/copy.tsx', import.meta.url), 'utf8').replace(/^import.*;\n/gm, '');
-  const result = transformSync(file, source + '\n' + copySource, { lang: 'tsx', jsx: { runtime: 'classic' }, reactCompiler: false });
+  // 详情类视图共用的头部、面板与事实项在 DetailKit，与被测文件一起编译
+  const kitSource = /DetailKit\.tsx/.test(readUiSource(new URL(file, import.meta.url)))
+    ? readFileSync(new URL('../app/src/components/DetailKit.tsx', import.meta.url), 'utf8').replace(/^import[\s\S]*?;\n/gm, '')
+    : '';
+  const result = transformSync(file, source + '\n' + copySource + '\n' + kitSource, { lang: 'tsx', jsx: { runtime: 'classic' }, reactCompiler: false });
   assert.equal(result.fatal, false);
   const values: unknown[] = [];
   let cursor = 0;
@@ -59,6 +70,7 @@ function runtime(file: string, extra: Record<string, unknown>, names = file.incl
         },
       ];
     },
+    useSnapshotRender() {},
     useRef(initial: unknown) {
       return { current: initial };
     },
@@ -68,31 +80,50 @@ function runtime(file: string, extra: Record<string, unknown>, names = file.incl
     useEffect() {},
     useLayoutEffect() {},
     useSyncExternalStore: (_subscribe: unknown, _get: unknown, server: () => unknown) => server(),
+    useMedia: () => false,
     useEffectEvent: (fn: unknown) => fn,
     ...billing,
+    ...bundle,
+    ...transfers,
     ...phases,
     ...stopForm,
     ...format,
     ...gantt,
     ...metrics,
     ...fx,
+    ...fxTotals,
+    FxAmount: fxAmountComponent(extra.React ?? React, 'Amount'),
+    getState: () => ({ methods: [], settings: DEFAULT_SETTINGS }),
+    ...carpool,
+    perBill: (key: string) => key,
     toBase: fx.toBaseAt,
+    // app/src/derive.ts 的显示合计与排序；ui.tsx 的防重复提交（测试里同步执行）
+    sumBaseOrNaN: (st: AppState, rows: billing.Charge[]) => rows.reduce((n, c) => n + fx.chargeBaseOrNaN(st, c), 0),
+    sortValue: (v: number) => (Number.isFinite(v) ? v : -Infinity),
+    useSubmit: () => [false, (fn: () => unknown) => Promise.resolve(fn())],
     t,
     intlLocale,
+    ConfirmButton: 'ConfirmButton',
     Cell: 'Cell',
     Picker: 'Picker',
     CurrencySelect: 'CurrencySelect',
+    CurrencyTag: 'CurrencyTag',
     DatePicker: 'DatePicker',
     Fragment: 'Fragment',
     Seg: 'Seg',
+    Stepper: 'Stepper',
+    NumInput: 'NumInput',
+    MoneyInput: 'MoneyInput',
     Icon: 'Icon',
     IconButton: 'button',
     CardTitle: 'h3',
     CopyImageButton: 'CopyImageButton',
     Hint: 'Hint',
     SubIcon: 'SubIcon',
+    TailName: 'TailName',
     FlagImg: 'FlagImg',
     ...metricComponents(extra.React ?? React),
+    ...fileStubs,
     ...extra,
   };
   const exports = new Function(...Object.keys(deps), `${result.code.replace(/export /g, '')}; return {${names}};`)(...Object.values(deps));
@@ -122,21 +153,22 @@ test('真实停止表单：三种模式、日期默认值、币种锁定、按�
   nodes = render();
   nodes.find((e) => e.type === 'Picker' && e.props.ariaLabel === t('editor.payment.kind.refund'))!.props.onChange('yes');
   nodes = render();
-  const amount = all(cell(`${t('core.stop.refundAmount')}\nUSD`)).find((e) => e.type === 'input')!;
+  const amount = all(cell(t('core.stop.refundAmount'))).find((e) => e.type === 'MoneyInput')!;
   assert.equal(amount.props.value, '16');
-  // 唯一可选币种属于卡上实退，订阅退款币种没有选择器。
+  // 唯一可选币种属于卡上实退，订阅退款币种只是标签、没有选择器。
   assert.equal(nodes.filter((e) => e.type === 'CurrencySelect').length, 1);
+  assert.equal(all(cell(t('core.stop.refundAmount'))).find((e) => e.type === 'CurrencyTag')!.props.code, 'USD');
   amount.props.onChange({ target: { value: '32' } });
   nodes = render();
   nodes.find((e) => e.type === 'button' && e.children.includes(t('core.stop.title')))!.props.onClick();
   assert.equal(applied.length, 0);
   assert.equal(errors.at(-1), t('mcp.error.refundExceedsPaid'));
-  all(cell(`${t('core.stop.refundAmount')}\nUSD`))
-    .find((e) => e.type === 'input')!
+  all(cell(t('core.stop.refundAmount')))
+    .find((e) => e.type === 'MoneyInput')!
     .props.onChange({ target: { value: '6' } });
   nodes = render();
-  all(cell(t('editor.payment.settledAmount')))
-    .find((e) => e.type === 'input')!
+  all(cell(t('proxy.table.charged')))
+    .find((e) => e.type === 'MoneyInput')!
     .props.onChange({ target: { value: '40' } });
   nodes = render();
   nodes.find((e) => e.type === 'CurrencySelect')!.props.onChange('CNY');
@@ -146,7 +178,11 @@ test('真实停止表单：三种模式、日期默认值、币种锁定、按�
   assert.equal(saved.stop!.reason, 'abuse');
   assert.equal(saved.payments!.at(-1)!.amount, -6);
   assert.deepEqual(saved.payments!.at(-1)!.settled, { amount: -40, currency: 'CNY' });
-  assert.ok(!render(saved).some((e) => e.type === 'button' && e.children.includes(t('core.stop.restore'))));
+  // 用户反馈回归：误记的被服务方停用也能一键恢复
+  render(saved)
+    .find((e) => e.type === 'button' && e.children.includes(t('core.stop.restore')))!
+    .props.onClick();
+  assert.equal(applied.at(-1)!.stop, undefined);
   const cancelled = phases.stopSubscription(sub, today, 'cancel');
   const restore = render(cancelled).find((e) => e.type === 'button' && e.children.includes(t('core.stop.restore')))!;
   restore.props.onClick();
@@ -185,11 +221,13 @@ test('真实甘特结构：未退款段接在实线后、红色停用标记、�
     if (amount !== 31) {
       const unused = withClass(nodes, 'gt-unused')[0];
       assert.equal(unused.props.style.top, withClass(nodes, 'gt-seg')[0].props.style.top);
-      // 被服务方停用：实线末端是与条同高的停用标志（圆形端头），灰段起点藏在标志下半个圆
-      assert.equal(withClass(nodes, 'joined').length, 0);
+      // 被服务方停用：彩色段直角铺到停用日中线，灰段从中线开始，与条同高的停用标志以中线为圆心压在两者之上
+      assert.equal(withClass(nodes, 'joined').length, 1);
       const stop = withClass(nodes, 'gt-stop')[0];
+      const seg = withClass(nodes, 'gt-seg').at(-1);
       assert.equal(stop.props.style.top, unused.props.style.top);
-      assert.equal(unused.props.style.left, stop.props.style.left + 9);
+      assert.equal(unused.props.style.left, stop.props.style.left + 11);
+      assert.equal(seg.props.style.left + seg.props.style.width, unused.props.style.left);
       assert.ok(unused.props.style.width > 0);
       assert.ok(unused.props.title.includes('abuse'));
     }
@@ -223,7 +261,7 @@ const withClass = (node: unknown, cls: string) =>
   );
 
 // 使用真实 Outcome / Statement，执行组件树；仅替换宿主、Hooks 和不相关的可视化。
-test('详情停止卡片：无 stop 完全不渲染；仅正损失显示红色金额；全额退款、零损失和公开视图隐藏损失', () => {
+test('详情停止卡片：无 stop 完全不渲染；仅正损失显示红色金额；全额退款、零损失隐藏损失', () => {
   const r = runtime(
     '../app/src/views/Detail.tsx',
     {
@@ -236,11 +274,11 @@ test('详情停止卡片：无 stop 完全不渲染；仅正损失显示红色�
     },
     'Outcome',
   );
-  const render = (s: Subscription, readonly = false) =>
+  const render = (s: Subscription) =>
     r.render('Outcome', {
       sub: s,
       today,
-      state: { subscriptions: [s], methods: [], settings: DEFAULT_SETTINGS, fx: billing.FALLBACK_FX, readonly },
+      state: { subscriptions: [s], methods: [], settings: DEFAULT_SETTINGS, fx: billing.FALLBACK_FX },
     });
   for (const s of [sub, { ...sub, status: 'cancelled' as const, end: today }]) {
     assert.equal(withClass(render(s), 'dt-outcome').length, 0);
@@ -277,7 +315,6 @@ test('详情停止卡片：无 stop 完全不渲染；仅正损失显示红色�
         assert.ok(text(section).includes(t(summary.refundStatus === 'full' ? 'core.stop.fullyRefunded' : 'core.stop.partial', { money: '' }).trim()));
         assert.ok(!text(section).includes(format.flow(amount, 'USD')), 'a single refund amount is owned by the charge record');
       }
-      assert.equal(withClass(render(s, true), 'dt-outcome').length, 0);
     }
   }
   const free = phases.stopSubscription({ ...sub, price: 0 }, today, 'cancel');
@@ -307,66 +344,136 @@ test('详情历史阶段：各停止阶段使用自己的退款、币种、停�
   assert.ok(!text(tree).includes(format.cnDateFull('2026-12-05')));
 });
 
-test('概览今年已付附注：只计今年停止的损失；零、全退和只读隐藏，预留位置且可点按跳报告', () => {
-  const navigations: string[] = [];
-  let scrolls = 0;
+test('概览首卡当月实扣：1 号到月底已扣加待扣，较上月整月，今天后的累计画虚线，星图无常驻说明', () => {
+  const charge = (date: string, amount: number, projected: boolean) =>
+    ({ sub: { ...sub, currency: 'CNY' }, date, amount, currency: 'CNY', projected }) as unknown as billing.Charge;
+  const charges = [charge('2026-09-05', 20, false), charge('2026-10-03', 30, false), charge('2026-10-25', 12, true)];
   const r = runtime(
     '../app/src/views/Overview.tsx',
     {
       React: renderedReact,
-      // 这两项只影响已付总额，损失筛选仍使用真实 stopLosses。
-      allCharges: () => [],
-      sumBase: () => 0,
+      allCharges: (_: unknown, from: string, to: string) => charges.filter((c) => c.date >= from && c.date <= to),
       packCircles: () => [],
+      TipTable: 'TipTable',
       Amount: 'Amount',
-      go: (route: string) => navigations.push(route),
-      requestAnimationFrame: (cb: () => void) => cb(),
-      document: { getElementById: () => ({ scrollIntoView: () => scrolls++ }) },
     },
     'Statement',
   );
-  const old = phases.stopSubscription({ ...sub, id: 'old', start: '2025-10-05' }, '2025-10-19', 'cancel');
-  const current = phases.stopSubscription({ ...sub, id: 'current' }, today, 'terminate', today, 'Provider closure', { amount: 6 });
-  const full = phases.stopSubscription(sub, today, 'cancel', today, undefined, { amount: 16 });
-  const future = phases.stopSubscription({ ...sub, id: 'future' }, '2026-10-25', 'cancel');
-  const render = (subscriptions: Subscription[], readonly = false) =>
-    r.render('Statement', {
-      state: { subscriptions, methods: [], settings: DEFAULT_SETTINGS, fx: billing.FALLBACK_FX, readonly },
-      today,
-      onOpen() {},
-    });
-  for (const subscriptions of [[old], [], [full], [future], [old, full, future]]) {
-    const tree = render(subscriptions);
-    assert.equal(withClass(tree, 'stmt-loss-note').length, 0);
-    assert.ok(!text(tree).includes(t('overview.stmt.loss')));
-    assert.equal(withClass(tree, 'stmt-paid-note').length, 1);
-  }
-  const tree = render([old, current, future]);
-  const note = withClass(tree, 'stmt-loss-note')[0];
-  assert.ok(text(note).includes(t('overview.stmt.loss')));
-  assert.ok(
-    text(note).includes(
-      format.money(
-        metrics.stopLosses({ subscriptions: [current], methods: [], settings: DEFAULT_SETTINGS, fx: billing.FALLBACK_FX }, today).total,
-        DEFAULT_SETTINGS.baseCurrency,
-        { compact: true },
-      ),
-    ),
-  );
-  const facts = withClass(tree, 'metric-cards')[0];
-  const cells = withClass(facts, 'metric');
+  const state = { subscriptions: [], methods: [], settings: { ...DEFAULT_SETTINGS, baseCurrency: 'CNY' }, fx: billing.FALLBACK_FX };
+  const tree = r.render('Statement', { state, today, onOpen() {} });
+  assert.equal(text(tree).includes(t('overview.stmt.kicker')), true);
+  assert.ok(JSON.stringify(withClass(tree, 'stmt-num')[0]).includes('"value":-42'));
+  // 较上月：42 − 20
+  assert.ok(text(withClass(tree, 'stmt-delta')[0]).includes(format.money(22, 'CNY', { compact: true })));
+  const cells = withClass(withClass(tree, 'metric-cards')[0], 'metric');
   assert.equal(cells.length, 4);
-  const paid = cells[1];
-  assert.ok(text(paid).includes(t('overview.stmt.ytd', { year: '2026' })));
-  assert.equal(withClass(paid, 'stmt-loss-note').length, 1);
-  assert.equal(note.type, 'button');
-  assert.equal(note.props.type, 'button');
-  note.props.onClick();
-  assert.deepEqual(navigations, ['report']);
-  assert.equal(scrolls, 1);
-  assert.equal(withClass(render([current], true), 'stmt-loss-note').length, 0);
-  const missing = render([phases.stopSubscription({ ...sub, currency: 'XYZ' }, today, 'cancel')]);
-  assert.equal(withClass(missing, 'stmt-loss-note')[0].props.title, t('core.stop.fxMissing'));
+  const [due, count, perDay] = cells;
+  assert.ok(text(due).includes(t('scope.pending')) && text(due).includes(format.money(12, 'CNY', { compact: true })));
+  assert.ok(text(count).includes(t('scope.count')) && text(count).includes('2'));
+  assert.ok(text(perDay).includes(format.money(42 / 31, 'CNY')));
+  assert.equal(text(withClass(tree, 'stmt-cap')[0]).trim(), '');
+});
+
+test('概览每月花了多少：默认全部，点分类先单选再多选，全选或取消到空时回到全部', () => {
+  const charge = (id: string, category: string, amount: number) =>
+    ({ sub: { ...sub, id, category, currency: 'CNY' }, date: today, amount, currency: 'CNY', projected: false }) as unknown as billing.Charge;
+  const charges = [charge('a', 'AI', 30), charge('b', 'Tools', 20), charge('c', 'Music', 10)];
+  const r = runtime(
+    '../app/src/views/Overview.tsx',
+    {
+      React: renderedReact,
+      usePref: (_key: string, initial: unknown) => [initial, () => {}],
+      allCharges: () => charges,
+      firstStart: () => today,
+      Activity: 'Activity',
+      TipTable: 'TipTable',
+      CatIcon: 'CatIcon',
+      Layers: 'Layers',
+      ChartColumnStacked: 'ChartColumnStacked',
+      Waves: 'Waves',
+      catColor: () => '',
+    },
+    'Spending',
+  );
+  const state = { subscriptions: [], methods: [], settings: { ...DEFAULT_SETTINGS, baseCurrency: 'CNY' }, fx: billing.FALLBACK_FX };
+  const chips = () => withClass(r.render('Spending', { state, today, onOpen() {} }), 'lc');
+  const off = () => chips().map((c) => String(c.props.className).includes('off'));
+  const click = (label: string) =>
+    chips()
+      .find((c) => text(c).includes(label))!
+      .props.onClick();
+  assert.ok(text(chips()[0]).includes(t('list.all')));
+  assert.deepEqual(off(), [false, false, false, false]);
+  click('Tools');
+  assert.deepEqual(off(), [true, true, false, true]);
+  click('Music');
+  assert.deepEqual(off(), [true, true, false, false]);
+  click('AI');
+  assert.deepEqual(off(), [false, false, false, false]);
+  click('Tools');
+  click('Tools');
+  assert.deepEqual(off(), [false, false, false, false]);
+  click('Music');
+  click(t('list.all'));
+  assert.deepEqual(off(), [false, false, false, false]);
+});
+
+test('概览月度支出图的范围：去年默认选 12 月、明年选 1 月，没有去年扣款时隐藏去年且不改写记住的选择（#15）', () => {
+  const charge = (date: string, amount: number) =>
+    ({ sub: { ...sub, id: date, category: 'AI', currency: 'CNY' }, date, amount, currency: 'CNY', projected: false }) as unknown as billing.Charge;
+  const open = (charges: billing.Charge[], stored: string) => {
+    const writes: string[] = [];
+    const r = runtime(
+      '../app/src/views/Overview.tsx',
+      {
+        React: renderedReact,
+        usePref: () => [stored, (v: string) => writes.push(v)],
+        allCharges: (_: unknown, from: string, to: string) => charges.filter((c) => c.date >= from && c.date <= to),
+        firstStart: () => today,
+        Activity: 'Activity',
+        TipTable: 'TipTable',
+        CatIcon: 'CatIcon',
+        Layers: 'Layers',
+        ChartColumnStacked: 'ChartColumnStacked',
+        Waves: 'Waves',
+        catColor: () => '',
+      },
+      'Spending',
+    );
+    const state = { subscriptions: [], methods: [], settings: { ...DEFAULT_SETTINGS, baseCurrency: 'CNY' }, fx: billing.FALLBACK_FX };
+    const nodes = all(r.render('Spending', { state, today, onOpen() {} }));
+    const picker = nodes.find((e) => e.type === 'Picker')!;
+    const chart = nodes.find((e) => e.type === 'Activity')!;
+    const edges = chart.props.buckets as { key: string }[];
+    return {
+      value: picker.props.value,
+      options: picker.props.options as { value: string; label: string }[],
+      current: chart.props.current,
+      first: edges[0].key,
+      last: edges[edges.length - 1].key,
+      writes,
+    };
+  };
+  const paid = [charge('2025-06-01', 30)];
+  const all6 = open(paid, 'extended');
+  assert.deepEqual(
+    all6.options.map((o) => o.value),
+    ['extended', 'past12', 'next12', 'lastYear', 'year', 'nextYear'],
+  );
+  for (const o of all6.options) assert.ok(o.label && o.label !== `overview.spending.period.${o.value}`, o.value);
+  assert.deepEqual([open(paid, 'lastYear').first, open(paid, 'lastYear').last, open(paid, 'lastYear').current], ['2025-01', '2025-12', '2025-12']);
+  assert.deepEqual([open(paid, 'nextYear').first, open(paid, 'nextYear').last, open(paid, 'nextYear').current], ['2027-01', '2027-12', '2027-01']);
+  assert.equal(open(paid, 'year').current, today.slice(0, 7));
+  // 去年只有 0 元记录（失败付款、免费账期）也算没有扣款
+  for (const empty of [[], [charge('2025-06-01', 0)]]) {
+    const fallback = open(empty, 'lastYear');
+    assert.equal(fallback.value, 'extended');
+    assert.equal(
+      fallback.options.some((o) => o.value === 'lastYear'),
+      false,
+    );
+    assert.deepEqual(fallback.writes, []);
+  }
 });
 
 test('时间轴金额：宽段显示紧凑负金额，窄段仅保留悬停说明，停用半圆避让且公开隐藏', () => {
@@ -395,7 +502,7 @@ test('时间轴金额：宽段显示紧凑负金额，窄段仅保留悬停说�
     tree = render(s);
     assert.equal(withClass(tree, 'gt-unused-amount').length, 1);
     assert.equal(text(withClass(tree, 'gt-unused-amount')), `−${format.money(16, 'USD', { compact: true })}`);
-    assert.equal(withClass(tree, 'gt-unused')[0].props.style.paddingLeft, kind === 'terminate' ? 9 : 0);
+    assert.equal(withClass(tree, 'gt-unused')[0].props.style.paddingLeft, kind === 'terminate' ? 11 : 0);
     assert.equal(withClass(render(s, true), 'gt-unused-amount').length, 0);
     // 同样宽度下，超长金额仍应隐藏而不是压到标志或被裁掉。
     assert.equal(withClass(render(phases.stopSubscription({ ...sub, price: 1234567890123 }, today, kind)), 'gt-unused-amount').length, 0);
@@ -457,7 +564,13 @@ function editorRuntime(original: Subscription) {
       PersonPicker: 'PersonPicker',
       ChangePanel: 'ChangePanel',
       CatIcon: 'CatIcon',
+      Pencil: 'Pencil',
       ReceiptText: 'ReceiptText',
+      ArrowUpRight: 'ArrowUpRight',
+      cachedAssistantConfigured: () => null,
+      loadAssistantConfigured: async () => null,
+      currentRoute: () => 'list',
+      api: async () => ({ configured: false }),
       searchCatalog: () => [],
       base: (path: string) => path,
       RENEW_CYCLES: [['m1', { unit: 'month', every: 1 }]],
@@ -465,6 +578,8 @@ function editorRuntime(original: Subscription) {
       categories: () => [],
       presetCat: (name: string) => name,
       isDomainCat: () => false,
+      editorMoreKeys,
+      editorMoreOpen,
       saveSub: async (value: Subscription) => saved.push(value),
       mergeEdits: (_old: Subscription, next: Subscription) => next,
       getState: () => state,
@@ -519,8 +634,7 @@ test('编辑状态：立即停止及退款随完成保存，错误不关闭，�
   nodes = r.render();
   nodes.find((n) => n.type === 'Picker' && n.props.ariaLabel === t('editor.payment.kind.refund'))!.props.onChange('yes');
   nodes = r.render();
-  const refundAmount = () =>
-    all(nodes.find((n) => n.type === 'Cell' && n.props.label === `${t('core.stop.refundAmount')}\nUSD`)).find((n) => n.type === 'input')!;
+  const refundAmount = () => all(nodes.find((n) => n.type === 'Cell' && n.props.label === t('core.stop.refundAmount'))).find((n) => n.type === 'MoneyInput')!;
   refundAmount().props.onChange({ target: { value: '32' } });
   await button(r.render(), 'common.done').props.onClick();
   assert.equal(r.saved.length, 0);
@@ -567,7 +681,7 @@ test('编辑状态：已有到期不续、试用、暂停、服务方停用及�
   assert.equal(paused.saved[0].pausedAt, '2026-10-18');
   assert.equal(paused.saved[0].status, 'paused');
   const terminated = editorRuntime(phases.stopSubscription(sub, today, 'terminate'));
-  assert.deepEqual(statusControl(terminated.render()).props.disabledKeys, ['active', 'trial', 'paused']);
+  assert.equal(statusControl(terminated.render()).props.disabledKeys, undefined);
   assert.deepEqual(
     terminated
       .render()
@@ -590,7 +704,7 @@ test('编辑停止字段：延期到续费日仍提示扣款；已有退款金�
   nodes = refunded.render();
   nodes.find((n) => n.type === 'DatePicker' && n.props.value === today)!.props.onChange('2026-10-18');
   nodes = refunded.render();
-  const amount = all(nodes.find((n) => n.type === 'Cell' && n.props.label === `${t('core.stop.refundAmount')}\nUSD`)).find((n) => n.type === 'input')!;
+  const amount = all(nodes.find((n) => n.type === 'Cell' && n.props.label === t('core.stop.refundAmount'))).find((n) => n.type === 'MoneyInput')!;
   assert.equal(amount.props.value, '6');
 });
 
@@ -610,4 +724,77 @@ test('编辑状态跟随既有历程操作：停用后新增阶段续订不会�
   assert.equal(r.saved[0].phases!.length, 2);
   assert.equal(r.saved[0].phases![0].stop!.kind, 'terminate');
   assert.equal(r.saved[0].phases![0].payments!.filter((p) => p.kind === 'refund').length, 1);
+});
+
+test('all-history timeline omits today for stopped-only scopes even in the current month or with future unused service', () => {
+  const stop = runtime('../app/src/components/StopPanel.tsx', { toast() {} }).exports;
+  const r = runtime('../app/src/views/Gantt.tsx', {
+    usePref: (key: string, initial: unknown) => [key === 'gantt-zoom' ? 'all' : initial, () => {}],
+    useWidth: () => [() => {}, 600],
+    perLabel: () => 'mo',
+    stopDescription: stop.stopDescription,
+  });
+  const render = (subs: Subscription[]) =>
+    all(
+      r.render('Gantt', {
+        rows: subs,
+        state: { subscriptions: subs, methods: [], settings: DEFAULT_SETTINGS, fx: billing.FALLBACK_FX },
+        today,
+        onOpen() {},
+      }),
+    );
+  const countToday = (nodes: Element[]) => nodes.filter((e) => e.props.className === 'gt-today').length;
+  const stopped = phases.stopSubscription(sub, today, 'terminate', '2026-10-10');
+  assert.equal(countToday(render([stopped])), 0);
+  const fullyRefunded = phases.stopSubscription(sub, today, 'terminate', '2026-10-10', undefined, { amount: 31 });
+  assert.equal(countToday(render([fullyRefunded])), 0);
+  assert.equal(countToday(render([stopped, { ...sub, id: 'fictional-active' }])), 1);
+});
+
+test('narrow unused service keeps a full 22px display segment behind the termination mark', () => {
+  const stop = runtime('../app/src/components/StopPanel.tsx', { toast() {} }).exports;
+  const r = runtime('../app/src/views/Gantt.tsx', {
+    usePref: (_key: string, initial: unknown) => [initial, () => {}],
+    useWidth: () => [() => {}, 180],
+    perLabel: () => 'week',
+    stopDescription: stop.stopDescription,
+  });
+  const short = phases.stopSubscription({ ...sub, cycle: { unit: 'week', every: 1 }, price: 7 }, today, 'terminate', '2026-10-06');
+  const nodes = all(
+    r.render('Gantt', {
+      rows: [short],
+      state: { subscriptions: [short], methods: [], settings: DEFAULT_SETTINGS, fx: billing.FALLBACK_FX },
+      today,
+      onOpen() {},
+    }),
+  );
+  const unused = nodes.find((e) => e.props.className === 'gt-unused')!;
+  const mark = nodes.find((e) => e.props.className === 'gt-stop')!;
+  assert.ok(unused);
+  assert.ok(unused.props.style.width >= 22);
+  assert.equal(unused.props.style.left, mark.props.style.left + 11);
+  assert.equal(
+    all(unused).some((e) => e.props.className === 'gt-unused-amount'),
+    false,
+  );
+});
+
+test('订阅详情表头不放官网和停用：停用只走编辑表单，停用后仍可恢复', () => {
+  const detail = readFileSync(new URL('../app/src/views/Detail.tsx', import.meta.url), 'utf8');
+  for (const removed of ['StopPanel', 'CircleStop', 'ExternalLink', 'setStopping', 'detail.action.website', 'core.stop.title']) {
+    assert.equal(detail.includes(removed), false, removed);
+  }
+  assert.equal(detail.includes('sub.url'), false);
+  assert.ok(detail.includes("t('core.stop.restore')"));
+  assert.ok(detail.includes("t('detail.action.edit')"));
+  const editor = readUiSource(new URL('../app/src/views/editor/Sections.tsx', import.meta.url));
+  assert.ok(editor.includes('<StopFields'));
+  // 退款结算币种默认值取自账本设置，编辑器和停用弹窗要一致
+  assert.ok(editor.includes('stopForm(syncPhase(f, today), today, state)'));
+});
+
+test('纯免费附赠详情不放扣款记录和记一笔；跟随主订阅的免费附赠不单独暂停，已暂停的仍可恢复', () => {
+  const detail = readFileSync(new URL('../app/src/views/Detail.tsx', import.meta.url), 'utf8');
+  assert.ok(detail.includes('const charges = pureFreePerk ? null : ('));
+  assert.ok(detail.includes('(paused || !(freeBundle && followsParent(cur)))'));
 });

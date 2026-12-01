@@ -1,7 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FALLBACK_FX } from './billing.ts';
-import { cancelSavings, cashVsAccrual, events, monthMovement, mrrChangeSinceLastMonth, movement, mrrOn, prepaidValue, topUpPlan } from './metrics.ts';
+import {
+  cancelSavings,
+  cashVsAccrual,
+  chartMonths,
+  contributionOn,
+  events,
+  monthMovement,
+  mrrChangeSinceLastMonth,
+  movement,
+  mrrOn,
+  prepaidValue,
+  spendingFocus,
+  spendingMonths,
+  spendingYearMark,
+  isSpendingPeriod,
+  topUpPlan,
+} from './metrics.ts';
 import { DEFAULT_SETTINGS, type AppState, type Subscription } from './types.ts';
 
 const sub = (o: Partial<Subscription>): Subscription => ({
@@ -241,18 +257,53 @@ test('公开页仅带出所有者收支符号设置，旧设置缺省开启', as
   const { flow, setSignedAmounts } = await import('./format.ts');
   try {
     for (const signedAmounts of [undefined, true, false]) {
-      const st = state([sub({ payments: [{ date: '2026-10-16', amount: -3 }] })]);
+      const st = state([sub({ payments: [{ date: '2026-10-16', amount: 3 }] })]);
       st.settings = { ...st.settings, signedAmounts, notifyEmail: 'private@example.test' };
       const pub = maskForPublic(st);
       assert.equal(pub.settings.signedAmounts, signedAmounts !== false);
       assert.equal(pub.settings.notifyEmail, '');
       setSignedAmounts(pub.settings.signedAmounts !== false);
       assert.equal(flow(-15, 'USD'), signedAmounts === false ? '$15.00' : '−$15.00');
-      assert.equal(flow(-pub.subscriptions[0].payments![0].amount, 'USD'), signedAmounts === false ? '$3.00' : '+$3.00');
+      assert.equal(flow(-pub.subscriptions[0].payments![0].amount, 'USD'), signedAmounts === false ? '$3.00' : '−$3.00');
     }
   } finally {
     setSignedAmounts(true);
   }
+});
+
+test('#12 公开页带出主人的语言与涨跌配色；未选语言时用后台最近实际用的语言', async () => {
+  const { maskForPublic } = await import('./mask.ts');
+  const st = state([sub({})]);
+  st.settings = { ...st.settings, language: 'zh-CN', languageSeen: 'en', gainColor: 'red' };
+  assert.equal(maskForPublic(st).settings.language, 'zh-CN');
+  assert.equal(maskForPublic(st).settings.gainColor, 'red');
+  st.settings = { ...st.settings, language: undefined, gainColor: undefined };
+  assert.equal(maskForPublic(st).settings.language, 'en');
+  assert.equal(maskForPublic(st).settings.gainColor, undefined);
+  // 脏值不下发，回退到后台最近实际用的语言
+  assert.equal(maskForPublic({ ...st, settings: { ...st.settings, language: '' as never } }).settings.language, st.settings.languageSeen);
+});
+
+test('#12 合租成员付满整价时，公开页仍显示订阅本身的价格而不是 0', async () => {
+  const { maskForPublic } = await import('./mask.ts');
+  const { contributionOn } = await import('./metrics.ts');
+  const s = sub({
+    price: 30,
+    cycle: { unit: 'month', every: 1 },
+    share: {
+      role: 'owner',
+      seats: 4,
+      members: [
+        { id: 'a', name: 'A', share: 20 },
+        { id: 'b', name: 'B', share: 15 },
+      ],
+    },
+  });
+  const st = state([s]);
+  assert.equal(contributionOn(st, s, '2026-06-15'), 0);
+  const pub = maskForPublic(st);
+  assert.equal(pub.subscriptions[0].share, undefined);
+  assert.ok(contributionOn(pub, pub.subscriptions[0], '2026-06-15') > 29);
 });
 
 test('概览与月度变动报告比较上月末时包含相同的汇率影响', () => {
@@ -270,4 +321,116 @@ test('概览与月度变动报告比较上月末时包含相同的汇率影响',
   const historical = monthMovement(st, '2026-09-30', true);
   assert.equal(historical.to, 68);
   assert.equal(historical.from, 69);
+});
+
+test('annual review and net service counts exclude proxy, refund and failed rows and use my share', async () => {
+  const { yearReview } = await import('./metrics.ts');
+  const { netCost } = await import('./transfers.ts');
+  const s = sub({
+    start: '2026-10-01',
+    price: 100,
+    cycle: { unit: 'month', every: 1 },
+    share: { role: 'owner', seats: 4, since: '2026-10-01', members: [{ id: 'm', name: 'Fictional member', share: 25, joined: '2026-10-01' }] },
+    payments: [
+      { date: '2026-10-01', amount: 100 },
+      { date: '2026-10-05', amount: -20, kind: 'refund' },
+      { date: '2026-10-12', amount: 5, kind: 'failed' },
+    ],
+  });
+  const proxy = sub({ start: '2026-10-01', end: '2026-10-10', status: 'cancelled', proxy: { forName: 'Fictional recipient' } });
+  const st = state([s, proxy]);
+  const r = yearReview(st, '2026-10-25');
+  assert.equal(r.charges, 1);
+  assert.equal(netCost(st, s, '2026-10-25').charges, 1);
+  assert.equal(r.total, 60);
+  assert.equal(r.items[0].sum, 60);
+  assert.deepEqual(
+    r.newSubs.map((x) => x.id),
+    [s.id],
+  );
+  assert.equal(r.ended.length, 0);
+});
+
+test('图表区间不早于账本第一笔数据所在月，至少 2 个月', () => {
+  // 账本从 2026-05 开始，选 3 年也只画 2026-05..2026-10
+  assert.equal(chartMonths('2026-05-20', '2026-10-27', 36), 6);
+  assert.equal(chartMonths('2026-05-20', '2026-10-27'), 6);
+  // 数据比区间长时按区间
+  assert.equal(chartMonths('2020-01-01', '2026-10-27', 36), 36);
+  assert.equal(chartMonths('2020-01-01', '2026-10-27'), 82);
+  // 跨年按自然月计：2025-10 到 2026-10 共 13 个月，含一年前的点，月中日期不多算一个月
+  assert.equal(chartMonths('2025-10-31', '2026-10-27', 36), 13);
+  assert.equal(chartMonths('2025-10-01', '2026-10-01', 36), 13);
+  // 本月才开始的账本也保留 2 个月
+  assert.equal(chartMonths('2026-10-27', '2026-10-27', 36), 2);
+});
+
+test('合租全额口径不受成员分担影响，代付仍不计入', () => {
+  const st: AppState = {
+    subscriptions: [],
+    payments: [],
+    settings: { ...DEFAULT_SETTINGS, baseCurrency: 'USD' },
+    fx: { base: 'USD', date: '2026-10-01', rates: { USD: 1 } },
+  } as unknown as AppState;
+  const base = { price: 30, currency: 'USD', cycle: { unit: 'month', every: 1 }, startDate: '2026-01-01' } as Partial<Subscription>;
+  const carpool = sub({ ...base, share: { role: 'owner', seats: 2, members: [{ id: 'm', name: 'A', share: 30 }] } });
+  const proxy = sub({ ...base, proxy: { forName: 'B' } } as Partial<Subscription>);
+  assert.equal(contributionOn(st, carpool, '2026-10-15', undefined, true), 30);
+  assert.equal(contributionOn(st, carpool, '2026-10-15'), 0);
+  assert.equal(contributionOn(st, proxy, '2026-10-15', undefined, true), 0);
+  const phased = sub({ ...carpool, phases: [{ ...carpool, phases: undefined, startDate: '2026-01-01' }] } as unknown as Partial<Subscription>);
+  assert.equal(contributionOn(st, phased, '2026-10-15', undefined, true), 30);
+  assert.equal(contributionOn(st, phased, '2026-10-15'), 0);
+});
+
+test('月度支出图窗口：六种范围的起止月（#15）', () => {
+  const edges = (today: string, period: Parameters<typeof spendingMonths>[1]) => {
+    const months = spendingMonths(today, period);
+    return [months.length, months[0], months[months.length - 1]];
+  };
+  assert.deepEqual(edges('2026-11-09', 'extended'), [18, '2025-12-01', '2027-05-01']);
+  assert.deepEqual(edges('2026-11-09', 'year'), [12, '2026-01-01', '2026-12-01']);
+  assert.deepEqual(edges('2026-11-09', 'past12'), [12, '2025-12-01', '2026-11-01']);
+  assert.deepEqual(edges('2026-11-09', 'next12'), [12, '2026-11-01', '2027-10-01']);
+  assert.deepEqual(edges('2026-11-09', 'lastYear'), [12, '2025-01-01', '2025-12-01']);
+  assert.deepEqual(edges('2026-11-09', 'nextYear'), [12, '2027-01-01', '2027-12-01']);
+  // 记住的是相对含义：跨年后「今年」自动变成新的一年
+  assert.deepEqual(edges('2027-01-01', 'year'), [12, '2027-01-01', '2027-12-01']);
+  assert.deepEqual(edges('2027-01-01', 'lastYear'), [12, '2026-01-01', '2026-12-01']);
+  // 月末不漂移，跨年不重复不跳月
+  assert.deepEqual(edges('2027-01-31', 'past12'), [12, '2026-02-01', '2027-01-01']);
+  assert.deepEqual(edges('2026-12-31', 'next12'), [12, '2026-12-01', '2027-11-01']);
+  for (const period of ['extended', 'year', 'past12', 'next12'] as const) assert.ok(spendingMonths('2028-02-29', period).includes('2028-02-01'), period);
+  for (const period of ['extended', 'past12', 'next12', 'lastYear', 'year', 'nextYear'] as const) {
+    assert.ok(isSpendingPeriod(period), period);
+    const months = spendingMonths('2028-02-29', period);
+    assert.equal(new Set(months).size, months.length, period);
+    assert.deepEqual([...months].sort(), months, period);
+  }
+});
+
+test('月度支出图默认选中：含当月选当月，去年选 12 月，明年选 1 月，存值无效不当范围（#15）', () => {
+  const keys = (today: string, period: Parameters<typeof spendingMonths>[1]) => spendingMonths(today, period).map((m) => m.slice(0, 7));
+  assert.equal(spendingFocus(keys('2026-11-09', 'past12'), '2026-11'), '2026-11');
+  assert.equal(spendingFocus(keys('2026-11-09', 'lastYear'), '2026-11'), '2025-12');
+  assert.equal(spendingFocus(keys('2026-11-09', 'nextYear'), '2026-11'), '2027-01');
+  assert.equal(isSpendingPeriod('2026'), false);
+  assert.equal(isSpendingPeriod(''), false);
+});
+
+test('月度支出横轴：年份只写在显示出来的第一格和跨年后第一格，当月不另带年份', () => {
+  // 用户反馈：「今年」范围里 26/1、2月…10月、26/11、12月，当月格式与左右不一致
+  const marked = (today: string, period: Parameters<typeof spendingMonths>[1], shown?: (i: number) => boolean) => {
+    const months = spendingMonths(today, period);
+    const marks = spendingYearMark(months, shown);
+    return months.filter((_, i) => marks[i]).map((m) => m.slice(0, 7));
+  };
+  assert.deepEqual(marked('2026-11-10', 'year'), ['2026-01']);
+  assert.deepEqual(marked('2026-11-10', 'extended'), ['2025-12', '2026-01', '2027-01']);
+  assert.deepEqual(marked('2026-11-10', 'next12'), ['2026-11', '2027-01']);
+  // 手机抽稀（每 3 格显示一个）抽掉了一月：年份落在跨年后显示的第一格，不能整排都没有年份
+  assert.deepEqual(
+    marked('2026-11-10', 'extended', (i) => (17 - i) % 3 === 0),
+    ['2026-02', '2027-02'],
+  );
 });

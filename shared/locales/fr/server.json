@@ -4,6 +4,7 @@
   "invalidItem": "{name} : {error}",
   "notPublic": "Ce registre n’est pas public",
   "idMismatch": "ID non concordant",
+  "invalidJson": "Le corps de la requête n’est pas un JSON valide.",
   "invalidMethod": "Moyen de paiement non valide",
   "invalidBackup": "Fichier de sauvegarde non valide",
   "refreshFailed": "Échec de l’actualisation",
@@ -28,15 +29,19 @@
       "other": "Le nouveau mot de passe doit contenir au moins {min} caractères"
     },
     "invalidDevice": "Appareil non valide",
+    "nameRequired": "Le nom ne peut pas être vide",
     "cannotRemoveCurrent": "Impossible de retirer cet appareil. Utilisez plutôt Se déconnecter.",
     "expired": "La demande a expiré. Veuillez réessayer.",
-    "passkeyFailed": "Échec de la vérification de la clé d’accès",
-    "passkeyNotBound": "Cette clé d’accès n’est pas enregistrée sur ce site"
+    "passkeyFailed": "Échec de la vérification de la clé d’accès. Connectez-vous avec votre mot de passe, puis ajoutez-la à nouveau dans Réglages → Sécurité",
+    "passkeyRegisterFailed": "Échec de la vérification de la clé d’accès",
+    "passkeyNotBound": "Cette clé d’accès n’est pas enregistrée sur ce site. Connectez-vous avec votre mot de passe, puis ajoutez-la à nouveau dans Réglages → Sécurité"
   },
   "ics": {
     "calName": "Prélèvements d’abonnements",
     "method": "Paiement : {name}",
-    "alarm": "{name} se renouvelle bientôt"
+    "alarm": "{name} se renouvelle bientôt",
+    "contract": "Reconduction du contrat {name}",
+    "contractEnd": "Fin du contrat {name}"
   },
   "invalidPerson": "Le nom est requis",
   "personNotFound": "Personne introuvable",
@@ -54,5 +59,19 @@
   },
   "invalidAvatar": "Image non valide",
   "avatarInvalid": "PNG/WebP carré sans métadonnées, jusqu’à 128×128 et 64 Ko. Envoi : PNG/JPEG/WebP jusqu’à 8 Mo et 40 mégapixels.",
-  "avatarRosterFull": "La liste des personnes est pleine. Supprimez d’abord un avatar."
+  "avatarRosterFull": "La liste des personnes est pleine. Supprimez d’abord un avatar.",
+  "methodInUse": "Ce moyen de paiement est encore utilisé. Déplacez d’abord ses références vers un autre moyen ou videz-les.",
+  "autobackup": {
+    "badEndpoint": "Point de terminaison invalide ; il doit commencer par https:// ou http://",
+    "badBucket": "Nom de bucket invalide",
+    "noCredentials": "Saisissez l’Access Key ID et la Secret Access Key",
+    "noLogin": "Saisissez le nom d’utilisateur et le mot de passe",
+    "noPassphrase": "Définissez une phrase secrète de chiffrement",
+    "badKeep": "Conserver doit être compris entre 1 et 365",
+    "notConfigured": "La sauvegarde automatique n’est pas configurée",
+    "interrupted": "La dernière sauvegarde n’a pas abouti",
+    "beforeRestoreFailed": "La sauvegarde avant restauration a échoué ; le registre n’a pas changé : {error}"
+  },
+  "conflict": "Le registre vient d’être modifié ailleurs. Actualisez et réessayez.",
+  "duplicateId": "Identifiant d’abonnement en double dans l’import : {id}"
 }

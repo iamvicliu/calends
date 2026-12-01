@@ -1,9 +1,10 @@
+import { bankOf, domainOf, faviconOf, isDataIcon, METHOD_BRAND_LOGO } from '../../shared/icon.ts';
 import { indigo, red, purple, green, orange, teal, pink, iris, gray, gold, slate, blue } from '@radix-ui/colors';
 import { base } from './base.ts';
 import { addDays, addMonths, chargesBetween, convert, effectiveStatus, parseDay, type Charge } from '../../shared/billing.ts';
-import { chargeValue } from '../../shared/fx.ts';
+import { resolveState } from '../../shared/bundle.ts';
+import { chargeBaseOrNaN, chargeValue } from '../../shared/fx.ts';
 import type { AppState, CardNetwork, MethodKind, PaymentMethod, Subscription } from '../../shared/types.ts';
-import { BANKS } from './banks.ts';
 import { locale, t } from '../../shared/i18n.ts';
 import { categoryColor, categoryList, findCategory, isDomainCategory, presetCategory, type Category } from '../../shared/categories.ts';
 
@@ -23,14 +24,19 @@ export const categories = (): Category[] => REG;
 const catOf = (name: string): Category | undefined => findCategory(REG, name);
 /** 分类图标：Lucide 图标名或 emoji */
 export const catIcon = (name: string): string => catOf(name)?.icon ?? 'tag';
-export const catColor = (name: string, step: 3 | 9 | 11 = 9): string => {
-  const color = paletteColor(categoryColor(catOf(name), name));
+export type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+/** 色板 c1–c10 对应的 Radix 色系（与 design-tokens.css 一致） */
+const FAMILIES = ['indigo', 'red', 'purple', 'green', 'orange', 'teal', 'pink', 'iris', 'gray', 'gold'];
+/** 调色板颜色换到同一色系的另一级（Radix 1–12 级，深浅模式自动跟随）；不是色板色时原样返回 */
+export const tint = (color: string, step: Step): string => {
   if (step === 9) return color;
-  const families = ['indigo', 'red', 'purple', 'green', 'orange', 'teal', 'pink', 'iris', 'gray', 'gold'];
-  const category = /^var\(--c(\d+)\)$/.exec(color);
-  const family = category ? families[Number(category[1]) - 1] : /var\(--([a-z]+)-9\)/.exec(color)?.[1];
-  return `var(--${family ?? 'gray'}-${step})`;
+  const c = /^var\(--c(\d+)\)$/.exec(color);
+  const family = c ? FAMILIES[Number(c[1]) - 1] : /^var\(--([a-z]+)-9\)$/.exec(color)?.[1];
+  return family ? `var(--${family}-${step})` : color;
 };
+export const catColor = (name: string, step: Step = 9): string => tint(swatch(categoryColor(catOf(name), name)), step);
+/** 支付方式的图表色：设了颜色用它，没设按顺序取调色板；构成卡与资金流向一致 */
+export const methodTint = (m: { color?: string } | undefined, i: number): string => (m?.color ? swatch(m.color) : `var(--c${(i % 10) + 1})`);
 /** 「域名」分类：域名用注册商图标、可在公开页打码；改过名也认得 */
 export const isDomainCat = (name: string): boolean => isDomainCategory(REG, name);
 /** 某个内置分类现在的名称（用户可能改过名），新建订阅的默认分类、App Store 类别映射用它 */
@@ -98,6 +104,21 @@ const rgb = (hex: string) => {
   const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
   return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
 };
+/** 分类色板 c1–c10 的浅色模式色值（Radix 9 级）；旧的自定义颜色按最接近的一格换算 */
+const PALETTE = ['3e63dd', 'e5484d', '8e4ec6', '30a46c', 'f76b15', '12a594', 'd6409f', '5b5bd6', '8d8d8d', '978365'];
+/** 图表与分类标记用色：c1–c10 原样，自定义十六进制或渐变（取第一个色）换成色板里最接近的一格，保证浅深级都能混出 */
+export function swatch(value: string | undefined): string {
+  if (value && /^var\(--c(?:10|[1-9])\)$/.test(value)) return value;
+  const hex = value?.match(/#([\da-f]{6}|[\da-f]{3})\b/i)?.[1];
+  if (!hex) return 'var(--c9)';
+  const source = rgb(hex);
+  if (Math.max(...source) - Math.min(...source) < 20) return 'var(--c9)';
+  const distance = (h: string) => rgb(h).reduce((sum, c, i) => sum + (c - source[i]) ** 2, 0);
+  const best = PALETTE.map((h, i) => [distance(h), i] as const)
+    .filter(([, i]) => i !== 8)
+    .sort((a, b) => a[0] - b[0])[0][1];
+  return `var(--c${best + 1})`;
+}
 export function paletteColor(value: string | undefined, fallback = 'var(--c9)'): string {
   if (!value) return fallback;
   // Category colors already refer to the shared c1–c10 aliases.
@@ -131,15 +152,15 @@ interface Brand {
   onColor?: boolean;
 }
 export const BRANDS: Brand[] = [
-  { key: 'appstore', name: 'App Store', logo: base('/brands/appstore.svg'), kinds: ['appstore'] },
-  { key: 'googleplay', name: 'Google Play', logo: base('/brands/googleplay.svg'), kinds: ['googleplay'] },
-  { key: 'paypal', name: 'PayPal', logo: base('/brands/paypal.svg'), kinds: ['paypal'], onColor: true },
+  { key: 'appstore', name: 'App Store', logo: base(METHOD_BRAND_LOGO.appstore!), kinds: ['appstore'] },
+  { key: 'googleplay', name: 'Google Play', logo: base(METHOD_BRAND_LOGO.googleplay!), kinds: ['googleplay'] },
+  { key: 'paypal', name: 'PayPal', logo: base(METHOD_BRAND_LOGO.paypal!), kinds: ['paypal'], onColor: true },
   {
     key: 'alipay',
     get name() {
       return t('list.kind.alipay');
     },
-    logo: base('/brands/alipay.svg'),
+    logo: base(METHOD_BRAND_LOGO.alipay!),
     kinds: ['alipay'],
     onColor: true,
   },
@@ -148,7 +169,7 @@ export const BRANDS: Brand[] = [
     get name() {
       return t('list.kind.wechat');
     },
-    logo: base('/brands/wechat.svg'),
+    logo: base(METHOD_BRAND_LOGO.wechat!),
     kinds: ['wechat'],
     onColor: true,
   },
@@ -179,6 +200,7 @@ const CCY_REGION: Record<string, string> = {
   PHP: 'PH',
   JPY: 'JP',
   HKD: 'HK',
+  MOP: 'MO',
   TWD: 'TW',
   KRW: 'KR',
   INR: 'IN',
@@ -222,12 +244,7 @@ export const NETWORKS: Record<CardNetwork, string> = {
   maestro: 'Maestro',
 };
 
-/** 银行卡对应的银行图标：手动指定优先，否则按名称里的银行名识别（招商银行 → cmbchina） */
-export function bankOf(m: Pick<PaymentMethod, 'name' | 'kind' | 'bank'>): string | undefined {
-  if (m.bank) return m.bank;
-  if (m.kind !== 'debit' && m.kind !== 'credit') return undefined;
-  return BANKS.find(([name]) => m.name.includes(name))?.[1];
-}
+export { bankOf, domainOf, faviconOf };
 
 /** 支付方式显示名（纯文字；国旗用 FlagImg 另画，不拼 emoji） */
 export function methodName(m: Pick<PaymentMethod, 'name' | 'region' | 'kind' | 'currency'>): string {
@@ -235,45 +252,38 @@ export function methodName(m: Pick<PaymentMethod, 'name' | 'region' | 'kind' | '
 }
 
 export function liveSubs(state: AppState, today: string): Subscription[] {
+  state = resolveState(state);
   return state.subscriptions.filter((s) => {
     const st = effectiveStatus(s, today);
     return st === 'active' || st === 'ending' || st === 'trial';
   });
 }
 
+/** 按当前汇率换算到本位币；缺汇率为 NaN（金额显示「—」），不当作 0 */
 export function toBase(state: AppState, amount: number, ccy: string): number {
-  const v = convert(amount, ccy, state.settings.baseCurrency, state.fx);
-  return Number.isFinite(v) ? v : 0;
+  return convert(amount, ccy, state.settings.baseCurrency, state.fx);
 }
+
+/** 账本里最早的开始日（没有更早的就是今天）：时间线、年份选择从这里开始 */
+export const firstStart = (state: AppState, today: string) => state.subscriptions.reduce((m, s) => (s.start < m ? s.start : m), today);
+
+/** 排序用：缺汇率（NaN）的排在最后，其余按数值；正常数据与直接相减相同 */
+export const sortValue = (v: number) => (Number.isFinite(v) ? v : -Infinity);
 
 /** 区间内的扣款。默认不含代付（那是替别人付的，不算我的支出）；日历等需要看卡上实际扣款时传 withProxy */
 export function allCharges(state: AppState, from: string, to: string, today: string, withProxy = false): Charge[] {
+  state = resolveState(state);
   return state.subscriptions
     .filter((s) => withProxy || !s.proxy)
     .flatMap((s) => chargesBetween(s, from, to, today))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** 官网图标（Google favicon 服务） */
-export function faviconOf(url?: string): string | undefined {
-  const d = domainOf(url);
-  return d ? `https://www.google.com/s2/favicons?domain=${d}&sz=128` : undefined;
-}
-
 /** 订阅的图片图标，用作卡片和详情的背景光晕：图片链接 > 官网图标；域名类不用 */
 export function subImage(s: Pick<Subscription, 'category' | 'icon' | 'url'>): string | undefined {
   if (isDomainCat(s.category)) return undefined;
-  if (s.icon?.startsWith('http')) return s.icon;
+  if (s.icon?.startsWith('http') || isDataIcon(s.icon)) return s.icon;
   return faviconOf(s.url);
-}
-
-export function domainOf(url?: string): string | undefined {
-  if (!url) return undefined;
-  try {
-    return new URL(url.startsWith('http') ? url : `https://${url}`).hostname.replace(/^www\.|^ww\./, '');
-  } catch {
-    return undefined;
-  }
 }
 
 export type Period = 'day' | 'week' | 'month' | 'year';
@@ -297,7 +307,12 @@ export function periodRange(p: Period, today: string, offset = 0): [string, stri
   return [`${y}-01-01`, `${y}-12-31`];
 }
 
-/** 一组扣款折算后的合计；to 缺省为本位币 */
+/** 一组扣款折算后的合计；to 缺省为本位币。缺汇率的按 0 计：只用于图表几何（柱高、坐标），显示的合计用 sumBaseOrNaN */
 export function sumBase(state: AppState, charges: Charge[], to?: string): number {
   return charges.reduce((a, c) => a + chargeValue(state, c, to), 0);
+}
+
+/** 显示用的合计：任一笔缺汇率则为 NaN，金额显示「—」，不把不完整的数当成合计 */
+export function sumBaseOrNaN(state: AppState, charges: Charge[], to?: string): number {
+  return charges.reduce((a, c) => a + chargeBaseOrNaN(state, c, to), 0);
 }

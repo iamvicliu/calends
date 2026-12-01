@@ -25,30 +25,29 @@
     "one": "{count} cobro pagado",
     "other": "{count} cobros pagados"
   },
-  "received": "Devuelto",
+  "received": "Recibido",
   "owed": "Pendiente",
   "settled": "Al día",
   "detailTitle": "Pago por otros",
   "cardCcy": "\nla tarjeta liquida en {ccy}",
   "forWhom": "Para quién",
   "method": "Método de pago",
-  "subscription": "Suscripción",
-  "viewDetail": "Ver detalles de la suscripción",
   "stoppedAt": "Detenido el",
   "nextCharge": "Próximo cobro",
   "note": "Nota",
-  "diffLabel": "Devuelto − cobrado",
   "table": {
     "cost": "Coste entonces",
     "total": "Total\n{count}",
     "receivedOn": "Recibido {date}",
     "date": "Fecha de cobro",
     "charged": "Cobrado",
-    "received": "Devuelto",
-    "diff": "Diferencia",
+    "received": "Recibido",
+    "diff": "Ganancia/pérdida",
     "record": "Registrar",
     "even": "Igual",
-    "none": "Aún no hay cobros."
+    "none": "Aún no hay cobros.",
+    "title": "Pagos",
+    "notCharged": "Aún sin cobrar"
   },
   "entry": {
     "markedDue": "Marcado como pendiente",
@@ -57,7 +56,8 @@
     "markDue": "Marcar como pendiente",
     "cancel": "Cancelar",
     "save": "Guardar",
-    "chargedFoot": "{amount} al tipo de cambio de la fecha de cobro. Déjalo en blanco para usar el precio de lista de {list}.",
+    "chargedRate": "Unos {amount} al tipo de cambio de la fecha de cobro",
+    "chargedBlank": "Déjalo en blanco para usar el precio de lista de {list}",
     "amount": "Importe",
     "currency": "Moneda",
     "paidBack": "{name} me lo devolvió",
@@ -67,7 +67,7 @@
     "receivedMore": "{amount} al tipo de cambio de la fecha de recepción, {diff} más que lo cobrado.",
     "receivedLess": "{amount} al tipo de cambio de la fecha de recepción, {diff} menos que lo cobrado.",
     "notReceived": "No recibido",
-    "receivedOn": "Fecha de recepción",
+    "receivedOn": "Recibido el",
     "notePlaceholder": "Opcional, p. ej. transferencia bancaria"
   },
   "page": {
@@ -75,18 +75,60 @@
       "one": "{count} sin pagar, al tipo de cambio de la fecha de cobro",
       "other": "{count} sin pagar, al tipo de cambio de la fecha de cobro"
     },
-    "allBack": "Todo devuelto",
-    "total": "Total pagado",
-    "totalSub": {
-      "one": "{count} cobro\n{subs}",
-      "other": "{count} cobros\n{subs}"
-    },
     "subs": {
       "one": "{count} suscripción",
       "other": "{count} suscripciones"
     },
-    "diffSub": "Diferencia por tipos de cambio y comisiones en los cobros devueltos",
+    "diffSub": "Ganancia/pérdida por tipos de cambio y comisiones en los pagos recibidos",
     "emptyTitle": "Aún no has pagado nada por otros",
-    "emptyBody": "Crea o edita una suscripción, elige «Pago por otro» en «Quién la usa» e indica para quién es."
-  }
+    "emptyBody": "Crea o edita una suscripción, elige «Pago por otro» en «Quién la usa» e indica para quién es.",
+    "liveNext": "Activos: {count}, próximo cobro {date}",
+    "lastIn": "Último cobro {date}",
+    "noneIn": "Aún no se han recibido pagos",
+    "diffAvg": "{count} devueltos, {amount} de media por periodo",
+    "perPeriod": "{amount} de media por periodo",
+    "owedRate": "Al tipo del día del cobro",
+    "prepaid": {
+      "one": "Además {amount} prepagado para {count} pago próximo",
+      "other": "Además {amount} prepagado para {count} pagos próximos"
+    }
+  },
+  "paid": "Adelantado",
+  "periods": {
+    "one": "{count} periodo",
+    "other": "{count} periodos"
+  },
+  "lastIn": "Último {date}",
+  "prepaidTo": "Prepagado hasta {date}",
+  "receipt": {
+    "add": "Registrar cobro",
+    "title": "Registrar cobro",
+    "covers": "Cubre",
+    "from": "Desde",
+    "periods": "Pagos cubiertos",
+    "owedTag": "cobrado, pendiente",
+    "coversFootOne": "Cubre el pago del {from}.",
+    "coversFootMany": {
+      "one": "Cubre {count} pago del {from} al {to}.",
+      "other": "Cubre {count} pagos del {from} al {to}, omitiendo los ya recibidos. El importe se reparte por igual y la ganancia/pérdida se calcula por pago."
+    },
+    "total": "Importe recibido",
+    "perFoot": "{per} por pago.",
+    "baseFoot": "{amount} al tipo del día de recepción.",
+    "none": "No hay pagos pendientes ni próximos.",
+    "undo": "Deshacer este cobro",
+    "batchFoot": "Forma parte de un cobro que cubre varios periodos. Para cambiar importe o periodos, deshazlo y regístralo de nuevo.",
+    "perPeriod": {
+      "one": "{count} pago, {amount}",
+      "other": "{count} pagos, {amount} cada uno"
+    }
+  },
+  "convert": {
+    "maybeGroup": "Posibles pagos por otros",
+    "submit": "Convertir en pago por otra persona",
+    "title": "Convertir {name} en pago por otra persona",
+    "saved": "Convertido en pago por otra persona",
+    "changed": "Esta suscripción se ha modificado o eliminado. Vuelve a abrirla e inténtalo de nuevo."
+  },
+  "stop": "Dejar de pagar por esta persona"
 }

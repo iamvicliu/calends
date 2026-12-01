@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "特典価格が終了し、通常価格に戻ります",
-    "headline": "{name}が{when}に{price}で更新されます"
+    "headline": "{name}が{when}に{price}で更新されます",
+    "billHeadline": "{name}の請求は{when}：{price}"
   },
   "ending": {
     "sub": "{when}に終了、更新はされません",
@@ -33,8 +34,13 @@
     "headlineUnpaid": "{name}が{sub}をまだ返済していません"
   },
   "balance": {
-    "sub": "残高{balance}では{date}の{sub}（{amount}）に足りません",
-    "headline": "{name}の残高が少なくなっています"
+    "sub": "{date} までに残り {left} となり、{sub}（{amount}）に足りません",
+    "subSince": "{asOf} に {calibrated} に設定、以降 {spent} を引き落とし。{date} までに残り {left} となり、{sub}（{amount}）に足りません",
+    "subOver": "残高はすでに {left} で、{date} の {sub}（{amount}）に足りません",
+    "subForfeit": "{expires} に {forfeit} が失効し、{date} には {left} しか残らず {sub}（{amount}）に足りません",
+    "headline": "{name}の残高が少なくなっています",
+    "expiring": "{date} に期限切れ、約 {amount} が失効",
+    "expiringHeadline": "{name} の残高が期限切れ間近"
   },
   "section": {
     "renew": "今後の請求",
@@ -43,7 +49,8 @@
     "carpool": "共有プランの集金",
     "proxy": "立て替えの未回収",
     "ending": "まもなく終了",
-    "month": "今月の請求"
+    "month": "今月の請求",
+    "contract": "契約の更新"
   },
   "daily": {
     "subject": "サブスクのお知らせ：{title}",
@@ -107,5 +114,11 @@
     },
     "emailNotConfigured": "このサーバーではメール送信が設定されていません（EMAIL バインディングと MAIL_FROM が必要）。別のチャネルを使うか、README を参照してください。"
   },
-  "sender": "Calends"
+  "sender": "Calends",
+  "contract": {
+    "sub": "契約は{when}（{date}）に更新",
+    "endSub": "契約は{when}（{date}）に満了",
+    "headline": "{name}の契約が{when}に更新",
+    "endHeadline": "{name}の契約が{when}に満了"
+  }
 }

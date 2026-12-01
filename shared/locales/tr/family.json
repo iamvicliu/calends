@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "Ödenen {amount}",
-    "receiptHint": "Biri ödediğinde üyenin yanındaki “Tahsil et”e dokunun",
-    "tabIn": "Alınan {count}",
-    "tabOut": "Ödenen {count}",
+    "receiptHint": "Üye ödeme yaptığında bilgilerini açıp “Ödeme kaydet”e dokunun",
+    "tabIn": "{amount} ({count})",
+    "tabInShort": "Alınan",
+    "tabOut": "{amount} ({count})",
+    "tabOutShort": "Ödenen",
     "chargeDate": "Ödeme günü",
     "refund": "İade",
     "noCharges": "Henüz ödeme yok",
@@ -21,19 +23,13 @@
     "amount": "Tutar",
     "expandAll": "Tümünü genişlet",
     "collapseAll": "Tümünü daralt",
-    "groupSum": {
-      "one": "{count} ödeme\n{amount}",
-      "other": "{count} ödeme\n{amount}"
-    },
     "fee": "Ücret",
     "nextCollection": "Sonraki tahsilat",
-    "actions": "İşlemler",
     "status": "Ödeme durumu",
     "period": "Geçerli dönem",
     "range": "{from} – {until}",
     "rangeFrom": "Başlangıç",
     "rangeTo": "Bitiş",
-    "showAllPeriods": "{count} dönemin tümünü göster",
     "vacancy": "Boş yer",
     "departed": "{count} kişi ayrıldı",
     "hidePersonal": "Kişisel bilgileri gizle",
@@ -42,7 +38,8 @@
     "addMember": "Üye ekle",
     "vacancyTrack": "Şimdilik boş",
     "copyFailed": "Görsel kopyalanamadı",
-    "ownerFee": "Düzenleyen"
+    "ownerFee": "Düzenleyen",
+    "ledgerTitle": "Tahsilat ve ödemeler"
   },
   "contact": {
     "via": {
@@ -84,11 +81,16 @@
     "account": "Üye hesabı",
     "accountPh": "{name} için e-posta, telefon, kullanıcı adı veya ID",
     "joined": "Katılma",
+    "tenure": "Üyelik süresi",
+    "joinDrop": "Yeni katılım tarihinden önceki {count} dönemlik ödeme veya muafiyet kaydedince silinir",
+    "joinDropPaid": "Yeni katılım tarihinden önceki {count} dönemlik ödeme veya muafiyet (alınan {amount}) kaydedince silinir",
     "joinedPh": "Plan başlangıcı ({date})",
     "notSet": "Belirtilmedi",
     "left": "Ayrılma",
     "leftPh": "Hâlâ planda",
     "feeGroup": "Ücret",
+    "billMonths": "Aralık",
+    "monthsUnit": "ay",
     "seg": {
       "m1": "Aylık",
       "m3": "Üç aylık",
@@ -103,17 +105,16 @@
       "custom": {
         "one": "{count} ayda bir",
         "other": "{count} ayda bir"
-      }
+      },
+      "once": "Tek seferde"
     },
     "feeCcyAria": "Para birimi",
     "exempt": "Ödemiyor",
-    "other": "Diğer",
     "source": "Kaynak",
     "sourcePh": "Hangi gruptan / kim önerdi",
     "payments": "Ödemeler\n{count}",
     "receivedTotal": "Toplam yaklaşık {amount} alındı",
     "paidUntil": "Ödendiği tarih",
-    "paidUntilPh": "Henüz ödeme yok",
     "payCover": "{date} alındı\n{from}–{until} dönemi",
     "payCoverTo": "{date} alındı\n{until} tarihine kadar",
     "copyAria": "Diğer üyelere kopyala",
@@ -133,22 +134,24 @@
       "m12": "Ödeme dönemine göre ayarlanır; düzenlenebilir",
       "custom": "Ödeme dönemine göre ayarlanır; düzenlenebilir"
     },
-    "receivedOn": "Alınma tarihi",
+    "receivedOn": "Alındığı tarih",
     "note": "Not",
     "notePh": "İsteğe bağlı, ör. USDT transferi",
     "record": "Kaydet",
     "recordBtn": {
-      "m1": "Ödemeyi kaydet ({fee}/ay)",
-      "m3": "Ödemeyi kaydet ({fee}/çeyrek)",
-      "m6": "Ödemeyi kaydet (6 ayda bir {fee})",
-      "m12": "Ödemeyi kaydet ({fee}/yıl)",
+      "m1": "Ödeme kaydet ({fee}/ay)",
+      "m3": "Ödeme kaydet ({fee}/çeyrek)",
+      "m6": "Ödeme kaydet (6 ayda bir {fee})",
+      "m12": "Ödeme kaydet ({fee}/yıl)",
       "custom": {
-        "one": "Ödemeyi kaydet ({count} ayda bir {fee})",
-        "other": "Ödemeyi kaydet ({count} ayda bir {fee})"
+        "one": "Ödeme kaydet ({count} ayda bir {fee})",
+        "other": "Ödeme kaydet ({count} ayda bir {fee})"
       }
     },
     "firstPeriod": "İlk dönem",
     "firstAmount": "İlk dönem tutarı",
+    "bridge": "Geçiş dönemi",
+    "bridgeAmount": "Geçiş tutarı",
     "firstMode": {
       "prorate": "Günlük orantılı",
       "full": "Tam dönem",
@@ -156,14 +159,23 @@
     },
     "collectionSchedule": "Tahsilat tarihleri: her yıl {dates}",
     "coverAligned": "Ortak dönem sınırında sona erer",
-    "recordNext": "Ödeme kaydet\n{amount}",
     "collectionAnchor": "Ortak tahsilat başlangıcı",
-    "firstSummary": "İlk dönem {from}–{until}\n{mode} {amount}",
     "accountEmpty": "Hesap girilmedi",
     "editAccount": "Üye hesabını düzenle",
     "copyAccount": "Hesabı kopyala",
     "toastPayEdited": "Ödeme güncellendi",
-    "editPayAria": "Bu ödemeyi düzenle"
+    "editPayAria": "Bu ödemeyi düzenle",
+    "seatGroup": "Katılım ve ayrılış",
+    "firstPayToggle": "İlk ödeme zaten alındı",
+    "pickPerson": "Kişilerden seç",
+    "accountHere": "Hesap",
+    "accountPhShort": "E-posta / telefon / kullanıcı adı",
+    "unlinkPerson": "Bağlantıyı kaldır",
+    "namePickPh": "Ad yazın veya birini seçin",
+    "collectDay": "Tahsilat günü",
+    "collectDayCar": "Planı izle",
+    "collectDayOwn": "Katılma tarihinden",
+    "nextCollect": "Sonraki tahsilat {date}"
   },
   "pool": {
     "seatsFree": "{count} boş",
@@ -177,8 +189,8 @@
       "none": "Eşleşen ortak plan yok"
     },
     "title": "Ortak planlar",
-    "netGain": "Yıllık net kazanç",
-    "netCost": "Yıllık net maliyet",
+    "netGain": "Ortak planın yıllık kâr/zararı",
+    "netCost": "Ortak planın yıllık kâr/zararı",
     "yearIncome": "Üyeler yılda {amount} ödüyor",
     "owed": "Tahsil edilecek",
     "owedSub": {
@@ -208,7 +220,6 @@
     "unnamed": "Adsız",
     "leftOn": "{date} ayrıldı",
     "exemptNote": "Yer tutuyor, ödemiyor",
-    "paidUntil": "{date} tarihine kadar ödendi",
     "noPay": "Henüz ödeme yok",
     "paymentsN": {
       "one": "{count} ödeme",
@@ -225,7 +236,8 @@
       "custom": {
         "one": "{count} ayda bir {fee}",
         "other": "{count} ayda bir {fee}"
-      }
+      },
+      "once": "Tek seferde {fee}"
     },
     "collect": "Tahsil et",
     "joinedGroup": "Katıldığım planlar",
@@ -234,7 +246,13 @@
     "maybeGroup": "Ortak olabilir",
     "convert": "Ortak yap",
     "dueOn": "Vade {date}",
-    "nextDueOn": "Sonraki {date}"
+    "nextDueOn": "Sonraki {date}",
+    "members": "Üyeler",
+    "incomeShort": "Gelir {amount}",
+    "status": "Durum",
+    "countNote": "Üye {members}, boş yer {free}",
+    "yearPnl": "Bu yıl kâr/zarar",
+    "totalPnl": "Toplam kâr/zarar"
   },
   "convert": {
     "title": "“{name}” ortak yapılsın",
@@ -248,13 +266,14 @@
     "footMember": "Katıldıktan sonra fiyat, her dönem yöneticiye ödediğiniz tutardır.",
     "seats": "Toplam kişi (siz dahil)",
     "owner": "Yönetici",
-    "ownerPh": "Kime ödüyorsunuz"
+    "ownerPh": "Kime ödüyorsunuz",
+    "seatUnit": "koltuk"
   },
   "facts": {
     "cost": "Maliyet / yıl",
     "income": "Gelir / yıl",
     "loss": "Zarar / yıl",
-    "profit": "Kâr / yıl",
+    "profit": "Yıllık kâr/zarar",
     "since": "{month} itibarıyla",
     "actual": "Ödenen {paid}\nAlınan {received}\n{result}",
     "gain": "{amount} kârda",
@@ -264,56 +283,59 @@
     "yearIncome": "Yıllık gelir"
   },
   "collect": {
-    "title": "Ödeme kaydet\n{name}",
     "next": "Sonraki tahsilat {date}",
-    "editMember": "Düzenle",
+    "editFee": "Ücreti düzenle",
     "until": "Kapsadığı son tarih",
-    "covers": "Ödeme {from} – {until} dönemini kapsar",
-    "changeFee": "Ücreti değiştir",
-    "lastPayment": "Son ödeme",
-    "adjustFee": "Ücreti ayarla",
     "feeFrom": "Geçerlilik tarihi",
     "feeHelp": "Kapsam başlangıcındaki tarife tüm dönem için geçerlidir. Kayıtlı ödemeler değişmez.",
     "viewSub": "Ayrıntıları gör",
-    "editTitle": "Ödemeyi düzenle\n{name}"
+    "period": "Dönem",
+    "due": "Bu dönem alınacak",
+    "actual": "Alınan tutar",
+    "nextPeriod": "Sonraki dönem",
+    "adjustPaid": "Düzenle",
+    "periodPaid": "Ödendi",
+    "periods": "Dönem sayısı",
+    "periodUnit": "dönem",
+    "owedTotal": "Toplam borç",
+    "owedTotalValue": "{count} dönem, toplam {amount}",
+    "firstOwed": "En eski borçlu dönem"
   },
   "rule": {
     "title": "Ücret",
+    "mode": "Ücretlendirme",
     "follow": "Planı izle",
     "custom": "Özel",
     "followValue": "{rule} (plan kuralı)",
-    "sheetTitle": "Ücret",
-    "from": "Geçerlilik",
-    "anchor": "Ortak tahsilat günü",
-    "applyNote": "Planı izleyen {count} üye bu tarihten itibaren yeni kurala geçer; özel üyeler ve geçmiş tahsilatlar değişmez."
+    "sheetTitle": "Ücret ve koltuklar",
+    "applyNote": "Plana uyan {count} üye sonraki tahsilattan itibaren yeni ücreti öder; özel ücretler ve kayıtlı ödemeler değişmez.",
+    "followNote": "Plan ücretiyle alınır, plan ücreti değişince birlikte değişir."
   },
   "quick": {
-    "more": "Diğer bilgiler",
-    "paid": "Ödendiği tarih",
-    "paidFrom": "Dönem başlangıcı",
-    "paidTo": "Dönem sonu",
     "late": {
       "one": "{count} gün gecikti",
       "other": "{count} gün gecikti"
     },
     "owe": "{amount} bekliyor\n{date} tarihinden beri",
-    "settled": "Ödendi\nsonraki {date}"
+    "settled": "Ödendi\nsonraki {date}",
+    "backCollect": "Ödeme kaydet"
   },
   "strip": {
-    "yearNet": "Yıllık net",
+    "yearNet": "Yıllık kâr/zarar",
     "costIncome": "Maliyet {cost}\nGelir {income}",
     "noneOwed": "Borcu olan yok",
     "since": "{date} itibarıyla",
     "profit": "Kâr / zarar",
-    "annualApprox": "Yılda yaklaşık {amount}",
     "paid": "Ödenen",
-    "received": "Alınan"
+    "received": "Alınan",
+    "thisYear": "Bu yıl {amount}"
   },
   "timeline": {
     "paid": "Ödendi",
     "due": "Bekleyen",
     "future": "Sonraki dönem",
-    "unused": "Ödendi, kullanılmadı"
+    "unused": "Ödendi, kullanılmadı",
+    "waived": "Bağışlandı"
   },
   "refund": {
     "title": "Ayrılma iadesi",
@@ -323,8 +345,13 @@
   },
   "sort": {
     "owed": "Alacak",
-    "net": "Yıllık net",
     "received": "Toplam alınan",
     "lastPaid": "Son ödeme"
+  },
+  "costChange": {
+    "title": "Maliyet değişti. Ücret ayarlansın mı?",
+    "price": "Abonelik fiyatı",
+    "since": "{date} itibarıyla",
+    "adjust": "Ücreti ayarla"
   }
 }

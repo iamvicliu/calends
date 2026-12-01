@@ -1,0 +1,83 @@
+{
+  "title": "File",
+  "summary": "{count} file\n{size}",
+  "count": "{count} file",
+  "upload": "Unggah",
+  "tab": {
+    "pending": "Belum ditautkan",
+    "all": "Semua file",
+    "missing": "Kurang"
+  },
+  "view": {
+    "loose": "Kolase"
+  },
+  "group": {
+    "label": "Kelompok",
+    "none": "Tanpa grup",
+    "sub": "Per langganan",
+    "month": "Per bulan",
+    "year": "Per tahun",
+    "cat": "Per kategori"
+  },
+  "coverage": "{covered}/{total} tersimpan",
+  "uploadTo": "Unggah ke {item}",
+  "unlinked": "Belum ditautkan",
+  "year": "Tahun",
+  "search": "Cari file",
+  "empty": "Belum ada file",
+  "noMatch": "Tidak ada file yang cocok",
+  "drop": "Lepas untuk mengunggah",
+  "uploaded": "{count} file diunggah",
+  "failed": "{count} file tidak terunggah",
+  "selected": "{count} dipilih",
+  "select": "Pilih",
+  "download": "Unduh",
+  "downloadN": "Unduh {count}",
+  "deleteN": "Hapus {count} file?",
+  "deleteOne": "Hapus file ini?",
+  "deleted": "Dihapus",
+  "open": "Buka",
+  "relink": "Tautkan",
+  "prev": "Sebelumnya",
+  "next": "Berikutnya",
+  "props": {
+    "name": "Nama asli",
+    "type": "Jenis",
+    "size": "Ukuran",
+    "date": "Tanggal",
+    "uploaded": "Diunggah",
+    "member": "Anggota",
+    "payer": "Dibayar oleh",
+    "amount": "Jumlah",
+    "receiptDate": "Tanggal terima"
+  },
+  "link": {
+    "title": "Tautkan file",
+    "sub": "Langganan",
+    "none": "Tidak ditautkan",
+    "kind": "Lampirkan ke",
+    "item": "Item",
+    "noItems": "Tidak ada pilihan"
+  },
+  "kind": {
+    "contract": "Kontrak",
+    "charge": "Tagihan",
+    "sub": "Dokumen",
+    "receipt": "Bukti penerimaan"
+  },
+  "keep": "{count} file akan tetap ada di File",
+  "card": "File",
+  "add": "Tambah file",
+  "backup": "Ekspor cadangan lengkap beserta file",
+  "badge": {
+    "carpool": "Penagihan patungan",
+    "carpoolShort": "Patungan",
+    "proxy": "Penggantian talangan",
+    "proxyShort": "Talangan",
+    "dup": "Duplikat",
+    "dupShort": "Duplikat",
+    "receiptShort": "Bukti"
+  },
+  "addReceipt": "Tambah bukti bayar",
+  "dupHint": "File yang sama persis terlampir pada lebih dari satu catatan penerimaan. Periksa apakah tangkapan layar yang sama tidak dipakai ulang secara keliru."
+}

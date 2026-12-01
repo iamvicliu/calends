@@ -9,7 +9,10 @@
     "anyRegion": "Any region",
     "total": "Total",
     "createCategory": "Will create category: {name}",
-    "createdCategory": "Created category: {name}"
+    "createdCategory": "Created category: {name}",
+    "createPerson": "Will create person: {name}",
+    "createdPerson": "Created person: {name}",
+    "transfer": "Transfer"
   },
   "error": {
     "shareFull": "“{name}” is full ({seats} seats)",
@@ -23,6 +26,7 @@
     "needSub": "subscription is required (subscription id or name)",
     "subNotFound": "No subscription matches “{q}”. Try searching with list_subscriptions first.",
     "subAmbiguous": "“{q}” matches {count} subscriptions. Specify one by id: {list}",
+    "subNotExact": "“{q}” is not a subscription id or exact full name; this action deletes data, so partial names are not accepted. Candidates: {list}",
     "customRange": "period=custom requires from and to (YYYY-MM-DD)",
     "unknownPeriod": "Unknown period: {period}",
     "unsupportedCurrency": "Unsupported currency: {code}",
@@ -50,7 +54,8 @@
     "refundExceedsPaid": "Total refunds cannot exceed the amount paid for this period.",
     "refundCurrency": "Refund currency must match the subscription currency. Use settled for the card refund.",
     "subscriptionEnded": "This subscription has already ended. Resubscribe with a new phase.",
-    "terminatedReactivate": "A provider-terminated subscription cannot reactivate. Resubscribe using change_plan (resume / new phase).",
+    "lifetimeNoRenewal": "Lifetime purchases have no renewal to pause or cancel; use terminate or an immediate cancel with a date",
+    "terminatedReactivate": "A provider termination can only be undone as a whole, not changed to another stop type. Use change_plan (resume / new phase) when service really restarted.",
     "needStop": "A terminated subscription requires stop information.",
     "invalidPaidThrough": "Paid-through date must match the original billing period.",
     "invalidStop": "Stop information must match the last service day; only provider termination may include a reason.",
@@ -58,11 +63,33 @@
     "refundBeforeStop": "Refund date cannot precede the stop date.",
     "paymentOutOfRange": "Payment date {date} must be between the start date and today",
     "invalidFirstPeriod": "first_period must be prorate, full or free.",
+    "invalidCollectDay": "collect_day must be plan or joined.",
     "invalidInput": "Invalid tool input: {field}",
     "invalidTarget": "Target is missing, ambiguous, duplicated or invalid. Read the current records and specify an exact id/index.",
     "references": "This item is still referenced. Supply migrate_to or remove these references first: {references}",
     "staleRecord": "This record changed since the preview. Read and preview again.",
-    "noCategory": "Category not found or ambiguous: {q}. Options: {list}"
+    "noCategory": "Category not found or ambiguous: {q}. Options: {list}",
+    "noPeriods": "Pick at least one period, each only once",
+    "periodUnknown": "{period} is not a period of this receivable",
+    "periodTaken": "The period {period} already has a payment or waiver",
+    "periodsShort": {
+      "one": "Only {count} unsettled period left, fewer than this payment covers",
+      "other": "Only {count} unsettled periods left, fewer than this payment covers"
+    },
+    "stopDateRequired": "This subscription started or was charged before today, so the stop date cannot default to today. Pass the actual date in at, or at=null if the date is unknown.",
+    "unknownStopDetails": "A stop with an unknown date cannot carry a refund or reason; give the date in at to record them.",
+    "transferProxy": "Proxy subscriptions cannot record transfers",
+    "transferNotFound": "No transfer found on {date}",
+    "notStopped": "This subscription is not stopped, so there is no stop to edit. Use set_status cancel / terminate without edit to stop it.",
+    "editStopDate": "To edit a stop, give its actual date in at (omit at to keep a recorded date). A stop with an unknown date needs its real date.",
+    "invalidIcon": "Invalid icon “{value}”: use an http(s) image URL, a site path such as /ai/claude.svg, or one emoji / short symbol.",
+    "badMonth": "month must be YYYY-MM: {month}",
+    "meterNotFound": "No meter matches “{q}”. Meters: {list}",
+    "readingNotFound": "No meter record has the id “{q}”",
+    "meterLinked": "“{name}” is linked from “{owner}”: record values and rename it there",
+    "noMeters": "This subscription has no meters yet; define them with set_meters first",
+    "fileSource": "Give exactly one file source: content_base64, url or upload_link.",
+    "fileFetch": "Could not download {url}"
   },
   "tool": {
     "get_overview": "Ledger overview",
@@ -77,6 +104,7 @@
     "get_insights": "Insights & reports",
     "list_events": "Change log",
     "search_app_store": "Find app",
+    "search_services": "Find service",
     "get_carpool": "Shared plans",
     "delete_subscription": "Delete subscription",
     "set_share": "Manage sharing",
@@ -96,6 +124,14 @@
     "save_person": "Manage person",
     "get_settings": "Ledger settings & preferences",
     "update_settings": "Update ledger settings & preferences",
-    "set_proxy": "Manage proxy relationship"
+    "set_proxy": "Manage proxy relationship",
+    "save_subscription": "Save full subscription",
+    "record_transfer": "Record or edit transfers",
+    "set_meters": "Define usage data meters",
+    "add_readings": "Record usage data",
+    "list_files": "List files",
+    "get_file": "Read file",
+    "upload_file": "Upload file",
+    "update_file": "Update file"
   }
 }

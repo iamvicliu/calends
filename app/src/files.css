@@ -1,0 +1,1197 @@
+/* ---------------- 文件中心：网格卡片、空状态、拖入投放层、文件详情 ---------------- */
+
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  gap: 20px 18px;
+}
+@media (max-width: 860px) {
+  .file-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* 桌面宽度用瀑布流：位置由 file-masonry.ts 算好，各列底部不对齐，横向文件跨两列 */
+.file-grid.masonry {
+  display: block;
+  position: relative;
+}
+.file-grid.masonry .file-thumb {
+  aspect-ratio: auto;
+  height: 100%;
+}
+/* 卡片：拼贴的一半大小，整齐紧凑，只留名称与那一项 */
+.file-grid.compact {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 14px 12px;
+}
+.file-grid.compact .file-body {
+  padding: 5px 8px 6px;
+}
+.file-grid.compact .file-meta > span:not(.file-item) {
+  display: none;
+}
+@media (max-width: 860px) {
+  .file-grid.compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+/* 手机等两列网格整齐排，不歪 */
+.file-grid:not(.masonry) .file-card {
+  transform: none;
+}
+
+/* 文件本身就是卡片：预览铺满整张，像纸一样随手摊着、略歪一点；悬停时摆正（不上浮） */
+.file-card {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--white-a12);
+  box-shadow:
+    0 0 0 var(--hairline) var(--black-a4),
+    0 1px 2px var(--black-a3),
+    0 6px 16px var(--black-a3);
+  transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--tilt, 0deg));
+  transition: transform var(--duration) var(--ease);
+}
+.file-card:hover {
+  transform: none;
+}
+.file-card.on {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 6px 16px var(--black-a3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .file-card {
+    transition: none;
+  }
+}
+/* 整张卡是一个按钮；勾选框叠在上面单独响应 */
+.file-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.file-hit:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+.file-thumb {
+  aspect-ratio: 3 / 4;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.file-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.file-ph {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--label-3);
+}
+.file-ph b {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+/* 底部信息条：贴着卡片下沿横跨整张 */
+.file-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 1px;
+  padding: 7px 10px 8px;
+  min-width: 0;
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  box-shadow: 0 calc(-1 * var(--hairline)) 0 var(--line);
+  pointer-events: none;
+}
+.file-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.file-body .file-head {
+  justify-content: space-between;
+}
+.file-head > b {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.file-head > .file-tags,
+.file-head > .file-tag {
+  margin-left: auto;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+.dt-file-text .file-head > .file-tags {
+  margin-left: 0;
+}
+.file-body b,
+.file-row-text b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.file-body b {
+  font-size: var(--fs-2);
+}
+.file-body b > span,
+.file-row-text b > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-body b > :not(span),
+.file-row-text b > :not(span) {
+  flex-shrink: 0;
+}
+.file-body .file-meta {
+  gap: 6px;
+  min-width: 0;
+  line-height: 1.35;
+}
+.file-body .file-meta > span:not(.file-item) {
+  flex-shrink: 0;
+}
+.file-item {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--label);
+}
+.file-meta .badge {
+  height: 18px;
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+.file-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-1);
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+.file-card.loading .file-thumb {
+  background: var(--fill);
+  animation: file-shimmer 1.2s var(--ease) infinite alternate;
+}
+.file-card.loading .file-body b {
+  color: var(--label-2);
+}
+@keyframes file-shimmer {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+.file-check {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: transparent;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  box-shadow: 0 0 0 1.5px var(--label-3);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--duration) var(--ease);
+}
+/* 多选勾选框仅在按住 Command / Ctrl 或已选中进入 picking 态时出现，日常浏览与悬停不常驻 */
+.file-check:focus-visible,
+.file-sections.picking .file-check {
+  opacity: 1;
+}
+/* 移动端不提供多选，不显示卡片与列表上的圆形勾选框 */
+@media (max-width: 860px), (hover: none) {
+  .file-check,
+  .file-bar {
+    display: none;
+  }
+}
+.file-check[aria-checked='true'] {
+  color: var(--white-a12);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+/* 分组：按订阅时组头是订阅（点名称只看这个订阅，箭头进详情）与凭证覆盖；按月份时是月份 */
+.file-sections {
+  display: grid;
+  gap: 28px;
+}
+.file-sec {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.file-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  min-width: 0;
+}
+.file-sec-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px 4px 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.file-sec-sub:hover,
+.file-sec-sub[aria-pressed='true'] {
+  background: var(--fill-2);
+}
+.file-sec-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-3);
+  font-weight: 600;
+}
+.file-sec-cov {
+  flex-shrink: 0;
+  font-size: var(--fs-1);
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+.file-sec-open {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* 缺凭证的那一期：虚线占位，悬停或拖文件进来时描边变实 */
+.file-card.file-slot {
+  background: none;
+  box-shadow: none;
+  transform: none;
+  border: var(--hairline) dashed var(--label-3);
+}
+.file-slot .file-slot-ico {
+  color: var(--label-3);
+}
+.file-card.file-slot .file-body {
+  background: none;
+  box-shadow: none;
+}
+.file-slot .file-body b,
+.file-slot .file-row-text b {
+  color: var(--label-2);
+}
+.file-card.file-slot:hover,
+.file-slot.over {
+  border-color: var(--accent);
+}
+.file-slot:hover .file-slot-ico,
+.file-slot.over .file-slot-ico {
+  color: var(--accent);
+}
+.file-slot.over {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.file-slot.loading .file-slot-ico {
+  animation: file-shimmer 1.2s var(--ease) infinite alternate;
+}
+.file-row.file-slot .file-row-thumb {
+  width: 32px;
+  height: 38px;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border: var(--hairline) dashed var(--label-3);
+}
+
+/* 列表视图：一行一个文件，缩略图、名称与那一项、支付、原始文件名、日期、类型、大小；每组顶部一行可排序列名 */
+.file-rows {
+  display: grid;
+  border-radius: var(--r);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.file-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 84px 40px 64px;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 14px;
+}
+.file-sections.picking .file-row {
+  grid-template-columns: 44px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 84px 40px 64px 20px;
+}
+.file-row + .file-row {
+  box-shadow: inset 0 var(--hairline) 0 var(--line);
+}
+.file-row:hover {
+  background: var(--fill-2);
+}
+.file-row.on {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+/* 列表缩略图：无外框背景，缩小直角纸片并带轻微随机倾角与纸面阴影；多页 PDF（2 页 / 3+ 页）在下方微叠 1~2 张底纸，悬停摆正 */
+.file-row-thumb {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: none;
+  overflow: visible;
+}
+.file-row-sheet {
+  position: absolute;
+  width: 30px;
+  height: 36px;
+  border-radius: 0;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 var(--hairline) var(--black-a4),
+    0 1px 2px var(--black-a3),
+    0 2px 6px var(--black-a3);
+  transition: transform var(--duration) var(--ease);
+}
+.file-row-sheet.s1 {
+  z-index: 1;
+  background: color-mix(in srgb, var(--white-a12) 92%, var(--gray-4));
+  transform: translate(calc(var(--row-dx, 0px) + 3px), calc(var(--row-dy, 0px) + 1.5px)) rotate(calc(var(--row-tilt, 0deg) + var(--row-s1-tilt, 4deg)));
+}
+.file-row-sheet.s2 {
+  z-index: 0;
+  background: color-mix(in srgb, var(--white-a12) 84%, var(--gray-5));
+  transform: translate(calc(var(--row-dx, 0px) - 2.5px), calc(var(--row-dy, 0px) + 3px)) rotate(calc(var(--row-tilt, 0deg) + var(--row-s2-tilt, -5deg)));
+}
+.file-row-paper {
+  position: relative;
+  z-index: 2;
+  width: 30px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  background: var(--white-a12);
+  box-shadow:
+    0 0 0 var(--hairline) var(--black-a4),
+    0 1px 2px var(--black-a4),
+    0 3px 8px var(--black-a3);
+  overflow: hidden;
+  transform: translate(var(--row-dx, 0), var(--row-dy, 0)) rotate(var(--row-tilt, 0deg));
+  transition: transform var(--duration) var(--ease);
+}
+.file-row-paper:has(.file-ph) {
+  background: var(--card);
+}
+.file-row:hover .file-row-paper {
+  transform: none;
+}
+.file-row:hover .file-row-sheet.s1 {
+  transform: translate(2.5px, 1.5px) rotate(2.5deg);
+}
+.file-row:hover .file-row-sheet.s2 {
+  transform: translate(-2px, 3px) rotate(-3deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .file-row-paper,
+  .file-row-sheet {
+    transition: none;
+  }
+}
+.file-row-paper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.file-row-paper .file-ph {
+  gap: 0;
+}
+.file-row-paper .file-ph svg {
+  width: 16px;
+  height: 16px;
+}
+.file-row-paper .file-ph b {
+  display: none;
+}
+.file-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.file-row-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-2);
+  font-weight: 600;
+}
+.file-row-text .file-meta {
+  min-width: 0;
+  gap: 6px;
+}
+.file-row-text .file-tags {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+.file-row-item-date {
+  display: none;
+}
+.file-row-type,
+.file-row-size,
+.file-row-date,
+.file-row-name,
+.file-row-pay {
+  min-width: 0;
+  font-size: var(--fs-1);
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+.file-row-date.fallback {
+  color: var(--label-3);
+}
+.file-row:not(.file-row-head) .file-row-date[title] {
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+}
+.file-row-name,
+.file-row-pay span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-row-pay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.file-row.file-row-head {
+  min-height: 0;
+  padding-top: 8px;
+  padding-bottom: 6px;
+  font-size: var(--fs-1);
+  color: var(--label-3);
+}
+.file-row.file-row-head:hover {
+  background: none;
+}
+.file-row-head > span,
+.file-row-head > .lt-sort {
+  color: var(--label-3);
+}
+.file-row-head > .lt-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  justify-self: start;
+  overflow: visible;
+}
+.file-row-head > .lt-sort.lt-r {
+  justify-self: end;
+}
+@media (hover: hover) {
+  .file-row-head > .lt-sort:hover {
+    color: var(--label);
+  }
+}
+.file-row-head > .lt-sort:focus-visible,
+.file-row-head > .lt-sort.on {
+  color: var(--label);
+}
+.file-row-size {
+  text-align: right;
+}
+.file-row .file-check {
+  position: relative;
+  top: auto;
+  left: auto;
+}
+.file-sections.picking .file-rows .file-check {
+  opacity: 1;
+}
+.file-row.loading .file-row-thumb {
+  width: 30px;
+  height: 36px;
+  justify-self: center;
+  border-radius: 0;
+  background: var(--fill);
+  animation: file-shimmer 1.2s var(--ease) infinite alternate;
+}
+.file-row.loading .file-row-text b {
+  color: var(--label-2);
+}
+@media (max-width: 860px) {
+  .file-row,
+  .file-sections.picking .file-row {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .file-row-item-date {
+    display: inline;
+  }
+  .file-row-type,
+  .file-row-pay,
+  .file-row-name,
+  .file-row-date,
+  .file-row-head {
+    display: none;
+  }
+}
+
+/* 勾选后的操作条：桌面贴底居中，手机在底栏之上 */
+.file-bar {
+  position: fixed;
+  z-index: 30;
+  left: calc(var(--side-w) + (100vw - var(--side-w)) / 2);
+  bottom: calc(var(--tab-h, 0px) + 20px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--shadow-lg);
+}
+.file-bar > span {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  white-space: nowrap;
+  margin-right: 4px;
+}
+.file-bar .btn {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .file-bar > span {
+    display: none;
+  }
+}
+
+/* 空状态容器 */
+.files-empty {
+  padding: 72px 20px 56px;
+}
+
+/* 拖入投放层：整页蒙层 + 中央投放口；外圈向内收拢，像在吸；松手时投放口吞一下再淡出 */
+.file-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  animation: file-drop-in 160ms var(--ease) both;
+}
+.file-drop.gulp {
+  animation: file-drop-out 420ms var(--ease) both;
+}
+.file-drop-mouth {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  width: min(360px, calc(100vw - 48px));
+  aspect-ratio: 4 / 3;
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--shadow-lg);
+  animation: file-mouth-open 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.file-drop.gulp .file-drop-mouth {
+  animation: file-mouth-gulp 420ms cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.file-drop-mouth b {
+  font-size: var(--fs-3);
+  font-weight: 600;
+}
+.file-drop-ico {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--white-a12);
+  background: var(--accent);
+  animation: file-ico-pull 1.1s var(--ease) infinite;
+}
+.file-drop.gulp .file-drop-ico {
+  animation: none;
+}
+.file-drop-ring {
+  position: absolute;
+  inset: -28px;
+  border-radius: 44px;
+  box-shadow: 0 0 0 2px var(--accent);
+  opacity: 0;
+  animation: file-ring-in 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.file-drop-ring.late {
+  animation-delay: 0.7s;
+}
+.file-drop.gulp .file-drop-ring {
+  display: none;
+}
+@keyframes file-drop-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes file-drop-out {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes file-mouth-open {
+  from {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+@keyframes file-mouth-gulp {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.88);
+  }
+  100% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes file-ring-in {
+  0% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+}
+@keyframes file-ico-pull {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .file-drop,
+  .file-drop-mouth,
+  .file-drop-ico,
+  .file-drop-ring,
+  .file-card.loading .file-thumb {
+    animation: none !important;
+  }
+  .file-drop-ring {
+    display: none;
+  }
+}
+
+/* 文件详情 */
+.file-steps {
+  display: inline-flex;
+  gap: 2px;
+}
+.file-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.file-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+/* 收款类型标签（合租 / 代付）与重复凭证提示；compact 用于标题行末尾，极简短词不单独换行 */
+.file-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.file-tag.compact {
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+.file-tag.carpool {
+  color: var(--teal-11);
+  background: var(--teal-3);
+}
+.file-tag.proxy {
+  color: var(--purple-11);
+  background: var(--purple-3);
+}
+.file-tag.receipt {
+  color: var(--blue-11);
+  background: var(--blue-3);
+}
+.file-tag.dup {
+  color: var(--amber-11);
+  background: var(--amber-3);
+}
+.file-grid.compact .file-head {
+  gap: 4px;
+}
+.file-grid.compact .file-tags {
+  gap: 3px;
+}
+.file-grid.compact .file-tag.compact {
+  height: 16px;
+  padding: 0 4px;
+}
+.file-dup-warn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-1);
+  line-height: 1.45;
+  color: var(--amber-11);
+  background: var(--amber-3);
+}
+.file-dup-warn svg {
+  flex-shrink: 0;
+}
+/* 账本行上的回形针：重复凭证用琥珀色醒目标记 */
+.dt-clip.dup {
+  color: var(--amber-11);
+}
+.dt-clip-n {
+  font-size: var(--fs-1);
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+}
+/* 成员每期小弹窗里的收款凭证快捷行 */
+.period-pop-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: var(--hairline) solid var(--sep);
+}
+.period-pop-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--fill-2);
+  color: var(--label);
+  font: inherit;
+  font-size: var(--fs-1);
+  cursor: pointer;
+}
+.period-pop-file:hover {
+  background: var(--hover);
+}
+.period-pop-file.dup {
+  color: var(--amber-11);
+  background: var(--amber-3);
+}
+.period-pop-file > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 160px;
+}
+.file-source-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--label);
+  cursor: pointer;
+}
+.file-source-sub > span:not(.badge) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-source-sub:disabled,
+.file-source-sub.gone {
+  cursor: default;
+}
+.file-source-sub.gone {
+  color: var(--label-2);
+}
+.file-source-sub .i:last-child {
+  color: var(--label-3);
+}
+.file-view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  max-height: min(62dvh, 560px);
+  border-radius: var(--radius-md);
+  background: var(--fill);
+  overflow: hidden;
+}
+.file-view img {
+  max-width: 100%;
+  max-height: min(62dvh, 560px);
+  object-fit: contain;
+}
+.file-view.pdf {
+  aspect-ratio: 4 / 3;
+}
+.file-view.pdf img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.file-open {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ctl-h-sm);
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--label);
+  background: var(--card);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+}
+
+/* 订阅详情：文件卡（单份横条、多份单排缩略图卡片平铺）与扣款行、合同期上的回形针 */
+.dt-file-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+.dt-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.dt-file:hover,
+button.dt-file-tile:hover {
+  background: var(--fill-2);
+}
+button.dt-file:focus-visible,
+button.dt-file-tile:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.dt-file-thumb {
+  flex-shrink: 0;
+  width: 56px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+  overflow: hidden;
+}
+.dt-file-thumb img,
+.dt-tile-thumb img,
+.dt-more-layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.dt-file-thumb .file-ph,
+.dt-more-layer .file-ph {
+  gap: 0;
+}
+.dt-file-thumb .file-ph b,
+.dt-more-layer .file-ph b {
+  display: none;
+}
+.dt-file-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.dt-file-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-2);
+  font-weight: 600;
+}
+.dt-file.loading,
+.dt-file-tile.loading {
+  cursor: default;
+}
+.dt-file.loading .dt-file-thumb,
+.dt-file-tile.loading .dt-tile-thumb {
+  animation: file-shimmer 1.2s var(--ease) infinite alternate;
+}
+.dt-file.loading b,
+.dt-file-tile.loading b {
+  color: var(--label-2);
+}
+.dt-clip {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+  color: var(--label-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-file.loading .dt-file-thumb,
+  .dt-file-tile.loading .dt-tile-thumb {
+    animation: none;
+  }
+}
+
+/* 文件页顶栏操作多：桌面端尽量保持一行。标题不占固定宽度，副标题放不下时整段隐去（折到被裁掉的第二行），搜索框先收窄 */
+@media (min-width: 861px) {
+  .toolbar:has(+ .files-page) .tb-title {
+    min-width: 0;
+    flex-wrap: wrap;
+    height: 26px;
+    overflow: hidden;
+  }
+  .toolbar:has(+ .files-page) .tb-title h1 {
+    flex-shrink: 0;
+    line-height: 26px;
+  }
+  .toolbar:has(+ .files-page) .tb-sub {
+    flex-shrink: 0;
+    line-height: 26px;
+  }
+  .toolbar:has(+ .files-page) .tb-actions {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+}
+
+/* 详情文件卡：多份时固定单排平铺，列数与 JSX 切分同步，超出一排末尾收成 +N 叠卡 */
+.dt-files .dt-file {
+  margin: 0 -8px;
+}
+.dt-file-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-top: 10px;
+}
+@container detail-body (max-width: 520px) {
+  .dt-file-strip {
+    gap: 10px;
+  }
+}
+.dt-file-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px;
+  margin: -4px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dt-tile-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+  overflow: hidden;
+}
+.dt-tile-thumb .file-ph {
+  gap: 2px;
+}
+.dt-tile-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 0 1px;
+}
+.dt-tile-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--label);
+}
+.dt-file-text .file-meta,
+.dt-tile-text .file-meta {
+  min-width: 0;
+  gap: 6px;
+  line-height: 1.35;
+}
+.dt-file-text .file-meta > span,
+.dt-tile-text .file-meta > span {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.dt-file-text .file-meta > span:last-child,
+.dt-tile-text .file-meta > span:last-child {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dt-more-pile {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+.dt-more-layer {
+  position: absolute;
+  inset: 0 10px 0 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+  overflow: hidden;
+}
+.dt-more-layer.l3 {
+  z-index: 1;
+  transform: translateX(10px) scale(0.88);
+  transform-origin: right center;
+  opacity: 0.72;
+}
+.dt-more-layer.l2 {
+  z-index: 2;
+  transform: translateX(5px) scale(0.94);
+  transform-origin: right center;
+  opacity: 0.88;
+}
+.dt-more-layer.l1 {
+  z-index: 3;
+}
+.dt-more-num {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.dt-more-layer.tone-dark .dt-more-num {
+  color: var(--black-a12);
+  text-shadow:
+    0 0 10px var(--white-a12),
+    0 0 4px var(--white-a12);
+}
+.dt-more-layer.tone-light .dt-more-num {
+  color: var(--white-a12);
+  text-shadow:
+    0 1px 4px var(--black-a10),
+    0 0 10px var(--black-a8);
+}
+.dt-more-layer.tone-auto .dt-more-num {
+  color: var(--label);
+}

@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "优惠结束，恢复原价",
-    "headline": "{name} {when}扣款 {price}"
+    "headline": "{name} {when}扣款 {price}",
+    "billHeadline": "{name} {when}出账单 {price}"
   },
   "ending": {
     "sub": "{when}到期，不会自动续费",
@@ -29,8 +30,13 @@
     "headlineUnpaid": "{name} 的 {sub} 还没收回"
   },
   "balance": {
-    "sub": "余额 {balance}，不足以支付 {date} 的 {sub}（{amount}）",
-    "headline": "{name} 余额将不足"
+    "sub": "到 {date} 只剩 {left}，不够付 {sub}（{amount}）",
+    "subSince": "{asOf} 校准为 {calibrated}，之后已扣 {spent}。到 {date} 只剩 {left}，不够付 {sub}（{amount}）",
+    "subOver": "余额已是 {left}，不够付 {date} 的 {sub}（{amount}）",
+    "subForfeit": "{expires} 到期作废 {forfeit}，到 {date} 只剩 {left}，不够付 {sub}（{amount}）",
+    "headline": "{name} 余额将不足",
+    "expiring": "{date} 到期，届时约 {amount} 作废",
+    "expiringHeadline": "{name} 余额将到期作废"
   },
   "section": {
     "renew": "即将扣款",
@@ -39,7 +45,8 @@
     "carpool": "合租收款",
     "proxy": "代付待收",
     "ending": "即将到期",
-    "month": "本月扣款"
+    "month": "本月扣款",
+    "contract": "合同续约"
   },
   "daily": {
     "subject": "订阅提醒｜{title}",
@@ -101,5 +108,11 @@
     },
     "emailNotConfigured": "这台服务器没有配置邮件发送（需要 EMAIL 绑定和 MAIL_FROM），请改用其他渠道，或参照 README 配置。"
   },
-  "sender": "订阅账本"
+  "sender": "订阅账本",
+  "contract": {
+    "sub": "合同{when}续约（{date}）",
+    "endSub": "合同{when}到期（{date}）",
+    "headline": "{name} 合同{when}续约",
+    "endHeadline": "{name} 合同{when}到期"
+  }
 }

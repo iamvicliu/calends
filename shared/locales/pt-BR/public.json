@@ -12,7 +12,6 @@
     "more": "{amount} a mais que no mesmo mês do ano passado",
     "less": "{amount} a menos que no mesmo mês do ano passado",
     "yearly": "Por ano",
-    "live": "Ativas",
     "paid": "Pago desde {year}"
   },
   "timeline": {
@@ -24,7 +23,7 @@
   },
   "chart": {
     "title": "Cobranças mensais",
-    "desc": "Últimos 12 meses e próximos 3; barras tracejadas são previsões",
+    "desc": "Últimos 12 meses e próximos 3; barras hachuradas são previsões",
     "paid": "Pago",
     "mrr": "Custo mensal",
     "charge": "Cobrado",
@@ -32,8 +31,7 @@
     "projected": "{month}\nPrevisto"
   },
   "ended": {
-    "title": "Canceladas",
-    "saved": "{amount} a menos por mês desde o cancelamento"
+    "title": "Canceladas"
   },
   "perMonth": "{amount}/mês",
   "lifetime": {
@@ -64,11 +62,77 @@
   "row": {
     "ends": "\nTermina em {date}",
     "renews": "\nRenova em {date}",
-    "monthly": "Mensal",
-    "perMonthEq": "Por mês"
+    "perMonthEq": "Equiv. mensal"
   },
   "titleAnon": "Assinaturas",
   "pile": {
     "label": "Suas assinaturas empilhadas — quanto maior, mais custa"
+  },
+  "calendar": {
+    "title": "Calendário"
+  },
+  "years": {
+    "title": "Linha do tempo de assinaturas"
+  },
+  "tenure": {
+    "title": "Tempo de assinatura",
+    "avg": "Tempo médio das assinaturas ativas",
+    "longest": "Mantida por mais tempo"
+  },
+  "treemap": {
+    "title": "Mapa de gastos",
+    "missing": {
+      "one": "{count} assinatura sem taxa de câmbio não foi incluída",
+      "other": "{count} assinaturas sem taxa de câmbio não foram incluídas"
+    }
+  },
+  "changes": {
+    "title": "Alterações",
+    "more": "Mostrar tudo ({n})",
+    "less": "Mostrar menos",
+    "kind": {
+      "added": "Nova",
+      "resumed": "Retomada",
+      "buy": "Compra única",
+      "up": "Aumento de preço",
+      "down": "Redução de preço",
+      "switch": "Troca de região ou plano",
+      "stopped": "Encerrada",
+      "paused": "Pausada"
+    }
+  },
+  "waterfall": {
+    "title": "Variação mensal",
+    "prev": "Mês anterior",
+    "next": "Próximo mês",
+    "from": "Início",
+    "added": "Novas",
+    "expansion": "Aumento de preço",
+    "contraction": "Redução de preço",
+    "churned": "Encerradas",
+    "fx": "Câmbio",
+    "to": "Agora",
+    "monthEnd": "Fim do mês",
+    "incomplete": "Faltam taxas de câmbio, não é possível desenhar o gráfico"
+  },
+  "metric": {
+    "monthly": "Gasto mensal",
+    "yearly": "Por ano",
+    "active": "Assinaturas ativas",
+    "avgPerSub": "Média por assinatura",
+    "paidTotal": "Total pago",
+    "paidYear": "Pago este ano",
+    "paidMonth": "Pago este mês",
+    "next30": "Próximos 30 dias",
+    "topSub": "Mais cara",
+    "topCategory": "Maior categoria",
+    "endedCount": "Canceladas",
+    "lifetimeCount": "Compra única",
+    "fxEffect": "Efeito cambial (mensal)",
+    "vsPrev": "vs. ano passado",
+    "shareOf": "Participação no gasto mensal"
+  },
+  "globe": {
+    "title": "Regiões das assinaturas"
   }
 }

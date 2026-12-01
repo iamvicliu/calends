@@ -1,90 +1,150 @@
 {
-  "copy": "Copiar",
-  "copied": "Copiado",
-  "overlap": { "title": "También activo", "previous": "Plan anterior", "until": "Hasta el {date}\n{rel}" },
+  "note": {
+    "more": "Ver todo"
+  },
+  "renewal": {
+    "afterTrial": "Primer cargo tras la prueba",
+    "elapsed": "{pct} % del periodo transcurrido"
+  },
+  "overlap": {
+    "title": "También activo",
+    "previous": "Plan anterior",
+    "until": "Hasta el {date}\n{rel}"
+  },
   "action": {
     "edit": "Editar",
     "pause": "Pausar",
     "resume": "Reanudar",
     "manage": "Gestionar",
-    "website": "Sitio web",
     "share": "Compartir",
     "copyImage": "Copiar como imagen"
   },
-  "toast": { "resumed": "Facturación reanudada", "paused": "En pausa. No se prevén cobros futuros", "imageCopied": "Imagen copiada" },
+  "toast": {
+    "resumed": "Facturación reanudada",
+    "paused": "En pausa. No se prevén cobros futuros",
+    "imageCopied": "Imagen copiada"
+  },
+  "snapshotRest": "{count} más",
   "history": "Historial",
-  "summary": "Resumen",
   "field": {
     "amount": "Importe",
     "cycle": "Ciclo de facturación",
     "category": "Categoría",
     "method": "Método de pago",
-    "start": "Fecha de inicio",
     "next": "Próximo cobro",
-    "expires": "Fin del servicio",
     "expiresHint": "La renovación automática cobra antes de esta fecha",
     "endedOn": "Finalizó el",
     "trialEnd": "Fin de la prueba",
-    "region": "Región"
+    "region": "Región",
+    "period": "Periodo",
+    "present": "actualidad",
+    "endedUnknown": "Finalizado; fecha desconocida"
   },
-  "up": { "planned": "Cambio previsto\nsin confirmar", "starting": "Empieza pronto", "changing": "Próximo cambio", "effective": "Fecha de entrada en vigor" },
+  "up": {
+    "planned": "Cambio previsto\nsin confirmar",
+    "starting": "Empieza pronto",
+    "changing": "Próximo cambio",
+    "effective": "Fecha de entrada en vigor"
+  },
   "plan": {
     "drop": "No cambiar",
     "droppedToast": "No se cambiará. Termina después del {date}",
     "confirm": "Confirmar cambio",
     "confirmedToast": "Cambio confirmado"
   },
-  "intro": { "title": "Oferta inicial", "price": "Precio inicial", "until": "Fin de la oferta", "then": "Después" },
+  "intro": {
+    "title": "Oferta inicial",
+    "price": "Precio inicial",
+    "until": "Fin de la oferta",
+    "then": "Después"
+  },
   "share": {
     "open": "Ver plan",
     "owner": "Compartido\nlo organizo yo ({count}/{seats})",
     "member": "Compartido\nme uní",
     "payTo": "Pagar a",
     "host": "Organizador",
-    "myShare": "Mi parte",
     "unnamed": "Sin nombre",
-    "paidUntil": "Pagado hasta el {date}",
-    "unpaid": "Aún sin pagar",
-    "owed": "{amount} pendiente",
-    "settled": "Al día",
-    "me": "Yo",
-    "seatsLeft": { "one": "{seats} plazas, {count} libre", "other": "{seats} plazas, {count} libres" },
-    "seatsFull": "Las {seats} plazas están ocupadas",
-    "surplus": "Sin coste, {amount} de más"
+    "me": "Yo"
   },
   "charges": {
-    "recentN": { "one": "Solo el último", "other": "Solo los últimos {count}" },
+    "recentN": {
+      "one": "Solo el último",
+      "other": "Solo los últimos {count}"
+    },
     "addShort": "Añadir",
-    "title": { "one": "Cobros\n{count}", "other": "Cobros\n{count}" },
-    "kind": { "refund": "Reembolso", "adjust": "Ajuste", "failed": "Fallido" },
+    "title": "Cobros",
+    "paidOn": "Pagado el {date}",
     "add": "Añadir un registro (reembolso, ajuste, cobro fallido, importe en tarjeta…)",
-    "all": "Mostrar los {count}"
+    "head": {
+      "service": "Periodo de servicio",
+      "paid": "Pagado el"
+    },
+    "to": "Hasta {date}"
   },
   "stats": {
     "spent": "Gasto total",
-    "count": { "one": "{count} cobro", "other": "{count} cobros" },
+    "count": {
+      "one": "{count} cobro",
+      "other": "{count} cobros"
+    },
     "owned": "Lo tienes desde hace",
     "subscribed": "Suscrito durante",
     "yearsMonths": "{years}a {months}m",
-    "years": { "one": "{count} año", "other": "{count} años" },
-    "months": { "one": "{count} mes", "other": "{count} meses" },
-    "days": { "one": "{count} día", "other": "{count} días" },
-    "gaps": { "one": "Interrumpida una vez", "other": "Interrumpida {count} veces" },
-    "perMonth": "Coste mensual real"
+    "years": {
+      "one": "{count} año",
+      "other": "{count} años"
+    },
+    "months": {
+      "one": "{count} mes",
+      "other": "{count} meses"
+    },
+    "days": {
+      "one": "{count} día",
+      "other": "{count} días"
+    },
+    "gaps": {
+      "one": "Interrumpida una vez",
+      "other": "Interrumpida {count} veces"
+    },
+    "perMonth": "Coste mensual real",
+    "spentThisYear": "Gasto este año",
+    "allTime": "Total {amount}"
   },
-  "tab": { "charges": "Cargos\n{count}", "details": "Detalles" },
-  "kpi": { "amortized": "Por mes de uso", "noGaps": "Sin interrupciones", "startedToday": "Empezó hoy", "expectedMonthly": "Previsto al mes" },
+  "tab": {
+    "charges": "Cargos\n{count}",
+    "details": "Detalles"
+  },
+  "kpi": {
+    "noGaps": "Sin interrupciones",
+    "startedToday": "Empezó hoy",
+    "expectedMonthly": "Previsto al mes",
+    "amortizedCost": "Coste prorrateado",
+    "perMonthValue": "{amount}/mes",
+    "perDay": "{amount} al día",
+    "thisYearMonthly": "Este año al mes",
+    "averageMonthly": "Media {amount}/mes",
+    "dailyAmount": "{amount}/día"
+  },
   "chart": {
     "title": "Por cargo\n{ccy}",
-    "orig": "Original",
     "all": "Todo",
     "y1": "1 año",
     "m6": "6 meses",
-    "perCharge": "Por cargo",
-    "list": "Precio de lista al primer tipo",
-    "listOrig": "Precio de lista",
-    "origAmount": "Importe original",
-    "few": "Se necesitan al menos dos cargos para ver la tendencia"
+    "period": "Periodo",
+    "converted": "Equivale a",
+    "net": "Tras reembolso",
+    "average": "Promedio",
+    "method": "Pago",
+    "paidOn": "Pagado",
+    "bucket": {
+      "m1": "Cada barra es el total de un mes",
+      "m3": "Cada barra es el total de un trimestre",
+      "m12": "Cada barra es el total de un año"
+    },
+    "regular": "Precio normal",
+    "saved": "Descuento inicial",
+    "unknownEnd": "Fecha de fin desconocida; gráfico limitado a los períodos de pago conocidos"
   },
   "ev": {
     "next": "Próximo cargo",
@@ -96,15 +156,135 @@
     "paused": "En pausa",
     "ended": "Terminada",
     "ending": "Termina",
-    "phases": { "one": "{count} fase", "other": "{count} fases" },
-    "more": { "one": "Ver {count} anterior", "other": "Ver {count} anteriores" },
-    "shareStart": "Empezó a compartirse"
+    "phases": {
+      "one": "{count} fase",
+      "other": "{count} fases"
+    },
+    "more": {
+      "one": "Ver {count} anterior",
+      "other": "Ver {count} anteriores"
+    },
+    "shareStart": "Empezó a compartirse",
+    "list": "Lista",
+    "trend": "Tendencia"
   },
-  "upcoming": {
-    "title": "Próximos 12 meses",
-    "total": { "one": "≈ {amount}\n{count} cargo", "other": "≈ {amount}\n{count} cargos" },
-    "more": { "one": "{count} más", "other": "{count} más" },
-    "none": "Sin cargos en los próximos 12 meses"
+  "stop": {
+    "title": "Cese y reembolso",
+    "type": "Tipo de cese",
+    "paidThrough": "Pagado originalmente hasta",
+    "loss": "−{money} ({days})"
   },
-  "stop": { "title": "Cese y reembolso", "type": "Tipo de cese", "paidThrough": "Pagado originalmente hasta", "loss": "−{money} ({days})" }
+  "timeline": {
+    "planned": "Previsto"
+  },
+  "period": {
+    "paid": "Periodo actual",
+    "trial": "Prueba",
+    "bonus": "Periodo de regalo",
+    "since": "Desde {date}",
+    "sub": "Suscripción",
+    "collect": "Cobro"
+  },
+  "transfer": {
+    "title": "Traspasos",
+    "held": "En posesión",
+    "net": "Coste neto",
+    "included": "Incl. traspasos",
+    "kind": {
+      "label": "Tipo",
+      "buy": "Comprado",
+      "sell": "Vendido"
+    },
+    "hint": {
+      "buy": "Dinero pagado al anterior titular al hacerte cargo (prima incluida). Introduce el importe real pagado.",
+      "sell": "Dinero recibido al traspasarlo. Introduce el importe real recibido; el servicio restante deja de contar como pagado sin usar."
+    },
+    "paid": "Importe pagado",
+    "received": "Importe recibido",
+    "addTitle": "Registrar traspaso",
+    "editTitle": "Editar traspaso",
+    "saved": "Traspaso guardado",
+    "deleted": "Eliminar este traspaso",
+    "foot": "Dinero real pagado o recibido al adquirir o traspasar un servicio de segunda mano. Cuenta en el coste neto y el flujo de caja, no en el coste mensual, las previsiones de renovación ni el número de cargos.",
+    "add": "Registrar",
+    "none": "Aún no hay traspasos",
+    "netGain": "Ganancia neta",
+    "head": {
+      "date": "Fecha",
+      "amount": "Importe",
+      "base": "En {ccy}"
+    }
+  },
+  "billing": {
+    "postpaid": "Pospago",
+    "nextBill": "Próxima factura"
+  },
+  "meters": {
+    "title": "Detalles de uso",
+    "add": "Añadir datos de uso",
+    "manage": "Medidores",
+    "manageTitle": "Medidores de datos de uso",
+    "addTitle": "Registrar valores",
+    "editTitle": "Editar registro",
+    "name": "Nombre",
+    "unit": "Unidad",
+    "namePh": "p. ej. Electricidad, Kilometraje, Tráfico",
+    "unitPh": "p. ej. kWh, km, GB",
+    "usage": "Consumo por periodo",
+    "reading": "Lectura acumulada",
+    "kindFoot": "Consumo por periodo: introduce cuánto se usó cada vez. Lectura acumulada: introduce el valor del contador (como un cuentakilómetros); el consumo es la diferencia entre dos lecturas.",
+    "linkGroup": "Vincular un medidor de otra suscripción",
+    "linkFoot": "Los valores se guardan una sola vez, independientemente de la suscripción desde la que los registres. Al eliminar el vínculo, los datos se conservan.",
+    "linkFrom": "De «{name}»",
+    "linkGone": "La suscripción o el medidor de origen se ha eliminado, por lo que no hay nada que mostrar.",
+    "unlink": "Eliminar vínculo",
+    "asOf": "A fecha de {date}",
+    "newMeter": "Añadir medidor",
+    "suggest": "Usado en otras suscripciones",
+    "removeConfirm": "Al eliminar {names} también se borran sus valores registrados. ¿Continuar?",
+    "dupName": "Los nombres de los medidores deben ser únicos",
+    "valuesFoot": "Precio unitario = coste real del periodo ÷ consumo. Las facturas pospago cuentan en el periodo que liquidan.",
+    "saved": "Datos de uso guardados",
+    "readingValue": "Lectura {v}",
+    "head": {
+      "date": "Fecha",
+      "usage": "Consumo"
+    },
+    "readingsCount": "{n} registros",
+    "deleteReadings": "Eliminar {n} registros",
+    "removeMeters": "Eliminar medidores y sus valores",
+    "latest": "Último",
+    "latestOf": "{name}, último",
+    "average": "Promedio por periodo",
+    "avgPrice": "Precio unitario medio",
+    "totalLabel": "Total",
+    "periods": "{n} periodos",
+    "noTrend": "No hay periodos suficientes para mostrar la tendencia",
+    "latestPrice": "Último {v}",
+    "since": "Desde {date}"
+  },
+  "settlement": {
+    "due": "Pendiente",
+    "overdue": "Vencida",
+    "partial": "Pagada en parte",
+    "prepaid": "Prepagada",
+    "this": "Este pago",
+    "earliest": "Más antigua sin pagar",
+    "owed": {
+      "one": "{count} factura pendiente",
+      "other": "{count} facturas pendientes"
+    }
+  },
+  "bundle": {
+    "title": "Suscripciones vinculadas ({count})",
+    "parentMissing": "Falta la principal",
+    "parentPeriod": "Periodo de la principal",
+    "modeFollow": "Sigue a la principal",
+    "modeIndependent": "Ciclo independiente",
+    "upcoming": "Próxima",
+    "withParent": "con {name}",
+    "fromFree": "Incluido con {name}",
+    "fromAddon": "Complemento de {name}",
+    "parentStatus": "Principal: {status}"
+  }
 }

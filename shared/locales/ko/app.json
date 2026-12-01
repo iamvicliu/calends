@@ -8,11 +8,30 @@
     "calendar": "캘린더",
     "report": "리포트",
     "wallet": "지갑",
+    "files": "파일",
     "family": "공유 플랜",
     "behalf": "대신 결제",
     "assistant": "어시스턴트",
     "ai": "AI 연동",
+    "more": "더보기",
+    "label": "주 탐색",
     "settings": "설정"
+  },
+  "navShort": {
+    "overview": "개요",
+    "list": "구독",
+    "calendar": "캘린더",
+    "report": "리포트",
+    "wallet": "지갑",
+    "files": "파일",
+    "family": "공유",
+    "behalf": "대신 결제",
+    "assistant": "도우미",
+    "ai": "AI 연동",
+    "settings": "설정",
+    "new": "추가",
+    "theme": "테마",
+    "currency": "통화"
   },
   "login": {
     "username": "계정",
@@ -34,11 +53,6 @@
     "new": "새로 만들기",
     "search": "검색",
     "upcoming": "예정된 결제",
-    "today": "오늘",
-    "tomorrow": "내일",
-    "inDays": {
-      "other": "{count}일 후"
-    },
     "theme": "테마",
     "themeHint": "클릭하여 전환: 라이트 → 다크 → 시스템"
   },
@@ -81,5 +95,7 @@
     "months": "이전 / 다음 달 (연도 보기에서는 연도 전환)",
     "today": "오늘로 이동",
     "hint": "입력 중이거나 오버레이가 열려 있으면 전역 단일 키 단축키가 중지됩니다. 선택기를 닫아야 제출할 수 있습니다. 여러 줄 입력란의 Enter는 줄바꿈입니다."
-  }
+  },
+  "crashed": "페이지에 문제가 발생했습니다. 다시 불러와 주세요.",
+  "reload": "다시 불러오기"
 }

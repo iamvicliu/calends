@@ -33,11 +33,25 @@
     "year": "{year}",
     "projected": "\nPrognose",
     "inProgress": "\nLaufend",
-    "paid": "\n{amount} bezahlt",
-    "empty": "Keine Abbuchungen in diesem Zeitraum"
+    "paid": "\n{amount} abgebucht",
+    "empty": "Keine Abbuchungen in diesem Zeitraum",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "Zeitraum",
+      "extended": "18 Monate",
+      "year": "Dieses Jahr",
+      "past12": "Letzte 12 Monate",
+      "next12": "Nächste 12 Monate",
+      "lastYear": "Letztes Jahr",
+      "nextYear": "Nächstes Jahr"
+    },
+    "view": {
+      "bars": "Balkendiagramm",
+      "stream": "Streamgraph"
+    }
   },
   "due": {
-    "title": "Nächste 30 Tage",
+    "title": "Anstehende Abbuchungen",
     "empty": "In den nächsten 30 Tagen ist nichts fällig",
     "thisWeek": "Diese Woche",
     "later": "Später",
@@ -62,15 +76,11 @@
     "good": "Wusstest du?"
   },
   "stmt": {
-    "kicker": "Monatliche Abo-Ausgaben",
-    "vsLastMonth": "ggü. Ende letzten Monats",
-    "annual": "Pro Jahr",
-    "ytd": "Bezahlt {year}",
+    "kicker": "Abo-Ausgaben diesen Monat",
+    "hint": "Abbuchungen vom 1. bis zum Monatsende, bereits abgebucht und anstehend; verglichen mit dem gesamten Vormonat.",
     "perDay": "Pro Tag",
     "active": "Aktiv",
     "share": "{amount}/Mon.\n{pct} %",
-    "caption": "Abo-Sternenhimmel\nBlasengröße zeigt monatliche Kosten",
-    "aria": "{name}, {amount} pro Monat",
-    "loss": "Davon nicht erstatteter Verlust"
+    "aria": "{name}, {amount} pro Monat"
   }
 }

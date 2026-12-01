@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "프로모션 가격이 끝나고 정가로 돌아갑니다",
-    "headline": "{name}이(가) {when} {price}에 갱신됩니다"
+    "headline": "{name}이(가) {when} {price}에 갱신됩니다",
+    "billHeadline": "{name} {when} 청구 {price}"
   },
   "ending": {
     "sub": "{when} 종료, 갱신되지 않음",
@@ -33,8 +34,13 @@
     "headlineUnpaid": "{name}이(가) {sub}을(를) 아직 갚지 않았습니다"
   },
   "balance": {
-    "sub": "잔액 {balance}(으)로는 {date}의 {sub}({amount})을(를) 결제할 수 없습니다",
-    "headline": "{name} 잔액 부족"
+    "sub": "{date}까지 {left}만 남아 {sub}({amount})에 부족합니다",
+    "subSince": "{asOf}에 {calibrated}(으)로 설정, 이후 {spent} 결제됨. {date}까지 {left}만 남아 {sub}({amount})에 부족합니다",
+    "subOver": "잔액이 이미 {left}(으)로 {date}의 {sub}({amount})에 부족합니다",
+    "subForfeit": "{expires}에 {forfeit} 소멸, {date}에는 {left}만 남아 {sub}({amount})에 부족합니다",
+    "headline": "{name} 잔액 부족",
+    "expiring": "{date} 만료, 약 {amount} 소멸 예정",
+    "expiringHeadline": "{name} 잔액 만료 예정"
   },
   "section": {
     "renew": "예정된 결제",
@@ -43,7 +49,8 @@
     "carpool": "공유 플랜 납부",
     "proxy": "대신 결제 미수금",
     "ending": "곧 종료",
-    "month": "이번 달 결제"
+    "month": "이번 달 결제",
+    "contract": "계약 갱신"
   },
   "daily": {
     "subject": "구독 알림: {title}",
@@ -107,5 +114,11 @@
     },
     "emailNotConfigured": "이 서버에는 이메일 발송이 설정되어 있지 않습니다(EMAIL 바인딩과 MAIL_FROM 필요). 다른 채널을 사용하거나 README를 참고하세요."
   },
-  "sender": "Calends"
+  "sender": "Calends",
+  "contract": {
+    "sub": "계약이 {when} 갱신됩니다 ({date})",
+    "endSub": "계약이 {when} 만료됩니다 ({date})",
+    "headline": "{name} 계약이 {when} 갱신됩니다",
+    "endHeadline": "{name} 계약이 {when} 만료됩니다"
+  }
 }

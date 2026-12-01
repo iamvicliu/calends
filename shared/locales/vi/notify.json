@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "Hết giá ưu đãi, trở về giá thường",
-    "headline": "{name} gia hạn {when} với giá {price}"
+    "headline": "{name} gia hạn {when} với giá {price}",
+    "billHeadline": "{name} xuất hóa đơn {when}: {price}"
   },
   "ending": {
     "sub": "Kết thúc {when}, không gia hạn",
@@ -33,8 +34,13 @@
     "headlineUnpaid": "{name} chưa trả lại {sub}"
   },
   "balance": {
-    "sub": "Số dư {balance} không đủ cho {sub} ({amount}) vào {date}",
-    "headline": "Số dư {name} sắp hết"
+    "sub": "Đến {date} chỉ còn {left}, không đủ cho {sub} ({amount})",
+    "subSince": "Đặt thành {calibrated} vào {asOf}, đã trừ {spent} từ đó. Đến {date} chỉ còn {left}, không đủ cho {sub} ({amount})",
+    "subOver": "Số dư đã là {left}, không đủ cho {sub} ({amount}) vào {date}",
+    "subForfeit": "{forfeit} hết hạn ngày {expires}; đến {date} chỉ còn {left}, không đủ trả {sub} ({amount})",
+    "headline": "Số dư {name} sắp hết",
+    "expiring": "Hết hạn {date}; khoảng {amount} sẽ bị mất",
+    "expiringHeadline": "Số dư {name} sắp hết hạn"
   },
   "section": {
     "renew": "Khoản phí sắp tới",
@@ -43,7 +49,8 @@
     "carpool": "Thanh toán gói chia sẻ",
     "proxy": "Tiền trả hộ cần thu lại",
     "ending": "Sắp kết thúc",
-    "month": "Khoản phí tháng này"
+    "month": "Khoản phí tháng này",
+    "contract": "Gia hạn hợp đồng"
   },
   "daily": {
     "subject": "Nhắc nhở gói đăng ký: {title}",
@@ -107,5 +114,11 @@
     },
     "emailNotConfigured": "Máy chủ này chưa cấu hình gửi email (cần binding EMAIL và MAIL_FROM). Hãy dùng kênh khác hoặc xem README."
   },
-  "sender": "Calends"
+  "sender": "Calends",
+  "contract": {
+    "sub": "Hợp đồng gia hạn {when} ({date})",
+    "endSub": "Hợp đồng kết thúc {when} ({date})",
+    "headline": "Hợp đồng {name} gia hạn {when}",
+    "endHeadline": "Hợp đồng {name} kết thúc {when}"
+  }
 }

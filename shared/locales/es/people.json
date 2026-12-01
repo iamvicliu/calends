@@ -10,10 +10,10 @@
       "other": "{count} personas deben"
     },
     "allSettled": "Todos al día",
-    "received": "Cobrado hasta hoy",
+    "received": "Total recibido",
     "receivedSub": "Planes compartidos y pagos por otros",
     "count": "Personas",
-    "countSub": "Planes: {share}\nPagos por otros: {proxy}"
+    "countSub": "Planes: {share}, Pagos por otros: {proxy}"
   },
   "empty": {
     "title": "Aún no hay personas",
@@ -32,19 +32,17 @@
     "proxy": "Pago por otro"
   },
   "item": {
-    "paidUntil": "Pagado hasta {date}",
     "noPay": "Sin pagos aún",
     "owedPeriods": {
       "one": "Debe {count} periodo",
       "other": "Debe {count} periodos"
     },
     "left": "Salió",
-    "ended": "Detenido",
-    "received": "Pagado {amount}"
+    "ended": "Detenido"
   },
   "sheet": {
     "owed": "Pendiente",
-    "received": "Pagado hasta hoy",
+    "received": "Total recibido",
     "last": "Último pago",
     "in": {
       "one": "En {count} plan",
@@ -54,16 +52,15 @@
     "profile": "Perfil",
     "notePh": "p. ej., compañero, paga a fin de mes",
     "color": "Color",
+    "customColor": "Color personalizado",
     "syncFoot": {
       "one": "Los cambios de nombre y contacto se aplican en {count} lugar.",
       "other": "Los cambios de nombre y contacto se aplican en los {count} lugares."
     },
     "merge": "Combinar con",
     "mergePick": "Elegir…",
-    "mergeFoot": "¿La misma persona aparece dos veces? Combínalas para unir sus planes y pagos.",
     "mergeConfirm": "¿Combinar «{from}» con «{into}»? Todos los planes y pagos de {from} pasan a {into}, y se conservan el nombre y contacto de {into}.",
     "merged": "Combinado con {name}",
-    "confirmDelete": "¿Eliminar a «{name}»?",
     "accountMissing": "Esta relación ya no existe. Vuelve a abrir los detalles de la persona."
   },
   "pick": {
@@ -72,19 +69,21 @@
   },
   "field": {
     "person": "Persona",
-    "syncFoot": {
-      "one": "También aparece en {count} lugar más: los cambios de nombre y contacto se aplican ahí también.",
-      "other": "También aparece en {count} lugares más: los cambios de nombre y contacto se aplican ahí también."
-    }
+    "editProfile": "Editar persona",
+    "noContact": "Sin contacto"
   },
   "avatar": {
+    "label": "Avatar",
     "change": "Cambiar avatar",
     "help": "Haz clic, arrastra o pega una imagen PNG, JPEG o WebP (hasta 8 MB).",
     "remove": "Quitar avatar",
-    "removeConfirm": "¿Quitar este avatar? Guarda para aplicar.",
     "fallbackColor": "Color de respaldo"
   },
   "list": {
     "none": "No hay personas que coincidan"
+  },
+  "add": {
+    "saved": "Persona añadida",
+    "exists": "«{name}» ya existe"
   }
 }

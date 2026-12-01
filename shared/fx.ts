@@ -64,38 +64,68 @@ export function convertOn(amount: number, from: string, to: string, date: string
 }
 
 /** 解析两个数据源的响应，统一为大写币种、USD 基准 */
-export function parseCurrencyApi(body: unknown, keep: Set<string>): Record<string, number> | undefined {
+export function parseCurrencyApi(body: unknown, keep?: Set<string>): Record<string, number> | undefined {
   const usd = (body as { usd?: Record<string, number> })?.usd;
   if (!usd) return undefined;
   const out: Record<string, number> = { USD: 1 };
   for (const [k, v] of Object.entries(usd)) {
     const c = k.toUpperCase();
-    if (keep.has(c) && typeof v === 'number' && v > 0) out[c] = v;
+    if ((!keep || keep.has(c)) && typeof v === 'number' && v > 0) out[c] = v;
   }
   return out;
 }
 
-export function parseFrankfurter(body: unknown, keep: Set<string>): Record<string, number> | undefined {
+export function parseFrankfurter(body: unknown, keep?: Set<string>): Record<string, number> | undefined {
   const rates = (body as { rates?: Record<string, number> })?.rates;
   if (!rates) return undefined;
   const out: Record<string, number> = { USD: 1 };
-  for (const [c, v] of Object.entries(rates)) if (keep.has(c) && v > 0) out[c] = v;
+  for (const [c, v] of Object.entries(rates)) if ((!keep || keep.has(c)) && v > 0) out[c] = v;
   return out;
 }
 
-/** 换算到本位币：date 在未来或缺省时用当前汇率 */
+/** 换算到 to（缺省本位币）：date 在未来或缺省时用当前汇率；折算不了（缺汇率）为 NaN，不当成 0 */
+export function toBaseOrNaN(state: AppState, amount: number, ccy: string, date?: string, to = state.settings.baseCurrency): number {
+  return date ? convertOn(amount, ccy, to, date, state.fxHistory, state.fx) : convertOn(amount, ccy, to, '9999-12-31', undefined, state.fx);
+}
+
+type ChargeLike = {
+  amount: number;
+  currency: string;
+  date: string;
+  paidOn?: string;
+  projected: boolean;
+  settled?: { amount: number; currency: string };
+  valuationParts?: ChargeLike[];
+};
+
+/** 一笔扣款的本位币金额：已发生的按扣款当天汇率（记了卡上实扣时按实扣），预测的按当前汇率；缺汇率为 NaN */
+export function chargeBaseOrNaN(state: AppState, c: ChargeLike, to = state.settings.baseCurrency): number {
+  if (c.valuationParts?.length) return c.valuationParts.reduce((total, part) => total + chargeBaseOrNaN(state, part, to), 0);
+  // 分开记的账单按实际缴费那天的汇率（paidOn），不按账单日
+  const day = c.paidOn ?? c.date;
+  // 记了卡上实际扣款时按它算：汇差、手续费都算进真实成本
+  if (c.settled && !c.projected) return toBaseOrNaN(state, c.settled.amount, c.settled.currency, day, to);
+  return toBaseOrNaN(state, c.amount, c.currency, c.projected ? undefined : day, to);
+}
+
+/** 旧口径：同 toBaseOrNaN，但缺汇率时返回 0。新代码用 toBaseOrNaN 并标记不完整 */
 export function toBaseAt(state: AppState, amount: number, ccy: string, date?: string, to = state.settings.baseCurrency): number {
-  const v = date ? convertOn(amount, ccy, to, date, state.fxHistory, state.fx) : convertOn(amount, ccy, to, '9999-12-31', undefined, state.fx);
+  const v = toBaseOrNaN(state, amount, ccy, date, to);
   return Number.isFinite(v) ? v : 0;
 }
 
-/** 一笔扣款的本位币金额：已发生的按扣款当天汇率，预测的按当前汇率 */
-export function chargeValue(
-  state: AppState,
-  c: { amount: number; currency: string; date: string; projected: boolean; settled?: { amount: number; currency: string } },
-  to = state.settings.baseCurrency,
-): number {
-  // 记了卡上实际扣款时按它算：汇差、手续费都算进真实成本
-  if (c.settled && !c.projected) return toBaseAt(state, c.settled.amount, c.settled.currency, c.date, to);
-  return toBaseAt(state, c.amount, c.currency, c.projected ? undefined : c.date, to);
+/** chargeValue() 折算不了（缺汇率）时为 true：那时它返回 0，调用方需要标记不完整而不是当成 0 */
+export function chargeFxMissing(state: AppState, c: ChargeLike, to = state.settings.baseCurrency): boolean {
+  return !Number.isFinite(chargeBaseOrNaN(state, c, to));
+}
+
+/** 旧口径：同 chargeBaseOrNaN，但缺汇率时返回 0。新代码用 chargeBaseOrNaN 并标记不完整 */
+export function chargeValue(state: AppState, c: ChargeLike, to = state.settings.baseCurrency): number {
+  const v = chargeBaseOrNaN(state, c, to);
+  return Number.isFinite(v) ? v : 0;
+}
+
+/** Actual-card amount defaults to the selected account's currency, or base currency when no account currency is known. */
+export function settlementCurrencyOf(state: Pick<AppState, 'methods' | 'settings'>, methodId?: string): string {
+  return state.methods.find((m) => m.id === methodId)?.currency ?? state.settings.baseCurrency;
 }

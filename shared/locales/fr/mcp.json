@@ -9,7 +9,10 @@
     "anyRegion": "Toute région",
     "total": "Total",
     "createCategory": "Catégorie à créer : {name}",
-    "createdCategory": "Catégorie créée : {name}"
+    "createdCategory": "Catégorie créée : {name}",
+    "createPerson": "Sera ajouté aux personnes : {name}",
+    "createdPerson": "Ajouté aux personnes : {name}",
+    "transfer": "Cession"
   },
   "error": {
     "shareFull": "« {name} » est complet ({seats} places)",
@@ -23,6 +26,7 @@
     "needSub": "subscription est obligatoire (id ou nom de l’abonnement)",
     "subNotFound": "Aucun abonnement ne correspond à « {q} ». Essayez d’abord de chercher avec list_subscriptions.",
     "subAmbiguous": "« {q} » correspond à {count} abonnements. Précisez-en un par id : {list}",
+    "subNotExact": "« {q} » n’est ni un id ni le nom complet d’un abonnement ; cette action supprime des données, les noms partiels ne sont pas acceptés. Candidats : {list}",
     "customRange": "period=custom nécessite from et to (AAAA-MM-JJ)",
     "unknownPeriod": "Période inconnue : {period}",
     "unsupportedCurrency": "Devise non prise en charge : {code}",
@@ -50,7 +54,8 @@
     "refundExceedsPaid": "Le total remboursé ne peut pas dépasser le montant payé pour cette période.",
     "refundCurrency": "La devise du remboursement doit être celle de l’abonnement. Utilisez settled pour la carte.",
     "subscriptionEnded": "Cet abonnement est déjà terminé. Ajoutez une nouvelle période pour vous réabonner.",
-    "terminatedReactivate": "Un abonnement désactivé par le fournisseur ne peut pas être réactivé. Utilisez change_plan (resume / nouvelle période).",
+    "lifetimeNoRenewal": "Un achat à vie n'a pas de renouvellement à suspendre ou annuler ; utilisez terminate ou une annulation immédiate datée",
+    "terminatedReactivate": "Une désactivation par le fournisseur ne peut qu'être annulée entièrement, pas changée en un autre type d'arrêt. Utilisez change_plan (resume / nouvelle période) si le service a repris.",
     "needStop": "Un abonnement désactivé nécessite les informations d’arrêt.",
     "invalidPaidThrough": "La date payée doit correspondre à la période de facturation initiale.",
     "invalidStop": "L’arrêt doit correspondre au dernier jour de service ; seul le fournisseur peut motiver une désactivation.",
@@ -58,11 +63,33 @@
     "refundBeforeStop": "La date du remboursement ne peut pas précéder l’arrêt.",
     "paymentOutOfRange": "La date de paiement {date} doit être comprise entre la date de début et aujourd’hui",
     "invalidFirstPeriod": "first_period doit être prorate, full ou free.",
+    "invalidCollectDay": "collect_day doit être plan ou joined.",
     "invalidInput": "Invalid tool input: {field}",
     "invalidTarget": "Target is missing, ambiguous, duplicated or invalid. Read the current records and specify an exact id/index.",
     "references": "This item is still referenced. Supply migrate_to or remove these references first: {references}",
     "staleRecord": "This record changed since the preview. Read and preview again.",
-    "noCategory": "Catégorie introuvable ou ambiguë : {q}. Options : {list}"
+    "noCategory": "Catégorie introuvable ou ambiguë : {q}. Options : {list}",
+    "noPeriods": "Choisissez au moins un paiement, chacun une seule fois",
+    "periodUnknown": "{period} n’est pas une échéance de cette créance",
+    "periodTaken": "L’échéance {period} a déjà un paiement ou une remise",
+    "periodsShort": {
+      "one": "Il ne reste que {count} paiement non réglé, moins que ce que couvre ce règlement",
+      "other": "Il ne reste que {count} paiements non réglés, moins que ce que couvre ce règlement"
+    },
+    "stopDateRequired": "Cet abonnement a commencé ou a été prélevé avant aujourd’hui : la date d’arrêt ne peut pas être aujourd’hui par défaut. Indiquez la date réelle dans at, ou at=null si elle est inconnue.",
+    "unknownStopDetails": "Un arrêt à date inconnue ne peut pas comporter de remboursement ni de motif ; indiquez la date dans at pour les enregistrer.",
+    "transferProxy": "Les abonnements payés pour autrui ne prennent pas de cessions",
+    "transferNotFound": "Aucune cession trouvée le {date}",
+    "notStopped": "Cet abonnement n’est pas arrêté : il n’y a pas d’arrêt à modifier. Pour l’arrêter, utilisez set_status cancel / terminate sans edit.",
+    "editStopDate": "Pour modifier un arrêt, indiquez sa date réelle dans at (omettez at pour garder la date enregistrée). Un arrêt à date inconnue nécessite sa date réelle.",
+    "invalidIcon": "Icône « {value} » invalide : utilisez une URL d’image http(s), un chemin du site comme /ai/claude.svg, ou un emoji ou symbole court.",
+    "badMonth": "Le mois doit être au format YYYY-MM : {month}",
+    "meterNotFound": "Aucun compteur ne correspond à « {q} ». Compteurs : {list}",
+    "readingNotFound": "Aucune entrée d’usage avec l’id « {q} »",
+    "meterLinked": "« {name} » est lié depuis « {owner} » : saisissez les valeurs et renommez-le là-bas",
+    "noMeters": "Cet abonnement n’a pas encore de compteurs ; définissez-les d’abord avec set_meters",
+    "fileSource": "Indiquez une seule source de fichier : content_base64, url ou upload_link.",
+    "fileFetch": "Impossible de télécharger {url}"
   },
   "tool": {
     "get_overview": "Aperçu du registre",
@@ -77,6 +104,7 @@
     "get_insights": "Analyses et rapports",
     "list_events": "Journal des changements",
     "search_app_store": "Rechercher une app",
+    "search_services": "Rechercher un service",
     "get_carpool": "Abonnements partagés",
     "delete_subscription": "Supprimer l’abonnement",
     "set_share": "Gérer le partage",
@@ -96,6 +124,14 @@
     "save_person": "Gérer une personne",
     "get_settings": "Paramètres et préférences du registre",
     "update_settings": "Modifier les paramètres et préférences du registre",
-    "set_proxy": "Gérer les avances"
+    "set_proxy": "Gérer les avances",
+    "save_subscription": "Enregistrer l’abonnement complet",
+    "record_transfer": "Enregistrer ou modifier des cessions",
+    "set_meters": "Définir les compteurs d’usage",
+    "add_readings": "Saisir des données d’usage",
+    "list_files": "Lister les fichiers",
+    "get_file": "Lire un fichier",
+    "upload_file": "Téléverser un fichier",
+    "update_file": "Modifier un fichier"
   }
 }

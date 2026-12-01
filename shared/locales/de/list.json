@@ -33,8 +33,10 @@
     "label": "Sortieren",
     "next": "Nächste Abbuchung",
     "cost": "Monatliche Kosten",
+    "amount": "Betrag",
     "name": "Name",
     "category": "Kategorie",
+    "method": "Zahlungsmethode",
     "start": "Startdatum",
     "asc": "Aufsteigend",
     "desc": "Absteigend"
@@ -54,9 +56,10 @@
     "proxy": "Für andere bezahlt",
     "proxyFor": "Für {name} bezahlt",
     "someone": "jemanden",
-    "parallel": "Parallel"
+    "parallel": "Parallel",
+    "included": "Inklusive",
+    "addon": "Add-on"
   },
-  "saved": "{amount} gespart",
   "col": {
     "name": "Abo",
     "category": "Kategorie",
@@ -64,10 +67,13 @@
     "amount": "Betrag",
     "monthly": "Monatlich",
     "start": "Start",
-    "next": "Nächste Abbuchung"
+    "next": "Nächste Abbuchung",
+    "planPrice": "Tarifpreis",
+    "inBase": "In {ccy}"
   },
   "notCounted": "Nicht mitgezählt",
   "endedOn": "Beendet am {date}",
+  "serviceUntil": "Läuft bis {date}",
   "change": {
     "noMethod": "Zahlungsmethode offen",
     "planned": "Geplant\n",
@@ -111,6 +117,7 @@
     "introShort": "Angebot ",
     "planned": "Geplant",
     "gap": "Unterbrochen",
+    "free": "Testphase / Bonus",
     "earlier": "Früher",
     "later": "Später",
     "backToNow": "Zurück zu heute",
@@ -133,5 +140,8 @@
   "network": {
     "unionpay": "UnionPay"
   },
-  "monthlySame": "Wie der Preis"
+  "monthlySame": "Wie der Preis",
+  "bundle": {
+    "followsParent": "Folgt Hauptabo"
+  }
 }

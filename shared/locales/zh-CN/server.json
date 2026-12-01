@@ -4,6 +4,7 @@
   "invalidItem": "{name}：{error}",
   "notPublic": "这个账本没有公开",
   "idMismatch": "id 不一致",
+  "invalidJson": "请求内容不是有效的 JSON。",
   "invalidMethod": "支付方式无效",
   "invalidBackup": "备份文件无效",
   "refreshFailed": "刷新失败",
@@ -22,15 +23,19 @@
     "wrongCurrentPassword": "当前密码不正确",
     "newPasswordTooShort": "新密码至少 {min} 位",
     "invalidDevice": "无效的设备",
+    "nameRequired": "名称不能为空",
     "cannotRemoveCurrent": "不能移出当前设备，请用「退出登录」",
     "expired": "请求已过期，请重试",
-    "passkeyFailed": "Passkey 校验失败",
-    "passkeyNotBound": "这个 Passkey 没有绑定到本站"
+    "passkeyFailed": "Passkey 校验失败；请先用密码登录，到「设置 → 安全」重新添加",
+    "passkeyRegisterFailed": "Passkey 校验失败",
+    "passkeyNotBound": "这个 Passkey 没有绑定到本站；请先用密码登录，到「设置 → 安全」重新添加"
   },
   "ics": {
     "calName": "订阅扣款",
     "method": "支付：{name}",
-    "alarm": "{name} 即将扣款"
+    "alarm": "{name} 即将扣款",
+    "contract": "{name} 合同续约",
+    "contractEnd": "{name} 合同到期"
   },
   "invalidPerson": "称呼不能为空",
   "personNotFound": "找不到这个人",
@@ -45,5 +50,19 @@
   },
   "invalidAvatar": "图片无效",
   "avatarInvalid": "头像须为不含元数据的正方形 PNG/WebP，最大 128×128、64 KB。上传支持 PNG/JPEG/WebP，最大 8 MB、4000 万像素。",
-  "avatarRosterFull": "人员名册空间已满，请先移除一个头像。"
+  "avatarRosterFull": "人员名册空间已满，请先移除一个头像。",
+  "methodInUse": "这个支付方式仍在使用。请先把引用迁到其他支付方式，或选择清空。",
+  "autobackup": {
+    "badEndpoint": "服务地址无效，需以 https:// 或 http:// 开头",
+    "badBucket": "存储桶名无效",
+    "noCredentials": "请填写 Access Key ID 和 Secret Access Key",
+    "noLogin": "请填写用户名和密码",
+    "noPassphrase": "请设置加密口令",
+    "badKeep": "保留份数需在 1 到 365 之间",
+    "notConfigured": "还没有设置自动备份",
+    "interrupted": "上次备份没有完成",
+    "beforeRestoreFailed": "恢复前的自动备份失败，账本未改动：{error}"
+  },
+  "conflict": "账本刚被别处改过，请刷新后重试",
+  "duplicateId": "导入的订阅 id 重复：{id}"
 }

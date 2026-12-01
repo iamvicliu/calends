@@ -1,23 +1,35 @@
 import type { ReactNode as ComponentChildren } from 'react';
 import { dateFormat } from '../../../shared/intl.ts';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { addDays, addMonths, diffDays } from '../../../shared/billing.ts';
-import { monthLabel } from '../../../shared/format.ts';
+import { monthLabel, numericDate } from '../../../shared/format.ts';
 import { intlLocale, t } from '../../../shared/i18n.ts';
 import './timeline.css';
 import './copy.css';
+import { TailName } from './TailName.tsx';
+import { tooltipPosition } from './tooltip-position.ts';
+
+const kindLabel = (it: Pick<TimelineItem, 'kind'>) => (it.kind ? t(`core.paymentKind.${it.kind}`) : '');
 
 export interface TimelineItem {
   key: string;
   icon: ComponentChildren;
   /** 悬停提示：名称与金额 */
-  tip: string;
+  name: string;
+  amount: string;
+  /** 退款、补差这类非周期记录：提示里金额左边写明类型，不只靠正负号区分 */
+  kind?: 'refund' | 'adjust' | 'failed';
+  /** 折成同一币种的金额，只用来比较大小（按日聚合时决定圆点大小）；缺汇率时为 0 或 NaN */
+  value?: number;
   onClick?: () => void;
 }
 
 export interface TimelineGroup {
   date: string;
   items: TimelineItem[];
+  /** 当天合计（已格式化），按日聚合时显示在提示里 */
+  total?: string;
 }
 
 /** 真实比例：每天固定宽度，疏密如实呈现 */
@@ -25,13 +37,13 @@ const DAY = 12;
 const ICON = 30;
 const LEVELS = 3; // 同一处最多往上叠三层，再多的折成「+N」
 const AXIS = 140;
+const TODAY_CLEAR = 56; // 月份文字中心离「今天」标签中心至少这么远才不重叠（较长的语言也够）
 /** 右端：今天往后一年（未来的扣款看一年就够） */
 const AHEAD_MONTHS = 12;
 /** 只挂载视口附近的图标：按这个宽度分块，滚过一块才重新挑选；两侧各留一块余量 */
 const CHUNK = 1200;
 
 const yearLabel = (d: string) => dateFormat(intlLocale(), { year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
-const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 
 /**
  * 扣款时间线：最左是账本里最早的订阅开始那天，最右是今天往后一年；打开时今天在正中。
@@ -61,7 +73,7 @@ export function Timeline({
     const groups = load(from, to).sort((p, q) => p.date.localeCompare(q.date));
     // 逐个放图标：找最低一层、与该层上一个图标不重叠的位置
     const last = Array<number>(LEVELS).fill(-Infinity);
-    const placed: Array<{ it: TimelineItem; date: string; x: number; level: number }> = [];
+    const placed: Array<{ it: TimelineItem; date: string; x: number; level: number; g?: TimelineGroup }> = [];
     const overflow = new Map<string, number>();
     for (const g of groups) {
       const x = xOf(g.date);
@@ -81,6 +93,25 @@ export function Timeline({
       if (d >= from) months.push({ x: xOf(d), label: d.slice(5, 7) === '01' ? yearLabel(d) : monthLabel(d.slice(0, 7), { year: false }) });
     }
     const monday = (8 - new Date(from).getUTCDay()) % 7;
+    // 稠密判定：图标叠满三层仍放不下（会出现「+N」）时，改成每天只放一个图标——当天金额最大的那笔，
+    // 角上写当天笔数；三层轮流放下每天一个 30px 图标（3 × 12px ≥ 30 + 4），不再出现「+N」。明细放在悬停 / 点按的提示里
+    if (overflow.size) {
+      const worth = (it: TimelineItem) => (Number.isFinite(it.value) ? it.value! : -1);
+      last.fill(-Infinity);
+      placed.length = 0;
+      overflow.clear();
+      for (const g of groups) {
+        const x = xOf(g.date);
+        const it = g.items.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+        const level = last.findIndex((l) => x - l >= ICON + 4);
+        if (level < 0) {
+          overflow.set(g.date, g.items.length);
+          continue;
+        }
+        last[level] = x;
+        placed.push({ it, date: g.date, x, level, g });
+      }
+    }
     return { xOf, placed, overflow, months, dots: [...new Set(placed.map((p) => p.date))], width: xOf(to), monday };
   }, [from, to, load]);
 
@@ -181,6 +212,46 @@ export function Timeline({
 
   const { xOf, placed, overflow, months, dots, width, monday } = layout;
   const near = (x: number) => x >= span[0] && x <= span[1];
+
+  // 按日聚合的提示：悬停 / 聚焦时只读显示；点按（含触屏）后固定，里面的订阅可点开，Esc 或点别处关闭
+  const tipId = useId();
+  const [tip, setTip] = useState<{ g: TimelineGroup; x: number; top: number; bottom: number; pinned: boolean; from: HTMLElement } | null>(null);
+  const tipBox = useRef<HTMLDivElement>(null);
+  const [tipAt, setTipAt] = useState({ left: 8, top: 8 });
+  const showTip = (g: TimelineGroup, el: HTMLElement, pinned: boolean) => {
+    const r = el.getBoundingClientRect();
+    setTip({ g, x: r.left + r.width / 2, top: r.top, bottom: r.bottom, pinned, from: el });
+  };
+  const closeTip = (refocus = false) => {
+    if (refocus) tip?.from.focus();
+    setTip(null);
+  };
+  useLayoutEffect(() => {
+    if (!tip || !tipBox.current) return;
+    setTipAt(tooltipPosition(tip, tipBox.current.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }));
+    if (tip.pinned) tipBox.current.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  }, [tip]);
+  useEffect(() => {
+    if (!tip) return;
+    const hide = () => setTip(null);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeTip(true);
+    };
+    const outside = (e: PointerEvent) => {
+      const n = e.target as Node;
+      if (!tipBox.current?.contains(n) && !tip.from.contains(n)) hide();
+    };
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    window.addEventListener('keydown', key);
+    window.addEventListener('pointerdown', outside, true);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('pointerdown', outside, true);
+    };
+  }, [tip]);
   return (
     <div className="tl" ref={box}>
       <div
@@ -194,7 +265,7 @@ export function Timeline({
         onDragStart={(e) => e.preventDefault()}
         // 在空白处双击回到今天（双击图标不算，那是打开详情）
         onDoubleClick={(e) => {
-          if (!(e.target as Element).closest('.tl-icon')) center(true);
+          if (!(e.target as Element).closest('.tl-icon, .tl-day')) center(true);
         }}
         onClickCapture={(e) => {
           if (drag.current?.moved) e.stopPropagation();
@@ -205,7 +276,8 @@ export function Timeline({
             .filter((m) => near(m.x))
             .map((m) => (
               <i key={m.x} className="tl-month" style={{ left: m.x }}>
-                <span>{m.label}</span>
+                {/* 「今天」标签与月份写在同一高度：离今天太近的月份只留刻度，不叠字 */}
+                {Math.abs(m.x - xOf(today)) >= TODAY_CLEAR && <span>{m.label}</span>}
               </i>
             ))}
           <div className="tl-today" style={{ left: xOf(today) }}>
@@ -213,23 +285,58 @@ export function Timeline({
           </div>
           {placed
             .filter((p) => near(p.x))
-            .map(({ it, date, x, level }) => (
-              <button
-                key={it.key}
-                type="button"
-                className={`tl-icon copy-tooltip ${date < today ? 'past' : ''}`}
-                style={
-                  { left: x - ICON / 2, top: AXIS - 14 - ICON - level * (ICON + 4), '--stem': `${14 + level * (ICON + 4)}px` } as Record<
-                    string,
-                    string | number
+            .map(({ it, date, x, level, g }) => {
+              const style = { left: x - ICON / 2, top: AXIS - 14 - ICON - level * (ICON + 4), '--stem': `${14 + level * (ICON + 4)}px` } as Record<
+                string,
+                string | number
+              >;
+              // 聚合后的一天有多笔：图标是当天最大的一笔，角标写笔数，悬停 / 点按看当天明细
+              if (g && g.items.length > 1)
+                return (
+                  <button
+                    key={`day-${date}`}
+                    type="button"
+                    data-snapshot-keep
+                    className={`tl-icon tl-day ${date < today ? 'past' : ''} ${tip?.g === g ? 'on' : ''}`}
+                    style={style}
+                    aria-label={[numericDate(date), g.total, ...g.items.map((i) => [i.name, kindLabel(i), i.amount].filter(Boolean).join(' '))]
+                      .filter(Boolean)
+                      .join('\n')}
+                    aria-describedby={tip?.g === g ? tipId : undefined}
+                    aria-expanded={tip?.g === g && tip.pinned}
+                    onMouseEnter={(e) => tip?.pinned || showTip(g, e.currentTarget, false)}
+                    onMouseLeave={() => tip?.pinned || setTip(null)}
+                    onFocus={(e) => tip?.pinned || showTip(g, e.currentTarget, false)}
+                    onBlur={(e) => tip?.pinned || tipBox.current?.contains(e.relatedTarget as Node) || setTip(null)}
+                    onClick={(e) => (tip?.g === g && tip.pinned ? closeTip() : showTip(g, e.currentTarget, true))}
                   >
-                }
-                data-tip={`${md(date)}\n${it.tip}`}
-                onClick={() => it.onClick?.()}
-              >
-                {it.icon}
-              </button>
-            ))}
+                    {it.icon}
+                    <span className="tl-count num">{g.items.length}</span>
+                  </button>
+                );
+              // 单笔：悬停 / 聚焦时用同一个浮层提示（只读），点按直接打开详情
+              const one = { date, items: [it] };
+              return (
+                <button
+                  key={it.key}
+                  type="button"
+                  data-snapshot-keep
+                  className={`tl-icon ${date < today ? 'past' : ''}`}
+                  style={style}
+                  aria-label={[numericDate(date), it.name, kindLabel(it), it.amount].filter(Boolean).join('\n')}
+                  onMouseEnter={(e) => tip?.pinned || showTip(one, e.currentTarget, false)}
+                  onMouseLeave={() => tip?.pinned || setTip(null)}
+                  onFocus={(e) => tip?.pinned || showTip(one, e.currentTarget, false)}
+                  onBlur={() => tip?.pinned || setTip(null)}
+                  onClick={() => {
+                    setTip(null);
+                    it.onClick?.();
+                  }}
+                >
+                  {it.icon}
+                </button>
+              );
+            })}
           {[...overflow]
             .filter(([d]) => near(xOf(d)))
             .map(([d, n]) => (
@@ -244,6 +351,55 @@ export function Timeline({
             ))}
         </div>
       </div>
+      {tip &&
+        createPortal(
+          <div
+            ref={tipBox}
+            id={tipId}
+            className={`tl-tip ${tip.pinned ? 'pinned' : ''}`}
+            role={tip.pinned ? 'dialog' : 'tooltip'}
+            // 键盘离开提示（Tab 出去）就收起
+            onBlur={(e) => {
+              const n = e.relatedTarget as Node | null;
+              if (n && !e.currentTarget.contains(n) && !tip.from.contains(n)) setTip(null);
+            }}
+            aria-label={tip.pinned ? numericDate(tip.g.date) : undefined}
+            style={tipAt}
+          >
+            <div className="tl-tip-head">
+              <b>{numericDate(tip.g.date)}</b>
+              {tip.g.total && <b className="num">{tip.g.total}</b>}
+            </div>
+            {tip.g.items.map((it) =>
+              tip.pinned && it.onClick ? (
+                <button
+                  key={it.key}
+                  type="button"
+                  className="tl-tip-row"
+                  onClick={() => {
+                    setTip(null);
+                    it.onClick!();
+                  }}
+                >
+                  <TailName name={it.name} />
+                  <span className="num">
+                    {it.kind && <em className={`tl-kind ${it.kind}`}>{kindLabel(it)}</em>}
+                    {it.amount}
+                  </span>
+                </button>
+              ) : (
+                <div key={it.key} className="tl-tip-row">
+                  <TailName name={it.name} />
+                  <span className="num">
+                    {it.kind && <em className={`tl-kind ${it.kind}`}>{kindLabel(it)}</em>}
+                    {it.amount}
+                  </span>
+                </div>
+              ),
+            )}
+          </div>,
+          document.body,
+        )}
       <button type="button" className="tl-home" onClick={() => center(true)} title={t('editor.timeline.home')}>
         {t('common.today')}
       </button>

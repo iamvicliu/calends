@@ -70,7 +70,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.tag.outputs.skip != 'true'
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: 检查（与 CI 一致）

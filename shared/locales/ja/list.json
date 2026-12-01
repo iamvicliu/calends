@@ -32,8 +32,10 @@
     "label": "並べ替え",
     "next": "次回請求",
     "cost": "月額",
+    "amount": "金額",
     "name": "名前",
     "category": "カテゴリ",
+    "method": "支払い方法",
     "start": "開始日",
     "asc": "昇順",
     "desc": "降順"
@@ -53,9 +55,10 @@
     "proxy": "立て替え",
     "proxyFor": "{name}の立て替え",
     "someone": "誰か",
-    "parallel": "並行"
+    "parallel": "並行",
+    "included": "付帯",
+    "addon": "追加"
   },
-  "saved": "{amount}節約",
   "col": {
     "name": "サブスク",
     "category": "カテゴリ",
@@ -63,10 +66,13 @@
     "amount": "金額",
     "monthly": "月額",
     "start": "開始",
-    "next": "次回請求"
+    "next": "次回請求",
+    "planPrice": "プラン価格",
+    "inBase": "{ccy} 換算"
   },
   "notCounted": "集計対象外",
   "endedOn": "{date}に終了",
+  "serviceUntil": "{date}まで利用可",
   "change": {
     "noMethod": "支払い方法未定",
     "planned": "予定\n",
@@ -106,6 +112,7 @@
     "introShort": "特典 ",
     "planned": "予定",
     "gap": "中断",
+    "free": "トライアル / 特典",
     "earlier": "前へ",
     "later": "次へ",
     "backToNow": "現在に戻る",
@@ -128,5 +135,8 @@
   "network": {
     "unionpay": "銀聯（UnionPay）"
   },
-  "monthlySame": "表示価格と同額"
+  "monthlySame": "表示価格と同額",
+  "bundle": {
+    "followsParent": "親に連動"
+  }
 }

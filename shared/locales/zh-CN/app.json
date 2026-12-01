@@ -8,16 +8,35 @@
     "calendar": "日历",
     "report": "报告",
     "wallet": "钱包",
+    "files": "文件",
     "family": "合租",
     "behalf": "代付",
     "assistant": "助手",
     "ai": "连接",
+    "more": "更多",
+    "label": "主导航",
     "settings": "设置"
+  },
+  "navShort": {
+    "overview": "概览",
+    "list": "订阅",
+    "calendar": "日历",
+    "report": "报告",
+    "wallet": "钱包",
+    "files": "文件",
+    "family": "合租",
+    "behalf": "代付",
+    "assistant": "助手",
+    "ai": "连接",
+    "settings": "设置",
+    "new": "新建",
+    "theme": "主题",
+    "currency": "货币"
   },
   "login": {
     "username": "账号",
     "setupHint": "首次使用，请设置登录密码。",
-    "tagline": "每一笔订阅、每一张卡、每一辆车。",
+    "tagline": "每一笔订阅、每一张卡、每一份合租。",
     "setupToken": "初始化令牌（SETUP_TOKEN）",
     "newPassword": "新密码（至少 8 位）",
     "password": "密码",
@@ -34,11 +53,6 @@
     "new": "新建",
     "search": "搜索",
     "upcoming": "即将扣款",
-    "today": "今天",
-    "tomorrow": "明天",
-    "inDays": {
-      "other": "{count} 天后"
-    },
     "theme": "主题",
     "themeHint": "点击切换：亮色 → 暗色 → 跟随系统"
   },
@@ -81,5 +95,7 @@
     "months": "上一月 / 下一月（年视图切换年份）",
     "today": "回到今天",
     "hint": "输入时或弹层打开时，全局单键快捷键暂停。选择器关闭后才可快捷提交；文本域中的 Enter 保留换行。"
-  }
+  },
+  "crashed": "页面出错了，重新加载后继续。",
+  "reload": "重新加载"
 }

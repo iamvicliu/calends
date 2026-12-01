@@ -139,10 +139,12 @@
 .scope-movements .scope-row {
   align-items: flex-start;
 }
+/* 日期与名称同一行靠右，名称下只留一行说明 */
 .scope-movement-date {
-  display: block;
-  margin-top: 2px;
+  flex-shrink: 0;
+  margin-top: 1px;
   color: var(--label-3);
+  white-space: nowrap;
 }
 .scope-note {
   margin: 8px 0 12px;
@@ -331,6 +333,7 @@
 .cal-mini-negative {
   display: flex;
   flex-direction: column-reverse;
+  align-items: center;
   height: 50%;
   border-bottom: var(--hairline) solid var(--sep);
 }
@@ -340,12 +343,20 @@
 }
 .cal-mini-bars i {
   display: block;
+  width: var(--bar-ratio);
+  max-width: var(--bar-max);
   background: currentColor;
   flex-shrink: 0;
 }
+.cal-mini-positive i:last-child {
+  border-radius: var(--bar-radius) var(--bar-radius) 0 0;
+}
+.cal-mini-negative i:last-child {
+  border-radius: 0 0 var(--bar-radius) var(--bar-radius);
+}
 .cal-mini-bars .forecast {
-  border: var(--hairline) dashed currentColor;
-  background: none;
+  background: var(--unpaid-hatch);
+  box-shadow: var(--unpaid-border);
 }
 .cal-dc-meta {
   min-width: 0;
@@ -380,4 +391,34 @@
 }
 .cal-mini-bars:not(.signed) .cal-mini-negative {
   display: none;
+}
+
+/* Selection-only layout: shared cards, type sizes and timeline capsules. */
+.scope-lifecycle .scope-headline-header {
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+.scope-timeline .gt {
+  --rh: 36px;
+  box-shadow: none;
+  border-radius: 0;
+}
+.scope-timeline .gt-label {
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: var(--fs-1);
+}
+
+.scope-lifecycle .scope-headline .metric-grid {
+  grid-auto-rows: 1fr;
+}
+/* 月度变动：名称一行省略，「原价 → 现价」不在中间断开 */
+.scope-movements .scope-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scope-movements small .num {
+  white-space: nowrap;
 }

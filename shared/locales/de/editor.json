@@ -100,7 +100,18 @@
     "showDomainOff": "Auf der öffentlichen Seite verborgen",
     "tagsPlaceholder": "Mit Leerzeichen trennen",
     "notesPlaceholder": "Notizen (optional)",
-    "pausedAt": "Pausiert ab"
+    "pausedAt": "Pausiert ab",
+    "plan": "Tarif",
+    "iconImported": "URL oder Emoji ersetzt es",
+    "iconImage": "Bildsymbol",
+    "iconUpload": "Hochladen",
+    "iconChange": "Symbol ändern",
+    "iconUploadHelp": "PNG/JPEG/WebP hochladen (max. 8 MB), wird auf 128 px verkleinert; Bild auch per Ziehen oder Einfügen",
+    "iconClear": "Entfernen",
+    "iconUploadInvalid": "Bild nicht verwendbar: PNG/JPEG/WebP bis 8 MB wählen",
+    "iconUploadTooLarge": "Bild ist nach dem Komprimieren noch über 64 KB: ein einfacheres versuchen, etwa ein Logo mit transparentem Hintergrund",
+    "billing": "Zahlung",
+    "settlement": "Rechnungen & Zahlungen"
   },
   "share": {
     "none": "Nur ich",
@@ -111,23 +122,9 @@
     "perHead": "{amount} pro Person",
     "ownerName": "Organisator",
     "ownerPlaceholder": "An wen du zahlst",
-    "seats": "Plätze gesamt (inkl. dir)",
-    "memberN": "Mitglied {n}",
     "perPeriod": "Anteil pro Zeitraum",
     "paidUntil": "Bezahlt bis",
-    "remove": "Entfernen",
-    "addMember": "Mitglied hinzufügen",
-    "manageHint": "Tippe auf ein Mitglied, um der Abo-Regel zu folgen oder Betrag und Zyklus individuell festzulegen",
-    "follows": "Wie Abo",
-    "custom": "Eigen",
-    "nextDue": "Nächste {date}",
-    "editMember": "Bearbeiten",
-    "overdue": {
-      "one": "{count} Tag überfällig",
-      "other": "{count} Tage überfällig"
-    },
-    "dueOn": "Fällig {date}",
-    "confirmRemove": "Löschen"
+    "manageHint": "Nach dem Speichern den Plan unter „Geteilte Abos“ öffnen, um Mitglieder hinzuzufügen und Zahlungen zu erfassen."
   },
   "proxy": {
     "for": "Ich zahle für",
@@ -137,14 +134,15 @@
   },
   "more": {
     "title": "Weitere Optionen",
+    "bundle": "Verknüpfte Abos",
     "intro": "Einführungsangebot",
     "bonus": "Gratiszeit",
     "remind": "Erinnerung",
     "links": "Links",
     "tags": "Tags",
     "notes": "Notizen",
-    "summary": "Einführungsangebot, Gratiszeit, Erinnerung, Links, Tags, Notizen",
-    "summaryLt": "Links, Tags, Notizen"
+    "summary": "Verknüpfte Abos, Einführungsangebot, Gratiszeit, Erinnerung, Links, Tags, Notizen",
+    "summaryLt": "Verknüpfte Abos, Links, Tags, Notizen"
   },
   "intro": {
     "has": "Einführungsangebot",
@@ -170,6 +168,8 @@
       "one": "Standard ({count} Tag vorher)",
       "other": "Standard ({count} Tage vorher)"
     },
+    "defaultSameDay": "Standard (am Fälligkeitstag)",
+    "defaultNever": "Standard (nie)",
     "sameDay": "Am Fälligkeitstag",
     "before": {
       "one": "{count} Tag vorher",
@@ -199,7 +199,13 @@
     "newPrice": "Neuer Preis ({currency})",
     "priceLabel": "Preis",
     "planned": "Noch nicht fix, nur geplant",
-    "plannedHint": "Wird weiterhin in Prognosen berücksichtigt und in den Details als „Geplant“ markiert. Später mit einem Tipp bestätigen oder verwerfen."
+    "plannedHint": "Wird weiterhin in Prognosen berücksichtigt und in den Details als „Geplant“ markiert. Später mit einem Tipp bestätigen oder verwerfen.",
+    "credit": "Ungenutzte {amount} des alten Abos anrechnen",
+    "renewal": "Nächste Abbuchung {date}",
+    "renewalReset": "Neu beginnen",
+    "renewalKeep": "Datum behalten",
+    "firstPay": "Erste Zahlung ({currency})",
+    "adjustPay": "Differenz ({currency})"
   },
   "history": {
     "gapMonths": {
@@ -239,11 +245,25 @@
     },
     "amount": "Betrag ({currency})",
     "refundHint": "Gib den erstatteten Betrag ein; er wird negativ gespeichert",
-    "settled": "Von der Karte abgebucht (optional)",
     "settledCcy": "Kartenwährung",
     "settledAmount": "Kartenbetrag",
-    "blank": "Leer lassen",
-    "freezeHint": "Abbuchungen in dieser Phase werden derzeit aus dem Abrechnungszeitraum geschätzt. Beim Sichern werden die geschätzten Abbuchungen von {amount} bis heute zuerst in Einträge umgewandelt; danach sind die Einträge maßgeblich. Künftige Abbuchungen bleiben unverändert."
+    "orderAmount": "Bestellbetrag",
+    "usageFoot": "Wird dem Abrechnungszeitraum {period} zugeordnet",
+    "earlyHint": "Zählt als vorzeitige Verlängerung: begleicht die Periode vom {settles}, die nächste ist am {next}.",
+    "earlyExtra": "Das ist eine Zusatzgebühr",
+    "earlyMulti": "Mehrere Zeiträume bezahlt? Auf „Getrennt“ umstellen",
+    "earlyTogether": "Zurück zu „Zusammen“",
+    "freezeHint": "Abbuchungen in dieser Phase werden derzeit aus dem Abrechnungszeitraum geschätzt. Beim Sichern werden die geschätzten Abbuchungen von {amount} bis heute zuerst in Einträge umgewandelt; danach sind die Einträge maßgeblich. Künftige Abbuchungen bleiben unverändert.",
+    "method": "Zahlungsmethode",
+    "scopeOne": "Nur diese Abbuchung",
+    "scopePhase": "Dieser Tarif ({count})",
+    "scope": "Gilt für",
+    "split": "Zahlung aufteilen",
+    "unsplit": "Eine Methode",
+    "sources": "Bezahlt mit",
+    "addSource": "Quelle hinzufügen",
+    "splitOk": "Ergibt {amount}",
+    "splitLeft": "Noch zuzuordnen: {amount}"
   },
   "timeline": {
     "home": "Zurück zu heute (oder Zeitleiste doppelklicken)"
@@ -251,6 +271,41 @@
   "ai": {
     "title": "Mit KI ausfüllen",
     "hint": "Beleg, Screenshot oder Text einfügen – der Rest geht automatisch",
-    "go": "Einfügen"
+    "go": "Einfügen",
+    "open": "Assistent öffnen",
+    "setup": "KI-Assistent einrichten, um Belege einzufügen"
+  },
+  "plan": {
+    "choose": {
+      "one": "{count} App-Store-Tarif",
+      "other": "{count} App-Store-Tarife"
+    }
+  },
+  "billing": {
+    "prepaid": "Vorauszahlung",
+    "postpaid": "Nachträglich"
+  },
+  "settlement": {
+    "together": "Zusammen",
+    "separate": "Getrennt"
+  },
+  "bundle": {
+    "parent": "Verknüpft mit",
+    "none": "Keines (eigenständig)",
+    "mode": "Zeitplan",
+    "follow": "Folgt Hauptabo",
+    "independent": "Eigener Zyklus",
+    "followsCycle": "Folgt Hauptabo ({cycle})",
+    "children": "Verknüpfte Abos",
+    "childrenHint": "Enthaltene Vorteile oder Add-ons dieses Abos. Werden beim Speichern verknüpft.",
+    "childrenNone": "Keine verknüpften Abos",
+    "addTitle": "Verknüpftes Abo hinzufügen",
+    "editTitle": "Verknüpftes Abo bearbeiten",
+    "sourceNew": "Neu",
+    "sourceExisting": "Vorhandenes verknüpfen",
+    "chooseSub": "Abo",
+    "priceHint": "0 für einen kostenlosen Vorteil, sonst einen Preis für ein Add-on angeben.",
+    "unlink": "Verknüpfung lösen",
+    "remove": "Entfernen"
   }
 }

@@ -1,4 +1,9 @@
 {
+  "currency": {
+    "SLE": "leone sierra-léonais",
+    "XCG": "Florin caribéen",
+    "ZWG": "Zimbabwe Gold"
+  },
   "bill": {
     "m1": "Mensuel",
     "m3": "Trimestriel",
@@ -7,7 +12,8 @@
     "custom": {
       "one": "Tous les {count} mois",
       "other": "Tous les {count} mois"
-    }
+    },
+    "once": "Unique"
   },
   "cycle": {
     "lifetime": "À vie",
@@ -43,22 +49,40 @@
   "subError": {
     "name": "Le nom est obligatoire",
     "price": "Prix non valide",
+    "paymentCurrency": "La devise du paiement doit correspondre à celle de la formule",
     "start": "Date de début non valide",
     "cycle": "Cycle de facturation non valide",
     "refundAmount": "Saisissez un montant positif et une devise valide",
-    "refundDate": "Indiquez le départ ; le remboursement ne peut précéder l’arrivée"
+    "refundDate": "Indiquez le départ ; le remboursement ne peut précéder l’arrivée",
+    "funding": "Répartition invalide : utilisez au moins deux moyens de paiement différents avec des montants non nuls, sans moyen de paiement unique sur le même paiement",
+    "fundingSum": "La somme des montants répartis doit égaler le montant du paiement",
+    "transfer": "Cession invalide : type, date, montant positif et devise sont requis",
+    "meter": "Compteur invalide : un id unique et un nom sont requis",
+    "reading": "Entrée d’usage invalide : un id unique, une date valide et des valeurs numériques sont requis",
+    "meterLink": "Le compteur lié n’existe pas ou est lui-même lié à un autre compteur",
+    "meterLinkUsed": "« {meter} » est lié depuis « {name} » ; supprimez d’abord ce lien",
+    "readingMeter": "Une entrée d’usage fait référence à un compteur non défini",
+    "bundle": "Lien d’abonnement invalide",
+    "bundleLink": "L’abonnement principal n’existe pas, est payé pour un tiers ou est déjà lié",
+    "bundleProxy": "Un paiement pour un tiers ne peut pas être lié à un abonnement principal",
+    "bundleUsed": "Lié par {names} ; dissociez-les d’abord",
+    "bundleHistory": "La liaison modifierait d’anciens paiements ou périodes de service. Liez à partir de la date voulue via Historique → Changer d’offre.",
+    "bonus": "La date de fin de la période offerte doit être postérieure à la date de début"
   },
   "phase": {
     "switchTooEarly": "La date d’effet doit être postérieure au début de la phase actuelle",
+    "resumeNeedsStopDate": "Saisissez la date d'arrêt réelle et enregistrez avant de reprendre",
     "resumeTooEarly": "La date de reprise ne peut pas précéder la dernière date de fin",
     "prependTooLate": "La phase antérieure doit commencer avant le début de l'abonnement",
-    "prependUntil": "La phase antérieure doit se terminer après son début et au plus tard à la date de début d'origine",
+    "prependUntil": "La phase antérieure doit se terminer après son début et avant la date de début d'origine",
     "priceOutOfRange": "La date du changement de prix ne se trouve dans aucune phase",
     "keepTooEarly": "La date de maintien doit être postérieure à la date du changement",
     "endTooEarly": "La date de fin doit être postérieure au début de cette phase",
+    "endOnNextStart": "La date de fin est le dernier jour de service et ne peut pas tomber le jour où commence la phase suivante ; laissez-la vide ou choisissez la veille pour enchaîner",
     "startOrder": "Le début doit rester strictement entre les débuts des phases voisines.",
     "priceDuplicate": "Un prix existe déjà à cette date",
-    "priceInitial": "Le prix initial ne peut pas être supprimé"
+    "priceInitial": "Le prix initial ne peut pas être supprimé",
+    "upgradeUnavailable": "Ce changement ne peut pas créditer l’ancienne formule : il doit déjà être effectif, dans la même devise et en prépaiement, et l’ancienne formule doit avoir des jours non utilisés. Garder la date de prélèvement exige aussi le même cycle."
   },
   "event": {
     "label": "{region}{price}/{per}",
@@ -102,7 +126,9 @@
     },
     "balance": {
       "title": "{name} ne tiendra pas jusqu’au {date}",
-      "body": "{sub} nécessite {need} ; le solde est d’environ {current}."
+      "body": "{sub} nécessite {need}, il ne restera que {current}.",
+      "bodyOver": "{sub} nécessite {need}, le solde est déjà à {current}.",
+      "bodyToday": "Après le {sub} ({need}) du jour, le solde est de {current}."
     },
     "fx": {
       "title": "{pct} % des dépenses sont en devises étrangères",
@@ -177,7 +203,6 @@
     "refundAmount": "Montant remboursé",
     "refundDate": "Date de remboursement",
     "reason": "Motif (facultatif)",
-    "currencyHint": "Le remboursement utilise {currency}, la devise de l’abonnement. Une autre devise de carte peut être saisie ci-dessous.",
     "refunded": "Remboursé {money}",
     "partial": "Remboursement partiel {money}",
     "unrefunded": "Non remboursé\nPerte {money}",
@@ -202,11 +227,80 @@
     "title": "Règles de renouvellement",
     "chargeLeadDays": "Prélèvement anticipé",
     "cancelLeadDays": "Annulation anticipée",
+    "nextDue": "Prochain prélèvement",
     "hint": "Prélèvement avant le renouvellement, annulation avant ce prélèvement. Indiquez les jours ; 0 signifie aucun. Les périodes restent fixes.",
     "cancelBy": "Date limite d’annulation",
     "invalid": "Saisissez un nombre entier de 0 à 3660 jours.",
     "tooLate": "Le délai d’annulation est dépassé. La prochaine période sera facturée.",
     "cancelReminder": "Annulez avant le {date} pour éviter le prochain prélèvement.",
     "none": "Aucun"
+  },
+  "contract": {
+    "title": "Contrat",
+    "term": "Durée du contrat",
+    "start": "Début du contrat",
+    "renews": "Reconduit à l’échéance",
+    "noticeDays": "Rappel de reconduction",
+    "noticeOff": "Désactivé",
+    "off": "Aucun",
+    "renewsOn": "Le contrat est reconduit le {date}",
+    "endsOn": "Le contrat prend fin le {date}",
+    "renewNotice": "Rappel de reconduction",
+    "endNotice": "Rappel de fin",
+    "renewed": "Contrat reconduit",
+    "renewing": "Reconduction du contrat",
+    "ended": "Contrat terminé",
+    "ending": "Fin du contrat",
+    "invalid": "Durée de contrat invalide : une date de début est requise et elle ne peut pas être plus courte que le cycle de facturation."
+  },
+  "import": {
+    "invalid": "Ce fichier ne peut pas être lu comme des données d’abonnements.",
+    "tooLarge": "Choisissez un fichier de 32 Mo maximum.",
+    "pending": "Cette sauvegarde contient des modifications en attente. Créez d’abord une sauvegarde cohérente de la base.",
+    "currency": "Choisissez la devise ; le symbole est ambigu ou non pris en charge.",
+    "cycle": "Choisissez un cycle de facturation valide.",
+    "price": "Saisissez un montant valide positif ou nul.",
+    "date": "Saisissez une date valide.",
+    "selectUser": "Choisissez un compte dans cette sauvegarde.",
+    "payers": "Payé par",
+    "unknownStart": "La date de début originale est inconnue ; le suivi commence à la date choisie.",
+    "manual": "Renouvellement manuel à l’origine ; importé en pause.",
+    "reviewRequired": "Ouvrez ce fichier via Importer des données pour vérifier les champs.",
+    "badDate": "{field} d’origine « {value} » non reconnu, non importé",
+    "nextDue": "date du prochain paiement",
+    "end": "date de fin"
+  },
+  "fxIncomplete": "Certains montants ne peuvent pas être convertis faute de taux de change ; ce résultat est incomplet.",
+  "fxUnconverted": "Non converti : {amount}",
+  "fxOther": "et {count} autres devises",
+  "paymentKind": {
+    "refund": "Remboursement",
+    "adjust": "Ajustement",
+    "failed": "Échec"
+  },
+  "file": {
+    "charge": "Prélèvement",
+    "bill": "Facture",
+    "paid": "Paiement",
+    "sub": "Documents",
+    "contractTerm": "Contrat du {from} au {until}",
+    "contractOn": "Contrat {date}",
+    "deleted": "Supprimé",
+    "badAnchor": "Rattachement de fichier non valide.",
+    "noSub": "L’abonnement à rattacher est introuvable.",
+    "badType": "Seuls les fichiers PDF, PNG, JPEG et WebP sont pris en charge.",
+    "tooLarge": "Le fichier dépasse 10 Mo.",
+    "empty": "Le fichier est vide.",
+    "full": "Stockage de fichiers plein (limite de {mb} Mo).",
+    "notFound": "Fichier introuvable.",
+    "missing": "Fichier manquant",
+    "noStorage": "Le stockage de fichiers n’est pas activé.",
+    "linkExpired": "Ce lien de fichier a expiré.",
+    "carpoolReceipt": "Encaissement partagé",
+    "proxyReceipt": "Remboursement proxy",
+    "receipt": "Justificatif d’encaissement",
+    "memberFallback": "Membre",
+    "proxyFallback": "Bénéficiaire",
+    "noReceipt": "L’encaissement à associer est introuvable."
   }
 }

@@ -58,6 +58,7 @@ function fixture() {
   const sent: Array<{ to: string; subject: string }> = [];
   let fails = true;
   let failTo = '';
+  let hang = false;
   const env = {
     DB: {
       prepare,
@@ -70,6 +71,8 @@ function fixture() {
     EMAIL: {
       async send(msg: { to: string; subject: string }) {
         sent.push(msg);
+        // 模拟发送途中 Worker 被中止：这次调用永远不会返回
+        if (hang) return new Promise(() => {});
         if (fails || msg.to === failTo) throw new Error('fixture failure');
       },
     },
@@ -83,6 +86,10 @@ function fixture() {
     },
     success() {
       fails = false;
+      hang = false;
+    },
+    hang() {
+      hang = true;
     },
     failOnly(to: string) {
       fails = false;
@@ -142,6 +149,28 @@ test('11. 重试成功即停止，任一渠道成功也不重发给成功渠道'
   }
 });
 
+test('发送途中崩溃留下的 sending 在租约过后会被重新发送，租约内不重复发送', async () => {
+  const f = fixture();
+  try {
+    const st = state();
+    const now = Date.parse('2026-01-01T09:00Z');
+    f.hang();
+    void sendDigest(f.env, st, digest, { now });
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(f.db.prepare('SELECT status FROM notify_log').get()!.status, 'sending');
+    f.success();
+    await runScheduled(f.env, st, now + 5 * 60_000);
+    assert.equal(f.sent.length, 1);
+    await runScheduled(f.env, st, now + 11 * 60_000);
+    assert.equal(f.sent.length, 2);
+    const row = f.db.prepare('SELECT status, attempts FROM notify_log').get()!;
+    assert.equal(row.status, 'sent');
+    assert.equal(row.attempts, 2);
+  } finally {
+    f.db.close();
+  }
+});
+
 test('12. 半小时/45 分钟/负偏移时区在本地 09:00 首轮发送，一天只发送一次', async () => {
   for (const [tz, first] of [
     ['Asia/Kolkata', '2026-01-02T03:30Z'],
@@ -186,8 +215,7 @@ test('12. 半小时/45 分钟/负偏移时区在本地 09:00 首轮发送，一�
 test('12. Cloudflare 与 Docker 都为每刻钟；维护任务每小时只执行一次', async () => {
   const config = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
   assert.ok(config('../wrangler.jsonc').includes('"*/15 * * * *"'));
-  assert.ok(config('../docker/wrangler.docker.jsonc').includes('"*/15 * * * *"'));
-  assert.ok(config('../docker/entrypoint.mjs').includes("encodeURIComponent('*/15 * * * *')"));
+  assert.ok(config('../docker/entrypoint.mjs').includes("const CRON = '*/15 * * * *'"));
   registerHooks({
     load(url, ctx, next) {
       if (url.endsWith('.json')) return { format: 'module', source: `export default ${readFileSync(new URL(url), 'utf8')}`, shortCircuit: true };
@@ -276,7 +304,124 @@ test('合租提醒与首期应收一致，免费首期跳至统一收款日', ()
   assert.ok(!JSON.stringify(buildDaily(st, '2026-10-20') ?? null).includes('Test JJ'));
   assert.ok(JSON.stringify(buildDaily(st, '2027-01-17')).includes('40.67'));
   m.firstPeriod = 'prorate';
-  m.paidUntil = '2027-01-16';
+  m.receipts = [{ id: 'r1', date: '2026-10-20', amount: 19.67, currency: 'CNY', periods: ['2026-10-20'] }];
   assert.ok(JSON.stringify(buildDaily(st, '2027-01-14')).includes('Test JJ'));
   assert.ok(!JSON.stringify(buildDaily(st, '2027-01-20') ?? null).includes('Test JJ'));
 });
+
+test('余额到期作废：提前天数当天提醒，写明到期日与作废金额', () => {
+  const st = state();
+  st.methods = [{ id: 'sim', name: 'Fictional SIM', kind: 'phone', currency: 'PHP', balance: 300, balanceAsOf: '2026-01-01', balanceExpires: '2026-01-31' }];
+  const due = JSON.stringify(buildDaily(st, '2026-01-01'));
+  assert.ok(due.includes('Fictional SIM balance expiring'), due);
+  assert.match(due, /about ₱300\.00 will be forfeited/);
+  // 30/14/7/3/1/0 天档提醒，其余日子与到期后不提醒
+  const on = (d: string) => JSON.stringify(buildDaily(st, d) ?? '').includes('balance expiring');
+  assert.deepEqual(['2026-01-02', '2026-01-17', '2026-01-24', '2026-01-28', '2026-01-30', '2026-01-31', '2026-02-01'].map(on), [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+  ]);
+
+  // 到期后的余额不足提醒：写明作废的钱，不把它说成已扣
+  st.subscriptions = [
+    {
+      id: 'plan',
+      name: 'Fictional data plan',
+      category: 'Tools',
+      tags: [],
+      price: 100,
+      currency: 'PHP',
+      cycle: { unit: 'month', every: 1 },
+      start: '2025-12-05',
+      status: 'active',
+      methodId: 'sim',
+    },
+  ];
+  const short = JSON.stringify(buildDaily(st, '2026-02-02'));
+  assert.match(short, /₱200\.00 expired on Jan 31/, short);
+  assert.doesNotMatch(short, /charged since/);
+
+  // 到期日还没到、断供在到期之后：不足提醒不说「已作废」，也不说「已扣」
+  st.methods[0] = { ...st.methods[0], balanceExpires: '2026-02-10' };
+  const ahead = JSON.stringify(buildDaily(st, '2026-02-03'));
+  assert.match(ahead, /left by Mar 5/, ahead);
+  assert.doesNotMatch(ahead, /expired on|charged since/);
+});
+
+test('默认提醒设为关闭：跟随默认的订阅不提醒，单独设了天数的照常提醒；设置页与订阅提醒共用同一组天数并可关闭', () => {
+  const st = state();
+  st.settings = { ...st.settings, remindDays: -1 };
+  const trial = (id: string, name: string, remindDays?: number) => ({
+    id,
+    name,
+    category: 'Tools',
+    tags: [],
+    price: 10,
+    currency: 'USD',
+    cycle: { unit: 'month' as const, every: 1 },
+    start: '2025-12-01',
+    status: 'trial' as const,
+    trialEnd: '2026-01-02',
+    ...(remindDays == null ? {} : { remindDays }),
+  });
+  st.subscriptions = [trial('a', 'FollowsDefault'), trial('b', 'OwnReminder', 0)];
+  const text = JSON.stringify(buildDaily(st, '2026-01-02'));
+  assert.ok(text.includes('OwnReminder'), text);
+  assert.ok(!text.includes('FollowsDefault'), text);
+  const settings = readFileSync(new URL('../app/src/views/Settings.tsx', import.meta.url), 'utf8');
+  const editor = readFileSync(new URL('../app/src/views/editor/Sections.tsx', import.meta.url), 'utf8');
+  assert.match(settings, /REMIND_DAYS\.map[\s\S]{0,200}\{ value: -1, label: t\('settings\.remind\.never'\) \}/);
+  assert.match(editor, /REMIND_DAYS\.map[\s\S]{0,200}\{ value: '-1', label: t\('editor\.remind\.never'\) \}/);
+  assert.match(editor, /remindDays < 0[\s\S]{0,80}editor\.remind\.defaultNever/);
+});
+
+test('合同续约提醒按合同期自己的提前天数，扣款提醒关掉也照发；ICS 单独成事件', async () => {
+  const st = state();
+  st.settings.remindDays = 3;
+  const insurance = {
+    id: 'ins',
+    name: 'Fictional Insurance',
+    category: 'Insurance',
+    tags: [],
+    price: 120,
+    currency: 'USD',
+    cycle: { unit: 'month' as const, every: 1 },
+    start: '2026-01-17',
+    status: 'active' as const,
+    remindDays: -1,
+    contract: { start: '2026-01-17', term: { unit: 'year' as const, every: 1 }, noticeDays: 30 },
+  };
+  st.subscriptions = [insurance];
+  const daily = buildDaily(st, '2026-12-18');
+  assert.equal(daily?.sections.length, 1);
+  assert.equal(daily!.sections[0].heading, 'Contract renewals');
+  assert.match(daily!.sections[0].rows[0].sub, /Contract renews in 30 days/);
+  assert.match(daily!.title, /Fictional Insurance contract renews in 30 days/);
+  // 提前多天时前一天再提醒一次，其余日子不提醒
+  assert.ok(buildDaily(st, '2027-01-16'));
+  assert.equal(buildDaily(st, '2026-12-19'), undefined);
+  // 不续约：到期提醒按合同最后一天（1-16）倒数，括号里的日期与天数一致
+  st.subscriptions = [{ ...insurance, contract: { ...insurance.contract, renew: 'none' as const } }];
+  assert.equal(buildDaily(st, '2026-12-18'), undefined);
+  assert.match(buildDaily(st, '2026-12-17')!.sections[0].rows[0].sub, /Contract ends in 30 days \(.*16/);
+  // 暂停中续约当天也不提醒
+  st.subscriptions = [{ ...insurance, contract: { ...insurance.contract, noticeDays: 0 }, status: 'paused' as const, pausedAt: '2026-11-01' }];
+  assert.equal(buildDaily(st, '2027-01-17'), undefined);
+  // 没设提前天数不提醒
+  st.subscriptions = [{ ...insurance, contract: { start: '2026-01-17', term: { unit: 'year' as const, every: 1 } } }];
+  assert.equal(buildDaily(st, '2027-01-17'), undefined);
+  const { buildIcs } = await import('../worker/ics.ts');
+  st.subscriptions = [{ ...insurance, start: addMonthsBack(), contract: { ...insurance.contract, start: addMonthsBack() } }];
+  const ics = buildIcs(st, 'https://fictional.example');
+  assert.match(ics, /UID:ins-contract-\d{8}@fictional\.example/);
+  assert.ok(ics.includes('TRIGGER:-P29DT15H'));
+});
+const addMonthsBack = () => {
+  const d = new Date();
+  return `${d.getUTCFullYear() - 1}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-15`;
+};

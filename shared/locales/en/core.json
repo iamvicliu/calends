@@ -1,4 +1,9 @@
 {
+  "currency": {
+    "SLE": "Sierra Leonean Leone",
+    "XCG": "Caribbean guilder",
+    "ZWG": "Zimbabwe Gold"
+  },
   "bill": {
     "m1": "Monthly",
     "m3": "Quarterly",
@@ -7,7 +12,8 @@
     "custom": {
       "one": "Every {count} month",
       "other": "Every {count} months"
-    }
+    },
+    "once": "One-time"
   },
   "cycle": {
     "lifetime": "Lifetime",
@@ -43,22 +49,40 @@
   "subError": {
     "name": "Name is required",
     "price": "Invalid price",
+    "paymentCurrency": "Payment currency must match the plan currency",
     "start": "Invalid start date",
     "cycle": "Invalid billing cycle",
     "refundAmount": "Enter a positive refund amount and a valid currency",
-    "refundDate": "Set a leave date; the refund date cannot precede joining"
+    "refundDate": "Set a leave date; the refund date cannot precede joining",
+    "funding": "Invalid split payment: use at least two different payment methods with non-zero amounts, and no single payment method on the same charge",
+    "fundingSum": "The split amounts must add up to the payment amount",
+    "transfer": "Invalid transfer: type, date, a positive amount and currency are required",
+    "meter": "Invalid meter: each needs a unique id and a name",
+    "reading": "Invalid meter record: each needs a unique id, a valid date and numeric values",
+    "meterLink": "The linked meter does not exist or is itself linked",
+    "meterLinkUsed": "“{meter}” is linked by “{name}”; remove that link first",
+    "readingMeter": "A meter record refers to a meter that is not defined",
+    "bundle": "Invalid linked subscription reference",
+    "bundleLink": "The linked parent subscription does not exist, is a proxy payment, or is itself linked",
+    "bundleProxy": "Proxy payments cannot be linked to a parent subscription",
+    "bundleUsed": "Linked by {names}; unlink them first",
+    "bundleHistory": "Linking would change past charges or service. Link from the link date under History → Switch plan instead.",
+    "bonus": "Free time end date must be after its start date"
   },
   "phase": {
     "switchTooEarly": "The effective date must be after the current phase starts",
+    "resumeNeedsStopDate": "Enter the actual stop date and save before resuming",
     "resumeTooEarly": "The resume date can't be earlier than the last end date",
     "prependTooLate": "The earlier phase must start before the subscription's start date",
-    "prependUntil": "The earlier phase must end after it starts and no later than the original start date",
+    "prependUntil": "The earlier phase must end after it starts and before the original start date",
     "priceOutOfRange": "The price change date isn't within any phase",
     "keepTooEarly": "The keep-until date must be after the switch date",
     "endTooEarly": "The end date must be after this phase's start date",
+    "endOnNextStart": "The end date is the last day of service and can't be the next phase's start date; leave it empty or use the day before to continue into the next phase",
     "startOrder": "Phase starts must stay strictly between the adjacent phase starts.",
     "priceDuplicate": "A price point already exists on this date",
-    "priceInitial": "The initial price cannot be deleted"
+    "priceInitial": "The initial price cannot be deleted",
+    "upgradeUnavailable": "This switch can’t credit the old plan: it must already be in effect, use the same currency and prepaid billing, and the old plan must have unused days left. Keeping the billing date also needs the same cycle."
   },
   "event": {
     "label": "{region}{price}/{per}",
@@ -102,7 +126,9 @@
     },
     "balance": {
       "title": "{name} won't last until {date}",
-      "body": "{sub} needs {need}; the balance is about {current}."
+      "body": "{sub} needs {need}, with only {current} left by then.",
+      "bodyOver": "{sub} needs {need}, and the balance is already {current}.",
+      "bodyToday": "After today's {sub} ({need}), the balance is {current}."
     },
     "fx": {
       "title": "{pct}% of spending is in foreign currencies",
@@ -177,7 +203,6 @@
     "refundAmount": "Refund amount",
     "refundDate": "Refund date",
     "reason": "Reason (optional)",
-    "currencyHint": "Refunds use {currency}, the subscription currency. Record a different card currency below.",
     "refunded": "Refunded {money}",
     "partial": "Partial refund {money}",
     "unrefunded": "No refund\nLoss {money}",
@@ -202,11 +227,80 @@
     "title": "Renewal rules",
     "chargeLeadDays": "Charge in advance",
     "cancelLeadDays": "Cancel in advance",
+    "nextDue": "Next charge date",
     "hint": "Domains often renew days before they expire; Apple subscriptions must be cancelled before the charge. Only the charge date and cancel deadline change; the service period stays the same.",
     "cancelBy": "Cancel by",
     "invalid": "Enter whole numbers from 0 to 3660 days.",
     "tooLate": "The cancellation deadline has passed. The next period will still be charged.",
     "cancelReminder": "Cancel by {date} to avoid the next charge.",
     "none": "None"
+  },
+  "contract": {
+    "title": "Contract",
+    "term": "Contract term",
+    "start": "Contract start",
+    "renews": "Renews at term end",
+    "noticeDays": "Renewal reminder",
+    "noticeOff": "Off",
+    "off": "None",
+    "renewsOn": "Contract renews {date}",
+    "endsOn": "Contract ends {date}",
+    "renewNotice": "Renewal reminder",
+    "endNotice": "End reminder",
+    "renewed": "Contract renewed",
+    "renewing": "Contract renews",
+    "ended": "Contract ended",
+    "ending": "Contract ends",
+    "invalid": "Contract term is invalid: it needs a start date and can't be shorter than the billing cycle."
+  },
+  "import": {
+    "invalid": "This file could not be read as subscription data.",
+    "tooLarge": "Choose a file no larger than 32 MB.",
+    "pending": "This backup has pending database changes. Create a consistent database backup first.",
+    "currency": "Choose the currency; the source symbol is ambiguous or unsupported.",
+    "cycle": "Choose a valid billing cycle.",
+    "price": "Enter a valid non-negative amount.",
+    "date": "Enter a valid date.",
+    "selectUser": "Choose one account from this backup.",
+    "payers": "Paid by",
+    "unknownStart": "Original start date is unknown; recording starts on the selected date.",
+    "manual": "Manual renewal in the source; imported as paused.",
+    "reviewRequired": "Open this file through Import data to review its fields.",
+    "badDate": "Original {field} \"{value}\" was not recognized and was not imported",
+    "nextDue": "next payment date",
+    "end": "end date"
+  },
+  "fxIncomplete": "Some amounts can’t be converted because exchange rates are missing, so this is incomplete.",
+  "fxUnconverted": "Unconverted: {amount}",
+  "fxOther": "and {count} other currencies",
+  "paymentKind": {
+    "refund": "Refund",
+    "adjust": "Adjustment",
+    "failed": "Failed"
+  },
+  "file": {
+    "charge": "Charge",
+    "bill": "Bill",
+    "paid": "Payment",
+    "sub": "Documents",
+    "contractTerm": "Contract {from} to {until}",
+    "contractOn": "Contract {date}",
+    "deleted": "Deleted",
+    "badAnchor": "Invalid file link.",
+    "noSub": "The subscription to link was not found.",
+    "badType": "Only PDF, PNG, JPEG and WebP files are supported.",
+    "tooLarge": "The file is larger than 10 MB.",
+    "empty": "The file is empty.",
+    "full": "File storage is full ({mb} MB limit).",
+    "notFound": "File not found.",
+    "missing": "File missing",
+    "noStorage": "File storage is not enabled.",
+    "linkExpired": "This file link has expired.",
+    "carpoolReceipt": "Shared collection",
+    "proxyReceipt": "Proxy collection",
+    "receipt": "Collection receipt",
+    "memberFallback": "Member",
+    "proxyFallback": "Recipient",
+    "noReceipt": "The collection receipt to link was not found."
   }
 }

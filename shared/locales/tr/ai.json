@@ -56,6 +56,13 @@
     "grokbot": "Grok Bot’ta Ayarlar → Plugins’i açın, bir MCP sunucusu ekleyin ve aşağıdaki ad, URL ve başlığı girin. Grok Bot bulutta çalışır, bu yüzden adres herkese açık olmalı.",
     "http": "Streamable HTTP destekleyen her MCP istemcisi. Bu kısa bir test isteğidir."
   },
+  "via": {
+    "command": "Terminal komutu",
+    "install": "Tek tıkla kurulum",
+    "file": "Yapılandırma dosyası",
+    "settings": "Uygulama ayarları",
+    "http": "Herhangi bir MCP istemcisi"
+  },
   "step": {
     "token": "Token",
     "tokenReady": "“{name}” kullanılıyor, aşağıdaki parçaya eklendi",
@@ -87,6 +94,14 @@
     "people": "Ortak planlar ve başkası adına ödemeler",
     "categories": "Kategoriler",
     "settings": "Ayarlar",
-    "other": "Diğer"
+    "other": "Diğer",
+    "files": "Dosyalar"
+  },
+  "skill": {
+    "title": "Agent Skill (Skills over MCP)",
+    "hint": "/mcp üzerinden (SEP-2640) yerleşik sunulur; diğer istemciler için SKILL.md dosyasını kopyalayın veya indirin.",
+    "copy": "SKILL.md kopyala",
+    "download": "SKILL.md indir",
+    "copied": "SKILL.md kopyalandı"
   }
 }

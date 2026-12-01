@@ -15,6 +15,7 @@ import {
 import type { Env } from './env.ts';
 import { t } from '../shared/i18n.ts';
 import { getKv, getSettings, putKv } from './store.ts';
+import { readJson } from './http.ts';
 
 const COOKIE = 'sid';
 const SESSION_DAYS = 180;
@@ -52,7 +53,7 @@ async function pbkdf2(password: string, salt: string, iterations: number): Promi
 }
 
 /** 定长比较，避免按字节泄露 */
-function constantEqual(a: string, b: string): boolean {
+export function constantEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -99,7 +100,7 @@ export async function isAuthed(req: Request, env: Env): Promise<boolean> {
   const now = Date.now();
   if (!row || row.expires_at <= now) return false;
   if (!row.last_seen_at || now - row.last_seen_at > TOUCH_MS)
-    await env.DB.prepare('UPDATE sessions SET last_seen_at = ?1, ip = ?2 WHERE token_hash = ?3').bind(now, clientIp(req, env), hash).run();
+    await env.DB.prepare('UPDATE sessions SET last_seen_at = ?1, ip = ?2 WHERE token_hash = ?3').bind(now, clientIp(req), hash).run();
   return true;
 }
 
@@ -109,9 +110,8 @@ async function sessionHash(req: Request): Promise<string> {
   return token ? sha256(token) : '';
 }
 
-/** 访客 IP：Cloudflare 上取 cf-connecting-ip；自托管在反向代理后面时，设 TRUST_PROXY=1 才信任 X-Forwarded-For（否则可被伪造来绕过限速） */
-const clientIp = (req: Request, env: Env) =>
-  req.headers.get('cf-connecting-ip') ?? (env.TRUST_PROXY === '1' ? req.headers.get('x-forwarded-for')?.split(',')[0].trim() : undefined) ?? '';
+/** 访客 IP：Cloudflare 自己写 cf-connecting-ip；自托管由 docker/front.mjs 算好后写入，这里不读 X-Forwarded-For */
+const clientIp = (req: Request) => req.headers.get('cf-connecting-ip') ?? '';
 
 /** 只有 https 访问时才给 Cookie 加 Secure，否则局域网里用 http 自托管时浏览器存不下登录状态 */
 const secure = (req: Request) => (new URL(req.url).protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https' ? '; Secure' : '');
@@ -133,7 +133,7 @@ async function startSession(req: Request, env: Env, method: 'password' | 'passke
       await sha256(token),
       now + SESSION_DAYS * 86_400_000,
       (req.headers.get('user-agent') ?? '').slice(0, 300),
-      clientIp(req, env),
+      clientIp(req),
       locationOf(req),
       method,
       now,
@@ -150,9 +150,22 @@ async function startSession(req: Request, env: Env, method: 'password' | 'passke
   );
 }
 
-/** 按 IP 限速：15 分钟内失败 6 次就先锁住 */
+/** 取不到访客 IP 时每次失败的等待：不锁定，只放慢尝试 */
+const NO_IP_DELAY_MS = 750;
+
+/**
+ * 按 IP 限速：15 分钟内失败 6 次就先锁住。
+ * Cloudflare 总带 cf-connecting-ip，Docker 由 docker/front.mjs 写入；只有直接跑 wrangler dev 等情况取不到。
+ * 取不到时所有人会落进同一个桶，锁定会让任何人都能把站长锁在门外，所以不锁，只在每次失败后等一会儿（PBKDF2 本身也有开销）。
+ */
 async function throttle(req: Request, env: Env) {
-  const ip = clientIp(req, env) || 'unknown';
+  const ip = clientIp(req);
+  if (!ip)
+    return {
+      blocked: false,
+      fail: () => new Promise((r) => setTimeout(r, NO_IP_DELAY_MS)),
+      clear: async () => undefined,
+    };
   const now = Date.now();
   const rec = await env.DB.prepare('SELECT fails, window_start FROM login_attempts WHERE ip = ?1').bind(ip).first<{ fails: number; window_start: number }>();
   const fresh = !rec || now - rec.window_start >= WINDOW_MS;
@@ -242,7 +255,7 @@ export async function logoutOthers(req: Request, env: Env): Promise<Response> {
 export async function listSessions(req: Request, env: Env) {
   const mineHash = await sessionHash(req);
   const rows = await env.DB.prepare(
-    'SELECT token_hash, created_at, user_agent, ip, location, method, last_seen_at FROM sessions WHERE expires_at > ?1 ORDER BY COALESCE(last_seen_at, 0) DESC',
+    'SELECT token_hash, created_at, user_agent, ip, location, method, last_seen_at, name FROM sessions WHERE expires_at > ?1 ORDER BY COALESCE(last_seen_at, 0) DESC',
   )
     .bind(Date.now())
     .all<{
@@ -253,6 +266,7 @@ export async function listSessions(req: Request, env: Env) {
       location: string | null;
       method: string | null;
       last_seen_at: number | null;
+      name: string | null;
     }>();
   return rows.results.map((r) => ({
     id: r.token_hash.slice(0, 16),
@@ -263,6 +277,7 @@ export async function listSessions(req: Request, env: Env) {
     method: r.method ?? 'password',
     createdAt: r.created_at.replace(' ', 'T') + 'Z',
     lastSeenAt: r.last_seen_at ? new Date(r.last_seen_at).toISOString() : null,
+    name: r.name ?? '',
   }));
 }
 
@@ -284,6 +299,22 @@ export async function revokeSession(req: Request, env: Env, id: string): Promise
   return Response.json({ ok: true });
 }
 
+/** 设备与 Passkey 的名称：去掉首尾空白，最长 40 个字符（按码点，不切开 emoji）；非字符串返回 null */
+const clipName = (name: unknown) => (typeof name === 'string' ? Array.from(name.trim()).slice(0, 40).join('').trim() : null);
+const cleanName = async (req: Request) => clipName(((await readJson(req)) as { name?: unknown } | null)?.name);
+
+/** 给登录设备起名；清空则回到按浏览器和系统显示 */
+export async function renameSession(req: Request, env: Env, id: string): Promise<Response> {
+  if (!/^[0-9a-f]{16}$/.test(id)) return err(t('server.auth.invalidDevice'));
+  const name = await cleanName(req);
+  if (name === null) return err(t('server.auth.nameRequired'));
+  const r = await env.DB.prepare('UPDATE sessions SET name = ?1 WHERE substr(token_hash, 1, 16) = ?2')
+    .bind(name || null, id)
+    .run();
+  if (!r.meta.changes) return err(t('server.auth.invalidDevice'), 404);
+  return Response.json({ ok: true });
+}
+
 /** 写操作必须同源（SameSite=Lax 之外再加一道） */
 export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get('origin');
@@ -299,11 +330,20 @@ export function sameOrigin(req: Request): boolean {
 // ---------- Passkey ----------
 
 const RP_NAME = 'Calends';
-/** RP 是站点自己的域名；本地开发时 wrangler 会把 URL 改写成线上域名，只好以浏览器的 Origin 为准 */
-const rp = (req: Request, env: Env) => {
+/**
+ * RP 是站点自己的域名，优先取 SITE_URL：Docker 里 wrangler 只走 http，HTTPS 反代后 req.url 的协议对不上浏览器。
+ * 本地开发时 wrangler 会把 URL 改写成线上域名，只好以浏览器的 Origin 为准。
+ */
+export const rp = (req: Request, env: Env) => {
   const o = env.DEV_BYPASS_AUTH === '1' ? req.headers.get('origin') : null;
-  const u = new URL(o ?? req.url);
+  const u = new URL(o || env.SITE_URL || req.url);
   return { rpID: u.hostname, origin: u.origin };
+};
+
+/** 校验失败的具体原因只记服务端日志（如 origin、rpID 不符），返回给浏览器的仍是通用提示 */
+const logPasskeyError = (step: string) => (e: unknown) => {
+  console.warn(`[passkey] ${step} verification failed:`, e instanceof Error ? e.message : e);
+  return undefined;
 };
 
 async function saveChallenge(env: Env, kind: string, challenge: string): Promise<string> {
@@ -315,12 +355,11 @@ async function saveChallenge(env: Env, kind: string, challenge: string): Promise
   return id;
 }
 
-/** 取出并作废一次性挑战 */
-async function takeChallenge(env: Env, id: string, kind: string): Promise<string | undefined> {
-  const row = await env.DB.prepare('SELECT challenge, kind, expires_at FROM auth_challenges WHERE id = ?1')
+/** 取出并作废一次性挑战：单条 DELETE … RETURNING，两个并发请求只有一个能拿到它 */
+export async function takeChallenge(env: Env, id: string, kind: string): Promise<string | undefined> {
+  const row = await env.DB.prepare('DELETE FROM auth_challenges WHERE id = ?1 RETURNING challenge, kind, expires_at')
     .bind(id)
     .first<{ challenge: string; kind: string; expires_at: number }>();
-  await env.DB.prepare('DELETE FROM auth_challenges WHERE id = ?1').bind(id).run();
   return row && row.kind === kind && row.expires_at > Date.now() ? row.challenge : undefined;
 }
 
@@ -348,6 +387,15 @@ export async function listPasskeys(env: Env) {
   return rows.results.map((r) => ({ id: r.id, name: r.name, createdAt: r.created_at, lastUsedAt: r.last_used_at }));
 }
 
+/** Passkey 改名；名称不能为空 */
+export async function renamePasskey(req: Request, env: Env, id: string): Promise<Response> {
+  const name = await cleanName(req);
+  if (!name) return err(t('server.auth.nameRequired'));
+  const r = await env.DB.prepare('UPDATE passkeys SET name = ?1 WHERE id = ?2').bind(name, id).run();
+  if (!r.meta.changes) return err(t('server.auth.invalidDevice'), 404);
+  return Response.json({ ok: true });
+}
+
 export async function deletePasskey(env: Env, id: string): Promise<void> {
   await env.DB.prepare('DELETE FROM passkeys WHERE id = ?1').bind(id).run();
 }
@@ -371,7 +419,7 @@ export async function passkeyRegisterOptions(req: Request, env: Env): Promise<Re
 
 /** 第二步：校验浏览器返回的凭据并保存 */
 export async function passkeyRegisterVerify(req: Request, env: Env): Promise<Response> {
-  const body = (await req.json()) as { challengeId: string; response: RegistrationResponseJSON; name?: string };
+  const body = (await readJson(req)) as { challengeId: string; response: RegistrationResponseJSON; name?: string };
   const expected = await takeChallenge(env, body.challengeId, 'register');
   if (!expected) return err(t('server.auth.expired'));
   const { rpID, origin } = rp(req, env);
@@ -381,24 +429,28 @@ export async function passkeyRegisterVerify(req: Request, env: Env): Promise<Res
     expectedOrigin: origin,
     expectedRPID: rpID,
     requireUserVerification: false,
-  }).catch(() => undefined);
-  if (!v?.verified || !v.registrationInfo) return err(t('server.auth.passkeyFailed'));
+  }).catch(logPasskeyError('register'));
+  if (!v?.verified || !v.registrationInfo) return err(t('server.auth.passkeyRegisterFailed'));
   const c = v.registrationInfo.credential;
   await env.DB.prepare('INSERT INTO passkeys (id, public_key, counter, transports, name) VALUES (?1, ?2, ?3, ?4, ?5)')
-    .bind(
-      c.id,
-      b64url(c.publicKey),
-      c.counter,
-      JSON.stringify(c.transports ?? body.response.response.transports ?? []),
-      (body.name ?? '').trim().slice(0, 40) || 'Passkey',
-    )
+    .bind(c.id, b64url(c.publicKey), c.counter, JSON.stringify(c.transports ?? body.response.response.transports ?? []), clipName(body.name) || 'Passkey')
     .run();
   return Response.json({ ok: true });
 }
 
-/** 用 Passkey 登录：第一步，生成挑战（可发现凭据，不需要先输用户名） */
+/**
+ * 用 Passkey 登录：第一步，生成挑战（可发现凭据，不需要先输用户名）。
+ * 点按钮登录（?mode=button）时列出已绑定的凭据，系统和密码管理器只去找这几条；
+ * 不带 transports 提示：iOS 上第三方密码管理器的凭据也报 internal，提示反而可能把它们筛掉。
+ * 条件式自动填充保持空列表；凭据 ID 不是秘密。
+ */
 export async function passkeyLoginOptions(req: Request, env: Env): Promise<Response> {
-  const options = await generateAuthenticationOptions({ rpID: rp(req, env).rpID, userVerification: 'preferred' });
+  const bound = new URL(req.url).searchParams.get('mode') === 'button' ? (await env.DB.prepare('SELECT id FROM passkeys').all<{ id: string }>()).results : [];
+  const options = await generateAuthenticationOptions({
+    rpID: rp(req, env).rpID,
+    userVerification: 'preferred',
+    ...(bound.length ? { allowCredentials: bound.map((c) => ({ id: c.id })) } : {}),
+  });
   return Response.json({ options, challengeId: await saveChallenge(env, 'login', options.challenge) });
 }
 
@@ -406,13 +458,14 @@ export async function passkeyLoginOptions(req: Request, env: Env): Promise<Respo
 export async function passkeyLoginVerify(req: Request, env: Env): Promise<Response> {
   const th = await throttle(req, env);
   if (th.blocked) return err(t('server.auth.tooMany'), 429);
-  const body = (await req.json()) as { challengeId: string; response: AuthenticationResponseJSON };
+  const body = (await readJson(req)) as { challengeId: string; response: AuthenticationResponseJSON };
   const expected = await takeChallenge(env, body.challengeId, 'login');
   if (!expected) return Response.json({ error: t('server.auth.expired'), code: 'PASSKEY_CHALLENGE_EXPIRED' }, { status: 400 });
   const row = await env.DB.prepare('SELECT * FROM passkeys WHERE id = ?1').bind(body.response.id).first<PasskeyRow>();
   if (!row) {
     await th.fail();
-    return err(t('server.auth.passkeyNotBound'), 401);
+    // 带 code，浏览器据此通知密码管理器这条凭据已作废（WebAuthn Signal API）
+    return Response.json({ error: t('server.auth.passkeyNotBound'), code: 'PASSKEY_NOT_BOUND' }, { status: 401 });
   }
   const { rpID, origin } = rp(req, env);
   const v = await verifyAuthenticationResponse({
@@ -422,7 +475,7 @@ export async function passkeyLoginVerify(req: Request, env: Env): Promise<Respon
     expectedRPID: rpID,
     requireUserVerification: false,
     credential: { id: row.id, publicKey: unb64url(row.public_key), counter: row.counter, transports: row.transports ? JSON.parse(row.transports) : undefined },
-  }).catch(() => undefined);
+  }).catch(logPasskeyError('login'));
   // 签名不对、计数器回退（疑似克隆）等都会在这里被拒绝
   if (!v?.verified) {
     await th.fail();

@@ -2,10 +2,11 @@ import { copyParts } from './copy.tsx';
 import { base } from '../base.ts';
 import type { ReactNode as ComponentChildren } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CURRENCIES } from '../../../shared/format.ts';
 import { locale, t } from '../../../shared/i18n.ts';
-import { ccyFlag, ccyName, FLAGS } from '../display.ts';
-import { Icon } from './ui.tsx';
+import { allCurrencies, ccyFlag, ccyName, FLAGS, usedCurrencies } from '../display.ts';
+import { useStore } from '../store.ts';
+import { Icon } from './icons.tsx';
+import { touchFirst } from './inputs.tsx';
 import { Pop } from './Pop.tsx';
 import { useTextSearch } from '../use-search.ts';
 
@@ -32,6 +33,7 @@ export function Picker<T extends string | number>({
   ariaLabel,
   display,
   search,
+  mark,
 }: {
   value: T;
   options: Array<PickOption<T>>;
@@ -42,10 +44,16 @@ export function Picker<T extends string | number>({
   display?: ComponentChildren;
   /** 是否显示搜索框，缺省超过 12 项时显示 */
   search?: boolean;
+  /** 选中项右侧的标记，缺省为对勾（排序用它显示升降序） */
+  mark?: ComponentChildren;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [hi, setHi] = useState(0);
+  /** 打开时按全部选项定下的宽度：搜索过滤期间不随最长一项伸缩 */
+  const [W, setW] = useState<number>();
+  /** 工具栏按钮的下拉不窄于按钮本身：打开时量一次按钮宽度 */
+  const [minW, setMinW] = useState<number>();
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -68,8 +76,12 @@ export function Picker<T extends string | number>({
         shown.findIndex((o) => o.value === value),
       ),
     );
-    // 弹层打开后把焦点给搜索框（没有搜索框就给列表，方便上下键）
-    requestAnimationFrame(() => (input.current ?? list.current)?.focus({ preventScroll: true }));
+    // 弹层打开后把焦点给搜索框（没有搜索框或触屏时给列表，方便上下键）
+    requestAnimationFrame(() => {
+      ((touchFirst() ? null : input.current) ?? list.current)?.focus({ preventScroll: true });
+      const box = list.current?.closest<HTMLElement>('.pk-pop:not(.mobile)');
+      if (box) setW(box.getBoundingClientRect().width);
+    });
   }, [open]);
   useEffect(() => {
     if (q) setHi(0);
@@ -78,9 +90,14 @@ export function Picker<T extends string | number>({
     list.current?.querySelector<HTMLElement>(`[data-i="${hi}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [hi, open]);
 
+  const toggle = (v: boolean) => {
+    if (v && variant === 'btn') setMinW(btn.current?.offsetWidth);
+    setOpen(v);
+  };
   const close = () => {
     setOpen(false);
     setQ('');
+    setW(undefined);
   };
   const pick = (v: T) => {
     onChange(v);
@@ -100,8 +117,8 @@ export function Picker<T extends string | number>({
         type="button"
         ref={btn}
         className={`pk-btn ${variant} ${open ? 'open' : ''}`}
-        onClick={() => setOpen(!open)}
-        onKeyDown={(e) => !open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOpen(true))}
+        onClick={() => toggle(!open)}
+        onKeyDown={(e) => !open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(true))}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
@@ -116,7 +133,13 @@ export function Picker<T extends string | number>({
         <Icon name="updown" />
       </button>
       {open && (
-        <Pop triggerRef={btn} onClose={close} label={ariaLabel ?? t('picker.choose')} className="cp-pop pk-pop" style={{ height: H }}>
+        <Pop
+          triggerRef={btn}
+          onClose={close}
+          label={ariaLabel ?? t('picker.choose')}
+          className={`cp-pop pk-pop ${variant === 'btn' ? 'pk-pop-fit' : ''}`}
+          style={{ height: H, width: W, minWidth: minW }}
+        >
           <div className="pk-in" onKeyDown={onKey}>
             {searchable && (
               <label className="cp-search">
@@ -140,7 +163,7 @@ export function Picker<T extends string | number>({
                     {o.icon !== undefined && <span className="pk-ico">{o.icon}</span>}
                     <span className="cp-name">{copyParts(o.label)}</span>
                     {o.hint && <span className="cp-code">{o.hint}</span>}
-                    {o.value === value && <Icon name="check" />}
+                    {o.value === value && (mark ?? <Icon name="check" />)}
                   </button>
                 </div>
               ))}
@@ -159,9 +182,10 @@ function CcyFlag({ code }: { code: string }) {
   return <span className="cp-flag">{src ? <img src={src} alt="" loading="lazy" /> : <b>{code.slice(0, 2)}</b>}</span>;
 }
 
-/** 货币选择：国旗 + 中文名 + 代码，人民币、美元置顶 */
+/** 货币选择：国旗 + 名称 + 代码；与侧边栏同一份清单：常用在前，其余为汇率接口支持的全部货币 */
 export function CurrencySelect({ value, onChange, ariaLabel = t('picker.currency') }: { value: string; onChange: (v: string) => void; ariaLabel?: string }) {
-  const list = [...new Set(['CNY', 'USD', ...CURRENCIES, value])];
+  const { state } = useStore();
+  const list = [...new Set([...(state ? usedCurrencies(state) : ['USD', 'CNY']), value, ...allCurrencies(state?.fx.rates)])];
   return (
     <Picker
       value={value}
@@ -176,6 +200,17 @@ export function CurrencySelect({ value, onChange, ariaLabel = t('picker.currency
       }
       options={list.map((c) => ({ value: c, label: ccyName(c), hint: c, icon: <CcyFlag code={c} /> }))}
     />
+  );
+}
+
+/** 不可选的币种标签：外观同 CurrencySelect；箭头隐藏但占位，与同列下拉等宽、数字对齐 */
+export function CurrencyTag({ code }: { code: string }) {
+  return (
+    <span className="pk-btn inline pk-static">
+      <CcyFlag code={code} />
+      <span>{code}</span>
+      <Icon name="updown" />
+    </span>
   );
 }
 

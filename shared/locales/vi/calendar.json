@@ -16,7 +16,6 @@
   "charged": "Đã trừ tiền",
   "monthTotal": "Khoản trừ {month}",
   "count": "{count} khoản",
-  "pending": "Sắp trừ",
   "monthAll": "Tất cả khoản phí {month}",
   "noneMonth": "Không có khoản phí nào trong tháng này",
   "day": "{day}",
@@ -25,5 +24,6 @@
   },
   "pickDay": "Chọn ngày để xem các khoản thu trong ngày",
   "nextCharge": "Lần thu tiếp theo\n{date}",
-  "expandReport": "Mở báo cáo đầy đủ"
+  "expandReport": "Mở báo cáo đầy đủ",
+  "nextBill": "Hóa đơn tiếp theo\n{date}"
 }

@@ -100,7 +100,18 @@
     "showDomainOff": "Oculto en la página pública",
     "tagsPlaceholder": "Separadas por espacios",
     "notesPlaceholder": "Notas (opcional)",
-    "pausedAt": "Fecha de pausa"
+    "pausedAt": "Fecha de pausa",
+    "plan": "Plan",
+    "iconImported": "URL o emoji para reemplazar",
+    "iconImage": "Icono de imagen",
+    "iconUpload": "Subir",
+    "iconChange": "Cambiar icono",
+    "iconUploadHelp": "Sube un PNG/JPEG/WebP (máx. 8 MB), se reduce a 128 px; también puedes arrastrar o pegar una imagen",
+    "iconClear": "Quitar",
+    "iconUploadInvalid": "No se puede usar esta imagen: elige un PNG/JPEG/WebP de hasta 8 MB",
+    "iconUploadTooLarge": "La imagen sigue superando 64 KB tras comprimirla: prueba una más simple, como un logo con fondo transparente",
+    "billing": "Pago",
+    "settlement": "Facturas y pagos"
   },
   "share": {
     "none": "Solo yo",
@@ -111,23 +122,9 @@
     "perHead": "{amount} por persona",
     "ownerName": "Organizador",
     "ownerPlaceholder": "A quién pagas",
-    "seats": "Plazas totales (contigo)",
-    "memberN": "Miembro {n}",
     "perPeriod": "Parte por periodo",
     "paidUntil": "Pagado hasta",
-    "remove": "Quitar",
-    "addMember": "Añadir miembro",
-    "manageHint": "Toca un miembro para seguir la regla del plan o definir una cuota y un ciclo propios",
-    "follows": "Sigue el plan",
-    "custom": "Personalizado",
-    "nextDue": "Próximo {date}",
-    "editMember": "Editar",
-    "overdue": {
-      "one": "{count} día de retraso",
-      "other": "{count} días de retraso"
-    },
-    "dueOn": "Vence {date}",
-    "confirmRemove": "Confirmar"
+    "manageHint": "Tras guardar, abre este plan en Planes compartidos para añadir miembros y registrar cobros."
   },
   "proxy": {
     "for": "Pago por",
@@ -137,14 +134,15 @@
   },
   "more": {
     "title": "Más opciones",
+    "bundle": "Suscripciones vinculadas",
     "intro": "Oferta inicial",
     "bonus": "Tiempo gratis",
     "remind": "Recordatorio",
     "links": "Enlaces",
     "tags": "Etiquetas",
     "notes": "Notas",
-    "summary": "Oferta inicial, tiempo gratis, recordatorio, enlaces, etiquetas, notas",
-    "summaryLt": "Enlaces, etiquetas, notas"
+    "summary": "Suscripciones vinculadas, oferta inicial, tiempo gratis, recordatorio, enlaces, etiquetas, notas",
+    "summaryLt": "Suscripciones vinculadas, enlaces, etiquetas, notas"
   },
   "intro": {
     "has": "Oferta inicial",
@@ -170,6 +168,8 @@
       "one": "Predeterminado ({count} día antes)",
       "other": "Predeterminado ({count} días antes)"
     },
+    "defaultSameDay": "Predeterminado (el día del cobro)",
+    "defaultNever": "Predeterminado (nunca)",
     "sameDay": "El día del cobro",
     "before": {
       "one": "{count} día antes",
@@ -199,7 +199,13 @@
     "newPrice": "Nuevo precio ({currency})",
     "priceLabel": "Precio",
     "planned": "No es definitivo, solo previsto",
-    "plannedHint": "Se sigue contando en las previsiones y aparece como «Previsto» en los detalles. Podrás confirmarlo o cancelarlo con un toque más adelante."
+    "plannedHint": "Se sigue contando en las previsiones y aparece como «Previsto» en los detalles. Podrás confirmarlo o cancelarlo con un toque más adelante.",
+    "credit": "Acreditar {amount} sin usar del plan anterior",
+    "renewal": "Próximo cobro {date}",
+    "renewalReset": "Reiniciar ciclo",
+    "renewalKeep": "Mantener fecha",
+    "firstPay": "Primer pago ({currency})",
+    "adjustPay": "Diferencia ({currency})"
   },
   "history": {
     "gapMonths": {
@@ -239,11 +245,25 @@
     },
     "amount": "Importe ({currency})",
     "refundHint": "Introduce el importe reembolsado; se guarda en negativo",
-    "settled": "Cargado en la tarjeta (opcional)",
     "settledCcy": "Moneda de la tarjeta",
     "settledAmount": "Importe en la tarjeta",
-    "blank": "Dejar en blanco",
-    "freezeHint": "Los cobros de esta fase se estiman ahora a partir del ciclo de facturación. Al guardar, los {amount} cobros estimados hasta hoy se convertirán en registros; a partir de entonces, los registros serán la referencia. Los cobros futuros no cambian."
+    "orderAmount": "Importe del pedido",
+    "usageFoot": "Se registra en el periodo de facturación {period}",
+    "earlyHint": "Cuenta como renovación anticipada: salda el periodo del {settles}, el siguiente es el {next}.",
+    "earlyExtra": "Es un cargo adicional",
+    "earlyMulti": "¿Pagaste varios periodos? Cambiar a «Por separado»",
+    "earlyTogether": "Volver a «Juntos»",
+    "freezeHint": "Los cobros de esta fase se estiman ahora a partir del ciclo de facturación. Al guardar, los {amount} cobros estimados hasta hoy se convertirán en registros; a partir de entonces, los registros serán la referencia. Los cobros futuros no cambian.",
+    "method": "Método de pago",
+    "scopeOne": "Solo este cargo",
+    "scopePhase": "Este plan ({count})",
+    "scope": "Aplicar a",
+    "split": "Dividir pago",
+    "unsplit": "Un solo método",
+    "sources": "Pagado con",
+    "addSource": "Añadir origen",
+    "splitOk": "Suma {amount}",
+    "splitLeft": "Falta asignar: {amount}"
   },
   "timeline": {
     "home": "Volver a hoy (o haz doble clic en la línea de tiempo)"
@@ -251,6 +271,41 @@
   "ai": {
     "title": "Rellenar con IA",
     "hint": "Pega un recibo, una captura o texto y se organiza solo",
-    "go": "Pegar"
+    "go": "Pegar",
+    "open": "Abrir asistente",
+    "setup": "Configura el asistente de IA para pegar recibos"
+  },
+  "plan": {
+    "choose": {
+      "one": "{count} plan de App Store",
+      "other": "{count} planes de App Store"
+    }
+  },
+  "billing": {
+    "prepaid": "Prepago",
+    "postpaid": "Pospago"
+  },
+  "settlement": {
+    "together": "Juntos",
+    "separate": "Por separado"
+  },
+  "bundle": {
+    "parent": "Vinculada a",
+    "none": "Ninguna (independiente)",
+    "mode": "Ciclo",
+    "follow": "Sigue a la principal",
+    "independent": "Independiente",
+    "followsCycle": "Sigue a la principal ({cycle})",
+    "children": "Suscripciones vinculadas",
+    "childrenHint": "Beneficios incluidos o complementos de esta suscripción. Se vinculan al guardar.",
+    "childrenNone": "Sin suscripciones vinculadas",
+    "addTitle": "Añadir suscripción vinculada",
+    "editTitle": "Editar suscripción vinculada",
+    "sourceNew": "Nueva",
+    "sourceExisting": "Vincular existente",
+    "chooseSub": "Suscripción",
+    "priceHint": "Déjalo en 0 para un beneficio incluido, o indica un precio si es un complemento.",
+    "unlink": "Desvincular",
+    "remove": "Quitar"
   }
 }

@@ -1,11 +1,20 @@
+import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { copyParts } from '../components/copy.tsx';
-import { useEffect, useState } from 'react';
+import { FlagBox } from '../components/marks.tsx';
+import { FLAGS } from '../display.ts';
+import { deviceLocation } from '../region.ts';
+import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../../../shared/types.ts';
 import { localTime } from '../../../shared/format.ts';
-import { ask, Cell, Group, Icon, Sheet } from '../components/ui.tsx';
+import { ask, LoadFailed, Sheet } from '../components/overlays.tsx';
+import { Cell, Group } from '../components/ui.tsx';
+import { Icon } from '../components/icons.tsx';
 import { Picker } from '../components/Picker.tsx';
-import { api, registerPasskey, run, saveSettings } from '../store.ts';
+import { api, registerPasskey, saveSettings } from '../store.ts';
+import { run } from '../toast.ts';
+import { composing } from '../keyboard.ts';
 import { t } from '../../../shared/i18n.ts';
+import { renameStart } from '../name-edit.ts';
 
 interface Device {
   id: string;
@@ -16,6 +25,7 @@ interface Device {
   method: string;
   createdAt: string;
   lastSeenAt: string | null;
+  name: string;
 }
 
 interface Security {
@@ -57,14 +67,73 @@ function ago(iso: string | null): string {
   return iso.slice(0, 10);
 }
 
-function DeviceCell({ d, tz, onRevoke }: { d: Device; tz: string; onRevoke: () => void }) {
+/** 点名称即可改名：回车或失焦保存，Esc 取消；保存失败回到输入框。required 时清空等于取消（Passkey），否则交给 onSave（设备回到默认名） */
+function NameEdit({ name, fallback, required, onSave }: { name: string; fallback?: string; required?: boolean; onSave: (name: string) => Promise<unknown> }) {
+  const [draft, setDraft] = useState<string>();
+  const [saving, setSaving] = useState<string>();
+  // Esc 卸载输入框时 Chromium 仍会派发 blur，用它挡掉这次保存
+  const cancelled = useRef(false);
+  // 没起过名时按钮显示默认名（浏览器 · 系统），点开改名也从它开始，和 Passkey 一样带着原名
+  const shown = renameStart(name, fallback);
+  if (draft === undefined)
+    return (
+      <button type="button" className="name-edit" title={t('settings.security.rename')} disabled={saving !== undefined} onClick={() => setDraft(shown)}>
+        {(saving ?? name) || copyParts(fallback)}
+      </button>
+    );
+  const done = () => {
+    if (cancelled.current) return void (cancelled.current = false);
+    const v = draft.trim();
+    setDraft(undefined);
+    // 原样确认默认名不算改名，不把浏览器名写成自定义名
+    if (v === name || v === shown || (required && !v)) return;
+    setSaving(v);
+    let ok = false;
+    void run(() => onSave(v).then(() => (ok = true)), t('settings.toast.saved')).then(() => {
+      setSaving(undefined);
+      if (!ok) setDraft(v);
+    });
+  };
+  return (
+    <input
+      className="name-edit"
+      ref={(el) => {
+        if (el && document.activeElement !== el) {
+          el.focus();
+          el.select();
+        }
+      }}
+      value={draft}
+      placeholder={fallback?.replaceAll('\n', ' ')}
+      aria-label={t('settings.security.rename')}
+      onChange={(e) => setDraft((e.target as HTMLInputElement).value)}
+      onBlur={done}
+      onKeyDown={(e) => {
+        if (composing(e.nativeEvent)) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          (e.target as HTMLInputElement).blur();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          cancelled.current = true;
+          setDraft(undefined);
+        }
+      }}
+    />
+  );
+}
+
+function DeviceCell({ d, tz, onRevoke, onRename }: { d: Device; tz: string; onRevoke: () => void; onRename: (name: string) => Promise<unknown> }) {
   const { browser, os } = describeUA(d.userAgent);
-  const where = [d.location, d.ip].filter(Boolean).join('\n');
+  const ua = [browser, os].filter(Boolean).join('\n');
+  const seen = d.current ? '' : ago(d.lastSeenAt);
+  const loc = deviceLocation(d.location, (cc) => FLAGS.has(cc));
   return (
     <Cell
       label={
         <span>
-          {copyParts([browser, os].filter(Boolean).join('\n'))}
+          <NameEdit name={d.name} fallback={ua} onSave={onRename} />
           {d.current && (
             <span className="pill" style={{ marginLeft: 8, color: 'var(--green)' }}>
               {t('settings.security.thisDevice')}
@@ -72,17 +141,22 @@ function DeviceCell({ d, tz, onRevoke }: { d: Device; tz: string; onRevoke: () =
           )}
         </span>
       }
-      sub={[
-        where,
-        [
-          t(d.method === 'passkey' ? 'settings.security.signedInPasskey' : 'settings.security.signedInPassword', { time: localTime(d.createdAt, tz, true) }),
-          d.current ? '' : ago(d.lastSeenAt),
-        ]
-          .filter(Boolean)
-          .join('\n'),
-      ]
-        .filter(Boolean)
-        .join('\n')}
+      sub={
+        <span className="copy-parts">
+          {d.name && ua.split('\n').map((part) => <span key={part}>{part}</span>)}
+          <span className="dev-loc">
+            <FlagBox cc={loc.cc} />
+            {loc.text}
+          </span>
+          {d.ip && <span>{d.ip}</span>}
+          <span>
+            {t(d.method === 'passkey' ? 'settings.security.signedInPasskey' : 'settings.security.signedInPassword', {
+              time: localTime(d.createdAt, tz, { part: 'date' }),
+            })}
+          </span>
+          {seen && <span>{seen}</span>}
+        </span>
+      }
     >
       {!d.current && (
         <button type="button" className="chip-btn" onClick={onRevoke}>
@@ -108,40 +182,50 @@ function deviceName(): string {
 export function SecurityGroup({ state }: { state: AppState }) {
   const [sec, setSec] = useState<Security>();
   const [pwSheet, setPwSheet] = useState(false);
-  const load = () => api<Security>('/api/auth/security').then(setSec, () => {});
+  const [failed, setFailed] = useState(false);
+  const load = () =>
+    api<Security>('/api/auth/security').then(
+      (v) => {
+        setSec(v);
+        setFailed(false);
+      },
+      () => setFailed(true),
+    );
   useEffect(() => void load(), []);
   const supported = typeof window.PublicKeyCredential === 'function';
   const max = state.settings.maxSessions ?? DEFAULT_MAX;
   const tz = state.settings.timezone;
   return (
     <>
-      <Group title={t('settings.security.title')} foot={supported ? t('settings.security.passkeyFoot') : t('settings.security.passkeyUnsupported')}>
+      <Group title={t('settings.security.title')}>
+        {failed && !sec && <LoadFailed onRetry={() => void load()} />}
         {sec?.passkeys.map((p) => (
           <Cell
             key={p.id}
-            label={p.name}
+            label={
+              <NameEdit
+                name={p.name}
+                required
+                onSave={(name) => api(`/api/auth/passkey/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: JSON.stringify({ name }) }).then(load)}
+              />
+            }
             sub={
               p.lastUsedAt
-                ? t('settings.security.lastUsed', { time: localTime(p.lastUsedAt, tz, true) })
-                : t('settings.security.addedAt', { time: localTime(p.createdAt, tz, true) })
+                ? t('settings.security.lastUsed', { time: localTime(p.lastUsedAt, tz, { part: 'date' }) })
+                : t('settings.security.addedAt', { time: localTime(p.createdAt, tz, { part: 'date' }) })
             }
           >
-            <button
-              type="button"
-              className="chip-btn"
-              onClick={async () =>
-                (await ask(t('settings.security.confirmRemovePasskey', { name: p.name }))) &&
-                run(() => api(`/api/auth/passkey/${encodeURIComponent(p.id)}`, { method: 'DELETE' }).then(load), t('settings.security.removed'))
-              }
+            <ConfirmButton
+              onConfirm={() => run(() => api(`/api/auth/passkey/${encodeURIComponent(p.id)}`, { method: 'DELETE' }).then(load), t('settings.security.removed'))}
             >
               {t('settings.security.remove')}
-            </button>
+            </ConfirmButton>
           </Cell>
         ))}
         {supported && (
           <Cell
             label={
-              <span style={{ color: 'var(--accent)' }}>
+              <span className="icon-text" style={{ color: 'var(--accent)' }}>
                 <Icon name="key" /> {t('settings.security.addPasskey')}
               </span>
             }
@@ -161,10 +245,7 @@ export function SecurityGroup({ state }: { state: AppState }) {
         )}
         <Cell label={t('settings.security.changePassword')} onClick={() => setPwSheet(true)} />
       </Group>
-      <Group
-        title={sec ? t('settings.security.devicesCount', { count: sec.sessions.length }) : t('settings.security.devices')}
-        foot={t('settings.security.devicesFoot')}
-      >
+      <Group title={sec ? t('settings.security.devicesCount', { count: sec.sessions.length }) : t('settings.security.devices')}>
         <Cell label={t('settings.security.maxSessions')}>
           <Picker
             value={max}
@@ -182,6 +263,7 @@ export function SecurityGroup({ state }: { state: AppState }) {
               d={d}
               tz={tz}
               onRevoke={() => run(() => api(`/api/auth/sessions/${d.id}`, { method: 'DELETE' }).then(load), t('settings.security.revoked'))}
+              onRename={(name) => api(`/api/auth/sessions/${d.id}`, { method: 'PATCH', body: JSON.stringify({ name }) }).then(load)}
             />
           ))}
         {sec && sec.sessions.length > 1 && (
@@ -207,8 +289,9 @@ function PasswordSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
   const ok = cur && next.length >= 8 && next === again;
-  const input = (value: string, set: (v: string) => void, placeholder: string, auto: string) => (
-    <input type="password" autoComplete={auto} value={value} placeholder={placeholder} onChange={(e) => set((e.target as HTMLInputElement).value)} />
+  // 「至少 8 位」只写在下方说明里，三个输入框都不放占位提示
+  const input = (value: string, set: (v: string) => void, auto: string) => (
+    <input type="password" autoComplete={auto} value={value} onChange={(e) => set((e.target as HTMLInputElement).value)} />
   );
   return (
     <Sheet
@@ -236,9 +319,9 @@ function PasswordSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
     >
       <div className="stack">
         <Group foot={next && again && next !== again ? t('settings.security.mismatch') : t('settings.security.passwordFoot')}>
-          <Cell label={t('settings.security.currentPassword')}>{input(cur, setCur, '', 'current-password')}</Cell>
-          <Cell label={t('settings.security.newPassword')}>{input(next, setNext, t('settings.security.minLength'), 'new-password')}</Cell>
-          <Cell label={t('settings.security.confirmPassword')}>{input(again, setAgain, '', 'new-password')}</Cell>
+          <Cell label={t('settings.security.currentPassword')}>{input(cur, setCur, 'current-password')}</Cell>
+          <Cell label={t('settings.security.newPassword')}>{input(next, setNext, 'new-password')}</Cell>
+          <Cell label={t('settings.security.confirmPassword')}>{input(again, setAgain, 'new-password')}</Cell>
         </Group>
       </div>
     </Sheet>

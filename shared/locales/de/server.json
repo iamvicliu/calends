@@ -4,6 +4,7 @@
   "invalidItem": "{name}: {error}",
   "notPublic": "Dieses Konto ist nicht öffentlich",
   "idMismatch": "ID stimmt nicht überein",
+  "invalidJson": "Der Anfrageinhalt ist kein gültiges JSON.",
   "invalidMethod": "Ungültige Zahlungsmethode",
   "invalidBackup": "Ungültige Backup-Datei",
   "refreshFailed": "Aktualisierung fehlgeschlagen",
@@ -28,15 +29,19 @@
       "other": "Das neue Passwort muss mindestens {min} Zeichen lang sein"
     },
     "invalidDevice": "Ungültiges Gerät",
+    "nameRequired": "Der Name darf nicht leer sein",
     "cannotRemoveCurrent": "Dieses Gerät kann nicht entfernt werden. Melde dich stattdessen ab.",
     "expired": "Die Anfrage ist abgelaufen. Bitte versuch es erneut.",
-    "passkeyFailed": "Passkey-Überprüfung fehlgeschlagen",
-    "passkeyNotBound": "Dieser Passkey ist für diese Website nicht registriert"
+    "passkeyFailed": "Passkey-Überprüfung fehlgeschlagen. Melde dich mit deinem Passwort an und füge ihn unter Einstellungen → Sicherheit erneut hinzu",
+    "passkeyRegisterFailed": "Passkey-Überprüfung fehlgeschlagen",
+    "passkeyNotBound": "Dieser Passkey ist für diese Website nicht registriert. Melde dich mit deinem Passwort an und füge ihn unter Einstellungen → Sicherheit erneut hinzu"
   },
   "ics": {
     "calName": "Abo-Abbuchungen",
     "method": "Zahlung: {name}",
-    "alarm": "{name} verlängert sich bald"
+    "alarm": "{name} verlängert sich bald",
+    "contract": "Vertrag von {name} verlängert sich",
+    "contractEnd": "Vertrag von {name} endet"
   },
   "invalidPerson": "Name ist erforderlich",
   "personNotFound": "Person nicht gefunden",
@@ -54,5 +59,19 @@
   },
   "invalidAvatar": "Ungültiges Bild",
   "avatarInvalid": "Quadratisches PNG/WebP ohne Metadaten, bis 128×128 und 64 KB. Uploads: PNG/JPEG/WebP bis 8 MB und 40 Megapixel.",
-  "avatarRosterFull": "Die Personenliste ist voll. Entferne zuerst ein Profilbild."
+  "avatarRosterFull": "Die Personenliste ist voll. Entferne zuerst ein Profilbild.",
+  "methodInUse": "Diese Zahlungsmethode wird noch verwendet. Verschiebe ihre Verweise zuerst auf eine andere Methode oder leere sie.",
+  "autobackup": {
+    "badEndpoint": "Ungültiger Endpunkt; er muss mit https:// oder http:// beginnen",
+    "badBucket": "Ungültiger Bucket-Name",
+    "noCredentials": "Access Key ID und Secret Access Key eingeben",
+    "noLogin": "Benutzername und Passwort eingeben",
+    "noPassphrase": "Eine Verschlüsselungs-Passphrase festlegen",
+    "badKeep": "Aufbewahren muss zwischen 1 und 365 liegen",
+    "notConfigured": "Automatische Sicherung ist nicht eingerichtet",
+    "interrupted": "Die letzte Sicherung wurde nicht abgeschlossen",
+    "beforeRestoreFailed": "Die Sicherung vor der Wiederherstellung ist fehlgeschlagen; das Konto ist unverändert: {error}"
+  },
+  "conflict": "Das Konto wurde gerade an anderer Stelle geändert. Bitte neu laden und erneut versuchen.",
+  "duplicateId": "Doppelte Abo-ID im Import: {id}"
 }

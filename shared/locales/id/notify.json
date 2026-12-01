@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "Harga promo berakhir, kembali ke harga normal",
-    "headline": "{name} diperpanjang {when} seharga {price}"
+    "headline": "{name} diperpanjang {when} seharga {price}",
+    "billHeadline": "{name} ditagih {when}: {price}"
   },
   "ending": {
     "sub": "Berakhir {when}, tidak diperpanjang",
@@ -33,8 +34,13 @@
     "headlineUnpaid": "{name} belum mengganti {sub}"
   },
   "balance": {
-    "sub": "Saldo {balance} tidak cukup untuk {sub} ({amount}) pada {date}",
-    "headline": "Saldo {name} menipis"
+    "sub": "Hanya tersisa {left} pada {date}, tidak cukup untuk {sub} ({amount})",
+    "subSince": "Diatur ke {calibrated} pada {asOf}, {spent} terpotong sejak itu. Hanya tersisa {left} pada {date}, tidak cukup untuk {sub} ({amount})",
+    "subOver": "Saldo sudah {left}, tidak cukup untuk {sub} ({amount}) pada {date}",
+    "subForfeit": "{forfeit} hangus pada {expires}; pada {date} hanya tersisa {left}, tidak cukup untuk {sub} ({amount})",
+    "headline": "Saldo {name} menipis",
+    "expiring": "Kedaluwarsa {date}; sekitar {amount} akan hangus",
+    "expiringHeadline": "Saldo {name} akan kedaluwarsa"
   },
   "section": {
     "renew": "Tagihan mendatang",
@@ -43,7 +49,8 @@
     "carpool": "Pembayaran paket bersama",
     "proxy": "Talangan yang belum diganti",
     "ending": "Segera berakhir",
-    "month": "Tagihan bulan ini"
+    "month": "Tagihan bulan ini",
+    "contract": "Perpanjangan kontrak"
   },
   "daily": {
     "subject": "Pengingat langganan: {title}",
@@ -107,5 +114,11 @@
     },
     "emailNotConfigured": "Email belum diatur di server ini (perlu binding EMAIL dan MAIL_FROM). Gunakan kanal lain atau lihat README."
   },
-  "sender": "Calends"
+  "sender": "Calends",
+  "contract": {
+    "sub": "Kontrak diperpanjang {when} ({date})",
+    "endSub": "Kontrak berakhir {when} ({date})",
+    "headline": "Kontrak {name} diperpanjang {when}",
+    "endHeadline": "Kontrak {name} berakhir {when}"
+  }
 }

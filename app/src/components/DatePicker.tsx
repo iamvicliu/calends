@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { dateFormat } from '../../../shared/intl.ts';
 import { addDays, addMonths, parseDay } from '../../../shared/billing.ts';
-import { monthLabel, weekdayShort } from '../../../shared/format.ts';
+import { cnDateFull, dateOrder, datePattern, monthLabel, numericDate, weekdayShort } from '../../../shared/format.ts';
 import { intlLocale, t } from '../../../shared/i18n.ts';
 import { parseDateInput } from '../../../shared/date-input.ts';
 import { getState, today as todayOf } from '../store.ts';
-import { IconButton, Icon } from './ui.tsx';
+import { IconButton } from './ui.tsx';
+import { Icon } from './icons.tsx';
 import { Pop } from './Pop.tsx';
 import { Picker } from './Picker.tsx';
 
@@ -19,6 +20,17 @@ function grid(month: string): string[] {
   const dow = (new Date(parseDay(first)).getUTCDay() - weekStart() + 7) % 7;
   const start = addDays(first, -dow);
   return Array.from({ length: 42 }, (_, i) => addDays(start, i));
+}
+
+/** 「2026年」「2026」：年份按当前语言写 */
+const yearLabel = (year: number) => dateFormat(intlLocale(), { year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, 0, 1)));
+
+/** 当前语言里年、月谁在前：中日韩「2026年10月」，英文等「Oct 2026」 */
+function ymOrder(): Array<'year' | 'month'> {
+  const parts = dateFormat(intlLocale(), { year: 'numeric', month: 'short', timeZone: 'UTC' }).formatToParts(new Date(Date.UTC(2026, 9, 1)));
+  const year = parts.findIndex((p) => p.type === 'year');
+  const month = parts.findIndex((p) => p.type === 'month');
+  return year < month ? ['year', 'month'] : ['month', 'year'];
 }
 
 /** 年份下拉覆盖 1970 到今年后 20 年，并纳入已有值/输入值的年份；输入框本身不受窗口限制。 */
@@ -43,6 +55,7 @@ export function DatePicker({
   min,
   max,
   ariaLabel,
+  compact,
 }: {
   value?: string;
   onChange: (v: string | undefined) => void;
@@ -51,6 +64,8 @@ export function DatePicker({
   min?: string;
   max?: string;
   ariaLabel?: string;
+  /** 窄位置（如两个日期并排）用数字短格式：中文 2026/10/25，英文 10/25/2026 */
+  compact?: boolean;
 }) {
   const today = todayOf();
   const [open, setOpen] = useState(false);
@@ -59,6 +74,8 @@ export function DatePicker({
   const [draft, setDraft] = useState(value ?? '');
   const [error, setError] = useState<string>();
   const [editing, setEditing] = useState(false);
+  // 进入输入模式时沿用日期按钮当时的宽度，切换前后不跳宽
+  const [editWidth, setEditWidth] = useState<number>();
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLSpanElement>(null);
   const errorId = useId();
@@ -81,6 +98,8 @@ export function DatePicker({
     const onKey = (e: KeyboardEvent) => {
       const target = e.target;
       if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) return;
+      // 年/月下拉列表展开时，方向键、回车、Esc 都留给下拉列表自己处理
+      if (document.querySelector('.pk-pop')) return;
       if (e.key === 'Escape') {
         e.stopPropagation();
         setOpen(false);
@@ -94,6 +113,8 @@ export function DatePicker({
         setMonth(n.slice(0, 7));
       }
       if (e.key === 'Enter') {
+        // 焦点落在头部年/月/翻月按钮、日期格或底部按钮上时，让按钮自身处理回车
+        if (target instanceof HTMLElement && target.closest('.dp-head, .dp-foot, .dp-day')) return;
         e.preventDefault();
         pick(cursor);
       }
@@ -101,6 +122,14 @@ export function DatePicker({
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [open, cursor]);
+
+  /** 切换显示的年/月时同步移动键盘光标到新月份，避免回车误选旧月份的日期 */
+  const jumpMonth = (nextMonth: string) => {
+    setMonth(nextMonth);
+    const day = Number(cursor.slice(8)) || 1;
+    const last = Number(addDays(addMonths(nextMonth + '-01', 1), -1).slice(8));
+    setCursor(`${nextMonth}-${String(Math.min(day, last)).padStart(2, '0')}`);
+  };
 
   const toggle = () => {
     if (!open) {
@@ -111,9 +140,11 @@ export function DatePicker({
     setOpen(!open);
   };
   const startEditing = () => {
+    setEditWidth(trigger.current?.offsetWidth || undefined);
     setOpen(false);
     setError(undefined);
-    setDraft(value ?? '');
+    // 按当前语言的数字日期预填（en-AU「19/11/2026」、zh-CN「2026/11/19」），与显示一致
+    setDraft(value ? numericDate(value, { year: true }) : '');
     setEditing(true);
   };
   const disabled = (d: string) => (!!min && d < min) || (!!max && d > max);
@@ -136,7 +167,7 @@ export function DatePicker({
       setEditing(false);
       return;
     }
-    const parsed = parseDateInput(draft);
+    const parsed = parseDateInput(draft, dateOrder());
     if (!parsed) {
       setError(t('picker.date.invalid'));
       return;
@@ -161,11 +192,12 @@ export function DatePicker({
   return (
     <div className="dp">
       {editing ? (
-        <span className={`dp-btn editing ${error ? 'invalid' : ''}`}>
+        // data-submit=""：回车在这里提交日期，不要越过它去点弹窗的「完成」（会丢掉还没提交的输入）
+        <span className={`dp-btn editing ${error ? 'invalid' : ''}`} style={editWidth ? { width: editWidth } : undefined} data-submit="">
           <input
             ref={input}
             value={draft}
-            placeholder={placeholder}
+            placeholder={datePattern()}
             aria-label={ariaLabel ?? t('picker.date.placeholder')}
             aria-invalid={!!error}
             aria-describedby={error ? errorId : undefined}
@@ -195,32 +227,26 @@ export function DatePicker({
           </IconButton>
         </span>
       ) : (
+        // 外层只是外观；打开月历的是里面的按钮，手动输入是并排的另一个按钮，不再互相嵌套。
+        // 点外层空白处（内边距、间隙）仍然打开月历，与之前整块可点一致。
         <span
           ref={trigger}
           className={`dp-btn ${draft ? '' : 'empty'} ${open ? 'open' : ''} ${error ? 'invalid' : ''}`}
-          role="button"
-          tabIndex={0}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={toggle}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggle();
-            }
+          onClick={(e) => {
+            if (e.target !== e.currentTarget) return;
+            // 包在 <label> 里时阻止 label 再把点击转给内层按钮，否则月历开了又立刻关上
+            e.preventDefault();
+            toggle();
           }}
         >
-          <Icon name="cal" />
-          <span className="dp-val">{draft || placeholder}</span>
-          <IconButton
-            className="dp-edit"
-            aria-label={t('picker.date.type')}
-            tabIndex={-1}
-            onClick={(e) => {
-              e.stopPropagation();
-              startEditing();
-            }}
-          >
+          <button type="button" className="dp-open" aria-haspopup="dialog" aria-expanded={open} onClick={toggle}>
+            <Icon name="cal" />
+            {/* 显示按当前语言写日期（中文「2026年10月25日」）；手动输入时仍可填 2026-10-25 等格式 */}
+            <span className="dp-val">
+              {draft ? (ISO.test(draft) ? (compact ? numericDate(draft, { year: true }) : cnDateFull(draft)) : draft) : placeholder}
+            </span>
+          </button>
+          <IconButton className="dp-edit" aria-label={t('picker.date.type')} tabIndex={-1} onClick={startEditing}>
             <Icon name="edit" />
           </IconButton>
         </span>
@@ -232,41 +258,38 @@ export function DatePicker({
       )}
       {open && (
         <Pop triggerRef={trigger} onClose={() => setOpen(false)} label={t('picker.date.placeholder')}>
+          {/* 两端箭头只切月份（跨年自动进位）；年、月下拉居中，顺序跟随语言习惯（中文年在前，英文月在前） */}
           <div className="dp-head">
-            <span className="dp-step">
-              <IconButton className="dp-nav dp-nav-sm" aria-label={t('picker.date.prev')} onClick={() => setMonth(addMonths(month + '-01', -12).slice(0, 7))}>
-                <Icon name="left" />
-              </IconButton>
-              <Picker
-                value={y}
-                ariaLabel={t('picker.date.year')}
-                onChange={(v) => setMonth(`${v}-${month.slice(5)}`)}
-                options={years.map((year) => ({
-                  value: year,
-                  label: dateFormat(intlLocale(), { year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, 0, 1))),
-                }))}
-              />
-              <IconButton className="dp-nav dp-nav-sm" aria-label={t('picker.date.next')} onClick={() => setMonth(addMonths(month + '-01', 12).slice(0, 7))}>
-                <Icon name="right" />
-              </IconButton>
+            <IconButton className="dp-nav" aria-label={t('picker.date.prev')} onClick={() => jumpMonth(addMonths(month + '-01', -1).slice(0, 7))}>
+              <Icon name="left" />
+            </IconButton>
+            <span className="dp-ym">
+              {ymOrder().map((part) =>
+                part === 'year' ? (
+                  <Picker
+                    key="year"
+                    value={y}
+                    ariaLabel={t('picker.date.year')}
+                    onChange={(v) => jumpMonth(`${v}-${month.slice(5)}`)}
+                    options={years.map((year) => ({ value: year, label: yearLabel(year) }))}
+                  />
+                ) : (
+                  <Picker
+                    key="month"
+                    value={m}
+                    ariaLabel={t('picker.date.month')}
+                    onChange={(v) => jumpMonth(`${month.slice(0, 4)}-${String(v).padStart(2, '0')}`)}
+                    options={Array.from({ length: 12 }, (_, i) => {
+                      const ym = `${month.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`;
+                      return { value: i + 1, label: monthLabel(ym, { year: false }) };
+                    })}
+                  />
+                ),
+              )}
             </span>
-            <span className="dp-step dp-month-select">
-              <IconButton className="dp-nav dp-nav-sm" aria-label={t('picker.date.prev')} onClick={() => setMonth(addMonths(month + '-01', -1).slice(0, 7))}>
-                <Icon name="left" />
-              </IconButton>
-              <Picker
-                value={m}
-                ariaLabel={t('picker.date.month')}
-                onChange={(v) => setMonth(`${month.slice(0, 4)}-${String(v).padStart(2, '0')}`)}
-                options={Array.from({ length: 12 }, (_, i) => {
-                  const ym = `${month.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`;
-                  return { value: i + 1, label: monthLabel(ym, { year: false }) };
-                })}
-              />
-              <IconButton className="dp-nav dp-nav-sm" aria-label={t('picker.date.next')} onClick={() => setMonth(addMonths(month + '-01', 1).slice(0, 7))}>
-                <Icon name="right" />
-              </IconButton>
-            </span>
+            <IconButton className="dp-nav" aria-label={t('picker.date.next')} onClick={() => jumpMonth(addMonths(month + '-01', 1).slice(0, 7))}>
+              <Icon name="right" />
+            </IconButton>
           </div>
           <div className="dp-grid">
             {dows().map((d) => (

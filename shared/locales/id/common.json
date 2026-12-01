@@ -2,6 +2,7 @@
   "save": "Simpan",
   "cancel": "Batal",
   "confirm": "Konfirmasi",
+  "confirmDelete": "Yakin hapus?",
   "confirmTitle": "Yakin?",
   "delete": "Hapus",
   "done": "Selesai",
@@ -10,5 +11,6 @@
   "clear": "Hapus",
   "today": "Hari ini",
   "other": "Lainnya",
-  "search": "Cari"
+  "search": "Cari",
+  "back": "Kembali"
 }

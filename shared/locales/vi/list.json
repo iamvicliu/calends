@@ -32,8 +32,10 @@
     "label": "Sắp xếp",
     "next": "Lần trừ tiền tới",
     "cost": "Chi phí hằng tháng",
+    "amount": "Số tiền",
     "name": "Tên",
     "category": "Danh mục",
+    "method": "Phương thức thanh toán",
     "start": "Ngày bắt đầu",
     "asc": "Tăng dần",
     "desc": "Giảm dần"
@@ -53,9 +55,10 @@
     "proxy": "Trả hộ",
     "proxyFor": "Trả hộ {name}",
     "someone": "ai đó",
-    "parallel": "Song song"
+    "parallel": "Song song",
+    "included": "Đi kèm",
+    "addon": "Mua thêm"
   },
-  "saved": "Tiết kiệm {amount}",
   "col": {
     "name": "Gói đăng ký",
     "category": "Danh mục",
@@ -63,10 +66,13 @@
     "amount": "Số tiền",
     "monthly": "Hằng tháng",
     "start": "Bắt đầu",
-    "next": "Lần trừ tiền tới"
+    "next": "Lần trừ tiền tới",
+    "planPrice": "Giá gói",
+    "inBase": "Quy đổi {ccy}"
   },
   "notCounted": "Không tính",
   "endedOn": "Kết thúc {date}",
+  "serviceUntil": "Dịch vụ đến {date}",
   "change": {
     "noMethod": "Chưa chọn phương thức thanh toán",
     "planned": "Dự định\n",
@@ -106,6 +112,7 @@
     "introShort": "Ưu đãi ",
     "planned": "Dự định",
     "gap": "Gián đoạn",
+    "free": "Dùng thử / tặng",
     "earlier": "Trước",
     "later": "Sau",
     "backToNow": "Về hiện tại",
@@ -128,5 +135,8 @@
   "network": {
     "unionpay": "UnionPay"
   },
-  "monthlySame": "Bằng giá niêm yết"
+  "monthlySame": "Bằng giá niêm yết",
+  "bundle": {
+    "followsParent": "Theo gói chính"
+  }
 }

@@ -5,8 +5,10 @@
   "annual": "Yıllık karşılığı",
   "active": "Faturalandırılan abonelikler",
   "yearPaid": "Bu yıl ödenen",
+  "yearTotal": "Bu yıl",
+  "paidAmount": "Ödenen {amount}",
   "includedLoss": "İade edilmeyen kayıp dahil",
-  "monthTotal": "Ayın toplam tahsilatları",
+  "monthTotal": "Bu ayki net harcama",
   "previousMonth": "Önceki aya göre",
   "previousYear": "Geçen yılın aynı ayına göre",
   "paid": "Çekilen",
@@ -17,11 +19,11 @@
   "cashWindow": "Bu ay dahil 12 ay ve gelecek 3 ayın tahmini. Bu ay kalan planlı ödemeleri de içerir.",
   "forecast": "Tahmin",
   "chartData": "Grafik verilerini göster",
-  "added": "Yeni abonelikler",
+  "added": "Yeni",
   "expansion": "Fiyat artışları",
   "contraction": "Fiyat düşüşleri",
-  "churned": "Durdurulan abonelikler",
-  "fx": "Kur etkisi",
+  "churned": "Durdurulan",
+  "fx": "Kur",
   "movement": "{month} değişimleri",
   "composition": "Harcama dağılımı",
   "categories": "Kategoriye göre",
@@ -56,7 +58,7 @@
     "resume": "Yeniden başlatıldı"
   },
   "generate": "Rapor oluştur",
-  "search": "“{query}” araması",
+  "search": "{query} ile ilgili abonelikler",
   "selectionTitle": {
     "one": "{scope}\n{count} abonelik",
     "other": "{scope}\n{count} abonelik"
@@ -71,5 +73,15 @@
   "totalSince": "{date} itibarıyla",
   "subsCount": "Abonelik",
   "average": "Abonelik başına ortalama",
-  "topTotal": "En yüksek {count} toplam harcama"
+  "topTotal": "En yüksek {count} toplam harcama",
+  "lifecycle": {
+    "times": "{count} kez",
+    "allStopped": "Tüm abonelikler durdu",
+    "noActive": "Etkin abonelik yok",
+    "stopped": "Durdurulan",
+    "averageDuration": "Ortalama süre",
+    "omitted": "Toplam harcamaya göre ilk 12; {count} abonelik daha",
+    "cashWindow": "Bu ay dahil 12 ay; bugüne kadarki harcamalar, iadeler düşülmüş.",
+    "stoppedMonthly": "Durdurmadan önce aylık"
+  }
 }

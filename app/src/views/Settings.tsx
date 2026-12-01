@@ -1,21 +1,36 @@
+import { collectCurrencyOf } from '../../../shared/billing.ts';
 import { copyParts } from '../components/copy.tsx';
 import { base } from '../base.ts';
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { useEffect, useRef, useState } from 'react';
-import { cycleShort } from '../../../shared/billing.ts';
-import { importSubscriptionsCsv, toCsv } from '../../../shared/csv.ts';
-import { avatarOf, type AppState, type PaymentMethod, type Subscription } from '../../../shared/types.ts';
-import { IconButton, ask, Cell, Group, CardTitle, Icon, Sheet, Toggle, Toolbar } from '../components/ui.tsx';
-import { api, importData, logout, refreshFx, rotateIcs, run, saveSettings, saveSub, syncFx, toast } from '../store.ts';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { exportSubscriptionsCsv } from '../../../shared/csv.ts';
+import type { ImportSource } from '../../../shared/import-ledger.ts';
+import { readImportFile } from '../import-file.ts';
+import { ImportSheet } from './ImportSheet.tsx';
+import { AutoBackupCell, UnlockSheet } from './AutoBackup.tsx';
+import { isEncryptedBackup, type EncryptedBackup } from '../../../shared/backup-crypto.ts';
+import { avatarOf, REMIND_DAYS, type AppState } from '../../../shared/types.ts';
+import { IconButton, Cell, Group, Toolbar } from '../components/ui.tsx';
+import { Icon } from '../components/icons.tsx';
+import { LoadFailed, Sheet } from '../components/overlays.tsx';
+import { ClearablePreview, LinkInput, Toggle } from '../components/inputs.tsx';
+import { adoptRestored, api, logout, refreshFx, rotateIcs, saveSettings, saveSub, syncFx } from '../store.ts';
+import { backupFilesUrl, putBlobs, readBackupZip } from '../files.ts';
+import { copyText, run, toast } from '../toast.ts';
 import { MethodPicker } from '../components/MethodPicker.tsx';
 import { ChannelsGroup } from './Channels.tsx';
 import { SecurityGroup } from './Security.tsx';
 import { CategoriesGroup } from './Categories.tsx';
 import { PublicSubsSheet, publicCandidates } from './PublicSubs.tsx';
 import { go, sortNav } from '../router.ts';
-import { LOCALES, isLocale, t } from '../../../shared/i18n.ts';
+import { LOCALES, intlLocale, isLocale, locale, t } from '../../../shared/i18n.ts';
+import { FlagBox } from '../components/marks.tsx';
+import { timeZones } from '../timezones.ts';
+import { zoneCountry } from '../zone-countries.ts';
 import { preferredLocale } from '../i18n.ts';
+import { APP_VERSION, autoCheckUpdate, availableUpdate, checkUpdateNow, useUpdateState } from '../update-check.ts';
+import { RELEASES_PAGE, SETTINGS_CHECK_INTERVAL, type ReleaseInfo } from '../../../shared/version.ts';
 
 /** 可设为启动页的页面（标签取 app.nav.*） */
 const START_PAGES: Array<[string, string]> = [
@@ -33,11 +48,12 @@ const NAV_ROWS: Array<[string, string, boolean]> = [
   ['wallet', 'wallet', true],
   ['family', 'family', true],
   ['behalf', 'behalf', true],
+  ['files', 'files', true],
   ['assistant', 'assistant', true],
   ['connect', 'ai', true],
 ];
 import { CurrencySelect, Picker } from '../components/Picker.tsx';
-import { localTime } from '../../../shared/format.ts';
+import { cnDateFull, localDay, localTime } from '../../../shared/format.ts';
 
 interface Preview {
   day: string;
@@ -74,7 +90,7 @@ export function IcsSheet({ state, onClose }: { state: AppState; onClose: () => v
           <>
             <div className="codebox">{url}</div>
             <div className="sheet-actions">
-              <button className="btn" onClick={() => navigator.clipboard.writeText(url).then(() => toast(t('app.ics.copied')))}>
+              <button className="btn" onClick={() => void copyText(url, t('app.ics.copied'))}>
                 {t('app.ics.copy')}
               </button>
               <button className="btn ghost" onClick={() => run(rotateIcs, t('app.ics.resetDone'))}>
@@ -96,27 +112,14 @@ export function IcsSheet({ state, onClose }: { state: AppState; onClose: () => v
   );
 }
 
-/** 全部 IANA 时区，右侧标出当前偏移（GMT+8）；当前值不在列表里时也保留 */
-function timeZones(current: string) {
-  const all = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
-  const offset = (z: string) => {
-    try {
-      return new Intl.DateTimeFormat('en-US', { timeZone: z, timeZoneName: 'shortOffset' }).formatToParts().find((p) => p.type === 'timeZoneName')?.value ?? '';
-    } catch {
-      return '';
-    }
-  };
-  return [...new Set(['UTC', ...all, current])].map((z) => ({ value: z, label: z.replace(/_/g, ' '), hint: offset(z) }));
-}
-
 function ReminderPreview({ preview, timezone }: { preview: Preview | null; timezone: string }) {
   if (!preview) return null;
-  const todayLog = preview?.log.filter((l) => localTime(l.sent_at, timezone, true) === preview.day) ?? [];
-  const recentLog = preview?.log.filter((l) => localTime(l.sent_at, timezone, true) !== preview.day) ?? [];
+  const todayLog = preview?.log.filter((l) => localDay(l.sent_at, timezone) === preview.day) ?? [];
+  const recentLog = preview?.log.filter((l) => localDay(l.sent_at, timezone) !== preview.day) ?? [];
   return (
     <>
       {preview && (preview.digests.length > 0 || todayLog.length > 0) && (
-        <Group title={t('settings.today.title', { day: preview.day })}>
+        <Group title={t('settings.today.title', { day: cnDateFull(preview.day) })}>
           {preview.digests.map((d) => (
             <Cell key={d.key} label={d.subject}>
               {t('settings.today.items', { count: d.sections.reduce((a, x) => a + x.rows.length, 0) })}
@@ -124,17 +127,22 @@ function ReminderPreview({ preview, timezone }: { preview: Preview | null; timez
           ))}
           {todayLog.map((l) => (
             <Cell key={l.dedupe_key} label={<span style={{ fontSize: 'var(--fs-2)' }}>{l.subject}</span>}>
-              <span style={{ color: l.status === 'sent' ? undefined : 'var(--red)', fontSize: 'var(--fs-1)' }}>{localTime(l.sent_at, timezone).slice(11)}</span>
+              <span style={{ color: l.status === 'sent' ? undefined : 'var(--red)', fontSize: 'var(--fs-1)' }}>
+                {localTime(l.sent_at, timezone, { part: 'time' })}
+              </span>
             </Cell>
           ))}
         </Group>
       )}
 
+      {/* 最近记录今年的只写「月-日 时:分」：完整年份会挤窄标题列，让标题在字中间断行；往年的仍带年份 */}
       {recentLog.length > 0 && (
         <Group title={t('settings.today.recent')}>
           {recentLog.slice(0, 6).map((l) => (
             <Cell key={l.dedupe_key} label={<span style={{ fontSize: 'var(--fs-2)' }}>{l.subject}</span>}>
-              <span style={{ color: l.status === 'sent' ? undefined : 'var(--red)', fontSize: 'var(--fs-1)' }}>{localTime(l.sent_at, timezone)}</span>
+              <span style={{ color: l.status === 'sent' ? undefined : 'var(--red)', fontSize: 'var(--fs-1)', whiteSpace: 'nowrap' }}>
+                {localTime(l.sent_at, timezone, { today: preview.day })}
+              </span>
             </Cell>
           ))}
         </Group>
@@ -145,6 +153,9 @@ function ReminderPreview({ preview, timezone }: { preview: Preview | null; timez
 
 export function Settings({ state, today }: { state: AppState; today: string }) {
   const s = state.settings;
+  const lang = intlLocale();
+  // 约 400 个时区各建两次 Intl 格式器，按时区、语言和日期（夏令时偏移）缓存
+  const zones = useMemo(() => timeZones(s.timezone, lang).map((z) => ({ ...z, icon: <FlagBox cc={zoneCountry(z.value)} /> })), [s.timezone, lang, today]);
   // 侧边栏模块按设置里的顺序列出，拖动后存回 navOrder（服务端，多台设备一致）
   const navRows = sortNav(NAV_ROWS, ([k]) => k, s.navOrder);
   const sensors = useSensors(
@@ -156,73 +167,112 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
   const unassigned = state.subscriptions.filter((x) => !x.methodId && !x.phases?.length && !x.proxy);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [name, setName] = useState(s.displayName);
-  const [pubTitle, setPubTitle] = useState(s.publicTitle ?? '');
   const [ics, setIcs] = useState(false);
   const [pubSubs, setPubSubs] = useState(false);
-  const [importing, setImporting] = useState<{ subs: Subscription[]; methods: PaymentMethod[]; created: PaymentMethod[] } | null>(null);
+  const [importing, setImporting] = useState<ImportSource | null>(null);
+  const [reading, setReading] = useState(false);
+  const [sendLog, setSendLog] = useState(false);
 
+  // 读取失败要显示出来：不能把失败当成「今天没有提醒」「汇率覆盖未知」
+  const [failed, setFailed] = useState({ preview: false, fx: false });
+  // 重试成功但没有记录时，这一行和面板一起消失，不留空面板
+  const showLog = failed.preview || (!!preview && (preview.digests.length > 0 || preview.log.length > 0));
   const loadPreview = () =>
-    api<Preview>('/api/notify/preview')
-      .then(setPreview)
-      .catch(() => {});
+    api<Preview>('/api/notify/preview').then(
+      (v) => {
+        setPreview(v);
+        setFailed((f) => ({ ...f, preview: false }));
+      },
+      () => setFailed((f) => ({ ...f, preview: true })),
+    );
   const [fxs, setFxs] = useState<{ needed: number; covered: number; sources: Record<string, number>; first?: string } | null>(null);
   const loadFx = () =>
-    api<typeof fxs>('/api/fx/status')
-      .then(setFxs)
-      .catch(() => {});
+    api<typeof fxs>('/api/fx/status').then(
+      (v) => {
+        setFxs(v);
+        setFailed((f) => ({ ...f, fx: false }));
+      },
+      () => setFailed((f) => ({ ...f, fx: true })),
+    );
   useEffect(() => {
     loadPreview();
     loadFx();
   }, []);
 
-  const pickFile = (accept: string, cb: (text: string) => void) => {
+  const pickImport = () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = accept;
-    input.onchange = () => input.files?.[0]?.text().then(cb);
+    input.accept = '.csv,.zip,.db,.sqlite,text/csv,application/zip';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      setReading(true);
+      try {
+        const source = await readImportFile(file, state.methods, today);
+        if (!source.rows.length) toast(t('settings.toast.csvEmpty'), 'error');
+        else setImporting(source);
+      } catch (e) {
+        toast(e instanceof Error ? e.message : t('core.import.invalid'), 'error');
+      } finally {
+        setReading(false);
+      }
+    };
     input.click();
   };
-
-  const onCsv = (text: string) => {
-    const r = importSubscriptionsCsv(text, state.methods, today);
-    if (!r.subscriptions.length) return toast(t('settings.toast.csvEmpty'), true);
-    setImporting({ subs: r.subscriptions, methods: r.methods, created: r.created });
-  };
   // 备份恢复：整份交给服务端，订阅、支付方式、设置、汇率一起原样还原
-  const [restoring, setRestoring] = useState<{ raw: unknown; subs: number; methods: number; exportedAt?: string; version: number } | null>(null);
-  const onJson = (text: string) => {
+  const [restoring, setRestoring] = useState<{
+    raw: unknown;
+    subs: number;
+    methods: number;
+    exportedAt?: string;
+    version: number;
+    /** 「备份（含文件）」ZIP 里的文件内容，恢复 JSON 后逐个补回 */
+    blobs?: Map<string, Uint8Array>;
+    /** 备份里的文件条数（v4 起有） */
+    files: number;
+  } | null>(null);
+  // 自动备份上传的是加密文件：先要口令在浏览器里解开
+  const [locked, setLocked] = useState<EncryptedBackup | null>(null);
+  const onJson = (text: string, blobs?: Map<string, Uint8Array>) => {
     try {
-      const j = JSON.parse(text) as { subscriptions?: unknown[]; methods?: unknown[]; exportedAt?: string; version?: number };
+      const raw = JSON.parse(text) as unknown;
+      if (isEncryptedBackup(raw)) return setLocked(raw);
+      const j = raw as { subscriptions?: unknown[]; methods?: unknown[]; files?: unknown[]; exportedAt?: string; version?: number };
       if (!Array.isArray(j.subscriptions)) throw new Error();
-      setRestoring({ raw: j, subs: j.subscriptions.length, methods: j.methods?.length ?? 0, exportedAt: j.exportedAt, version: j.version ?? 1 });
+      setRestoring({
+        raw: j,
+        subs: j.subscriptions.length,
+        methods: j.methods?.length ?? 0,
+        exportedAt: j.exportedAt,
+        version: j.version ?? 1,
+        blobs,
+        files: j.files?.length ?? 0,
+      });
     } catch {
-      toast(t('settings.toast.badBackup'), true);
+      toast(t('settings.toast.badBackup'), 'error');
     }
   };
 
-  const exportCsv = () => {
-    const head = ['Name', 'Currency', 'Price', 'Category', 'Cycle', 'Starts', 'Ends', 'Tags', 'Payment Account', 'URL', 'Notes'];
-    const cyc = (x: Subscription) =>
-      x.cycle.unit === 'lifetime'
-        ? 'Lifetime'
-        : x.cycle.every === 1
-          ? { day: 'Daily', week: 'Weekly', month: 'Monthly', year: 'Yearly' }[x.cycle.unit]
-          : `Every ${x.cycle.every} ${x.cycle.unit}s`;
-    const rows = state.subscriptions.map((x) => [
-      x.name,
-      x.currency,
-      x.price,
-      x.category,
-      cyc(x),
-      x.start,
-      x.end ?? '',
-      x.tags.join(' '),
-      state.methods.find((m) => m.id === x.methodId)?.name ?? '',
-      x.url ?? '',
-      x.notes ?? '',
-    ]);
-    download(`subscriptions-${today}.csv`, toCsv([head, ...rows]), 'text/csv');
+  // 恢复入口收 JSON 备份，也收「备份（含文件）」的 ZIP
+  const pickRestore = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,.zip,application/json,application/zip';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!/\.zip$/i.test(file.name) && file.type !== 'application/zip') return onJson(await file.text());
+      try {
+        const { json, blobs } = await readBackupZip(file);
+        onJson(json, blobs);
+      } catch {
+        toast(t('settings.toast.badBackup'), 'error');
+      }
+    };
+    input.click();
   };
+
+  const exportCsv = () => download(`subscriptions-${today}.csv`, exportSubscriptionsCsv(state), 'text/csv');
 
   const hour = (h: number) => `${String(h).padStart(2, '0')}:00`;
   return (
@@ -257,7 +307,7 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
               onBlur={() => name.trim() !== s.displayName && run(() => saveSettings({ displayName: name.trim() }), t('settings.toast.saved'))}
             />
           </Cell>
-          <AvatarField avatar={s.avatar} />
+          <AvatarField avatar={s.avatar} onChange={(v) => run(() => saveSettings({ avatar: v as string | undefined }), t('settings.toast.saved'))} />
           <Cell label={t('settings.general.startPage')}>
             <Picker
               value={s.startPage ?? ''}
@@ -273,24 +323,34 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
               ariaLabel={t('settings.general.baseCurrency')}
             />
           </Cell>
-          <Cell
-            label={
-              <CardTitle as="span" hint={t('settings.general.signedAmountsSub')}>
-                {copyParts(t('settings.general.signedAmounts'))}
-              </CardTitle>
-            }
-          >
+          <Cell label={copyParts(t('settings.general.signedAmounts'))}>
             <Toggle
               label={t('settings.general.signedAmounts')}
               checked={s.signedAmounts !== false}
               onChange={(v) => run(() => saveSettings({ signedAmounts: v }))}
             />
           </Cell>
+          <Cell label={t('settings.general.gainColor')}>
+            {/* 示例数字跟着当前配色变，选项的意思一眼能看出来 */}
+            <span className="gain-sample tnum" aria-hidden="true">
+              <span className="gain">+12</span>
+              <span className="loss">−12</span>
+            </span>
+            <Picker
+              value={s.gainColor ?? 'green'}
+              onChange={(v) => run(() => saveSettings({ gainColor: v === 'red' ? 'red' : 'green' }))}
+              options={[
+                { value: 'green', label: t('settings.general.gainGreen') },
+                { value: 'red', label: t('settings.general.gainRed') },
+              ]}
+              ariaLabel={t('settings.general.gainColor')}
+            />
+          </Cell>
           <Cell label={t('settings.general.timezone')}>
             <Picker
               value={s.timezone}
               onChange={(z) => run(() => saveSettings({ timezone: z }))}
-              options={timeZones(s.timezone)}
+              options={zones}
               search
               ariaLabel={t('settings.general.timezone')}
             />
@@ -306,6 +366,7 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
               ariaLabel={t('settings.general.weekStartAria')}
             />
           </Cell>
+          <VersionCells />
         </Group>
 
         <Group title={t('settings.sidebar.title')}>
@@ -364,7 +425,10 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
             <Picker
               value={s.remindDays}
               onChange={(n) => run(() => saveSettings({ remindDays: n }))}
-              options={[0, 1, 2, 3, 5, 7, 14].map((n) => ({ value: n, label: n === 0 ? t('settings.remind.sameDay') : t('settings.days', { count: n }) }))}
+              options={[
+                ...REMIND_DAYS.map((n) => ({ value: n as number, label: n === 0 ? t('settings.remind.sameDay') : t('settings.days', { count: n }) })),
+                { value: -1, label: t('settings.remind.never') },
+              ]}
               ariaLabel={t('settings.remind.lead')}
             />
           </Cell>
@@ -403,11 +467,15 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
             // 今天没有要发的提醒：直接说明，不打开空白或原始数据页
             onClick={() => (preview && !preview.digests.length ? toast(t('notify.previewEmpty')) : window.open(base('/api/notify/preview?html=1'), '_blank'))}
           />
+          {/* 发送记录属于日志，不占设置页：没有记录时不出这一行；读取失败时在行上写明，点进去重试 */}
+          {showLog && (
+            <Cell label={t('settings.remind.log')} onClick={() => setSendLog(true)}>
+              {failed.preview && <span style={{ color: 'var(--red)' }}>{t('ui.loadFailed')}</span>}
+            </Cell>
+          )}
         </Group>
 
         <ChannelsGroup state={state} />
-
-        <ReminderPreview preview={preview} timezone={s.timezone} />
 
         <Group title={t('settings.books.title')}>
           <Cell label={t('settings.books.defaultMethod')}>
@@ -430,7 +498,7 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
           )}
           <Cell label={t('settings.books.collectCurrency')}>
             <CurrencySelect
-              value={s.collectCurrency ?? s.baseCurrency}
+              value={collectCurrencyOf(s)}
               onChange={(c) => run(() => saveSettings({ collectCurrency: c }))}
               ariaLabel={t('settings.books.collectCurrency')}
             />
@@ -441,15 +509,19 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
 
         <Group title={t('settings.fx.title')}>
           <Cell
-            label={t('settings.fx.current')}
+            label={<span style={{ color: 'var(--accent)' }}>{t('settings.fx.current')}</span>}
             sub={t('settings.fx.updatedAt', { time: localTime(state.fx.fetchedAt, state.settings.timezone) })}
             onClick={() => run(refreshFx, t('settings.fx.updated'))}
           >
             1 USD = {state.fx.rates.CNY?.toFixed(2)} CNY
           </Cell>
-          <Cell label={t('settings.fx.history')} sub={fxs?.first ? t('settings.fx.earliest', { date: fxs.first }) : undefined}>
-            {fxs ? t('settings.fx.coverage', { covered: fxs.covered, count: fxs.needed }) : '…'}
-          </Cell>
+          {failed.fx && !fxs ? (
+            <LoadFailed onRetry={() => void loadFx()} />
+          ) : (
+            <Cell label={t('settings.fx.history')} sub={fxs?.first ? t('settings.fx.earliest', { date: cnDateFull(fxs.first) }) : undefined}>
+              {fxs ? t('settings.fx.coverage', { covered: fxs.covered, count: fxs.needed }) : '…'}
+            </Cell>
+          )}
           {fxs && fxs.covered < fxs.needed && (
             <Cell
               label={<span style={{ color: 'var(--accent)' }}>{t('settings.fx.fill')}</span>}
@@ -463,17 +535,15 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
           )}
         </Group>
 
-        <Group title={t('settings.open.title')}>
-          <Cell label={t('settings.open.ics')} onClick={() => setIcs(true)}>
-            {s.icsToken ? t('settings.open.on') : t('settings.open.off')}
-          </Cell>
-          <Cell label={t('settings.open.public')} sub={s.publicView ? `${location.origin}${base('/public')}` : undefined}>
+        <Group title={t('settings.open.public')}>
+          <Cell label={t('settings.publicPage.access')} sub={s.publicView ? `${location.origin}${base('/public')}` : undefined}>
             <Toggle
-              label={t('settings.open.public')}
+              label={t('settings.publicPage.access')}
               checked={s.publicView}
               onChange={(v) => run(() => saveSettings({ publicView: v }), v ? t('settings.open.publicOn') : t('settings.open.publicOff'))}
             />
           </Cell>
+          <Cell label={t('settings.publicPage.title')} onClick={() => go('settings/public')} />
           {s.publicView && (
             <Cell label={t('settings.open.publicSubs')} onClick={() => setPubSubs(true)}>
               {(() => {
@@ -484,24 +554,17 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
             </Cell>
           )}
           {s.publicView && (
-            <Cell label={t('settings.open.publicTitle')}>
-              <input
-                value={pubTitle}
-                placeholder={s.displayName.trim() ? t('public.title', { name: s.displayName.trim() }) : t('public.titleAnon')}
-                onChange={(e) => setPubTitle((e.target as HTMLInputElement).value)}
-                onBlur={() =>
-                  pubTitle.trim() !== (s.publicTitle ?? '') &&
-                  run(() => saveSettings({ publicTitle: (pubTitle.trim() || null) as string | undefined }), t('settings.toast.saved'))
-                }
-              />
-            </Cell>
-          )}
-          {s.publicView && (
             <Cell
               label={<span style={{ color: 'var(--accent)' }}>{t('settings.open.previewPublic')}</span>}
               onClick={() => window.open(base('/public'), '_blank')}
             />
           )}
+        </Group>
+
+        <Group title={t('settings.open.title')}>
+          <Cell label={t('settings.open.ics')} onClick={() => setIcs(true)}>
+            {s.icsToken ? t('settings.open.on') : t('settings.open.off')}
+          </Cell>
           <Cell label={t('settings.open.ai')}>
             <Toggle
               label={t('settings.open.ai')}
@@ -517,19 +580,37 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
         {!state.readonly && <SecurityGroup state={state} />}
 
         <Group title={t('settings.data.title')}>
-          <Cell label={t('settings.data.importCsv')} onClick={() => pickFile('.csv,text/csv', onCsv)} />
-          <Cell label={t('settings.data.restore')} onClick={() => pickFile('.json,application/json', onJson)} />
+          <Cell
+            label={t('settings.data.importCsv')}
+            sub={reading ? t('settings.import.reading') : t('settings.import.formats')}
+            onClick={reading ? undefined : pickImport}
+          />
+          <Cell label={t('settings.data.restore')} onClick={pickRestore} />
           <Cell label={t('settings.data.exportCsv')} onClick={exportCsv} />
           <Cell label={t('settings.data.backup')} onClick={() => (location.href = base('/api/backup'))} />
+          {state.filesEnabled !== false && !!state.files?.length && <Cell label={t('files.backup')} onClick={() => (location.href = backupFilesUrl())} />}
+          {!state.readonly && <AutoBackupCell timezone={s.timezone} />}
         </Group>
 
+        <TelemetryGroup />
+
         <Group>
-          <button className="cell tap" style={{ justifyContent: 'center', color: 'var(--red)' }} onClick={() => logout()}>
+          <button className="cell tap logout-cell" onClick={() => logout()}>
             {t('settings.logout')}
           </button>
         </Group>
       </div>
 
+      {locked && (
+        <UnlockSheet
+          file={locked}
+          onClose={() => setLocked(null)}
+          onOpen={(json) => {
+            setLocked(null);
+            onJson(json);
+          }}
+        />
+      )}
       {restoring && (
         <Sheet
           narrow
@@ -549,8 +630,11 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
                       method: 'POST',
                       body: JSON.stringify(restoring.raw),
                     });
+                    adoptRestored(r.state);
+                    // 文件内容在账本恢复之后补回：服务端只收新元数据里引用到的
+                    const lost = restoring.blobs?.size ? await putBlobs(restoring.blobs) : 0;
                     setRestoring(null);
-                    location.reload();
+                    if (lost) toast(t('files.failed', { count: lost }), 'error');
                     return r;
                   }, t('settings.restore.done'))
                 }
@@ -563,62 +647,172 @@ export function Settings({ state, today }: { state: AppState; today: string }) {
           <Group foot={t('settings.restore.warning')}>
             <Cell label={t('settings.restore.subs')}>{t('settings.restore.count', { count: restoring.subs })}</Cell>
             <Cell label={t('settings.restore.methods')}>{t('settings.restore.count', { count: restoring.methods })}</Cell>
+            {restoring.files > 0 && <Cell label={t('files.card')}>{t('settings.restore.count', { count: restoring.files })}</Cell>}
             {restoring.exportedAt && <Cell label={t('settings.restore.time')}>{localTime(restoring.exportedAt, state.settings.timezone)}</Cell>}
             {restoring.version < 2 && <Cell label={t('settings.restore.format')}>{t('settings.restore.legacy')}</Cell>}
           </Group>
         </Sheet>
       )}
-      {ics && <IcsSheet state={state} onClose={() => setIcs(false)} />}
-      {pubSubs && <PublicSubsSheet state={state} today={today} onClose={() => setPubSubs(false)} />}
-      {importing && (
-        <Sheet
-          title={t('settings.import.title', { count: importing.subs.length })}
-          onClose={() => setImporting(null)}
-          foot={
-            <>
-              <button
-                className="btn danger"
-                onClick={async () =>
-                  (await ask(t('settings.import.confirmReplace'))) &&
-                  run(async () => {
-                    await importData({ subscriptions: importing.subs, methods: importing.methods, mode: 'replace' });
-                    setImporting(null);
-                  }, t('settings.import.replaceDone'))
-                }
-              >
-                {t('settings.import.replaceAll')}
-              </button>
-              <span className="grow" />
-              <button
-                className="btn primary"
-                onClick={() =>
-                  run(async () => {
-                    await importData({ subscriptions: importing.subs, methods: importing.methods, mode: 'merge' });
-                    setImporting(null);
-                  }, t('settings.import.mergeDone'))
-                }
-              >
-                {t('settings.import.merge')}
-              </button>
-            </>
-          }
-        >
-          <Group
-            title={
-              importing.created.length
-                ? t('settings.import.newMethods', { names: importing.created.map((m) => m.name).join(t('settings.import.sep')) })
-                : undefined
-            }
-          >
-            {importing.subs.map((x) => (
-              <Cell key={x.id} label={x.name}>
-                {x.currency} {x.price} / {cycleShort(x.cycle)}
-              </Cell>
-            ))}
-          </Group>
+      {sendLog && showLog && (
+        <Sheet narrow title={t('settings.remind.log')} onClose={() => setSendLog(false)}>
+          <div className="stack" style={{ gap: 26 }}>
+            {/* 刷新失败时上次读到的记录还在，留着并写明，不当成最新 */}
+            {failed.preview && (
+              <Group>
+                <LoadFailed onRetry={() => void loadPreview()} />
+              </Group>
+            )}
+            {preview && <ReminderPreview preview={preview} timezone={s.timezone} />}
+          </div>
         </Sheet>
       )}
+      {ics && <IcsSheet state={state} onClose={() => setIcs(false)} />}
+      {pubSubs && <PublicSubsSheet state={state} today={today} onClose={() => setPubSubs(false)} />}
+      {importing && <ImportSheet source={importing} state={state} today={today} onClose={() => setImporting(null)} />}
     </>
+  );
+}
+
+/** 匿名使用统计：放在数据组之后、退出登录之前，组脚注明不收集账本内容。开关存在服务端；部署时用环境变量关掉的，只显示已关闭 */
+function TelemetryGroup() {
+  const [view, setView] = useState<{ enabled: boolean; forcedOff: boolean } | null>(null);
+  useEffect(() => {
+    api<{ enabled: boolean; forcedOff: boolean }>('/api/telemetry').then(setView, () => undefined);
+  }, []);
+  const toggle = (enabled: boolean) =>
+    run(async () => {
+      setView((v) => v && { ...v, enabled });
+      setView(await api<{ enabled: boolean; forcedOff: boolean }>('/api/telemetry', { method: 'PUT', body: JSON.stringify({ enabled }) }));
+    });
+  return (
+    <Group foot={t('settings.general.telemetryNote')}>
+      <Cell label={t('settings.general.telemetry')}>
+        {view &&
+          (view.forcedOff ? (
+            <span className="muted">{t('settings.general.telemetryForcedOff')}</span>
+          ) : (
+            <Toggle checked={view.enabled} onChange={(v) => void toggle(v)} label={t('settings.general.telemetry')} />
+          ))}
+      </Cell>
+    </Group>
+  );
+}
+
+/** 版本与更新：一行显示当前版本；有新版时标出并可点开发布页，否则点这一行手动检查。自托管只提示，不在这里升级 */
+function VersionCells() {
+  const u = useUpdateState();
+  const update = availableUpdate(u);
+  // 打开设置页时结果超过几分钟就重查，不让版本行停在过时的「已是最新」
+  useEffect(() => autoCheckUpdate(SETTINGS_CHECK_INTERVAL), []);
+  // 已检查过且没有新版：显示「最新」徽标；从未检查过才显示「检查更新」
+  const status = u.checking ? (
+    '…'
+  ) : u.failed ? (
+    <span className="badge red">{t('settings.update.failed')}</span>
+  ) : u.cache?.latest ? (
+    <span className="badge">{t('settings.update.upToDate')}</span>
+  ) : (
+    <span style={{ color: 'var(--accent)' }}>{t('settings.update.check')}</span>
+  );
+  const [sheet, setSheet] = useState(false);
+  // 面板开着时新版状态没了（别处重新检查），面板跟着关，下次发现新版不会自己弹出
+  useEffect(() => {
+    if (!update) setSheet(false);
+  }, [update]);
+  // 有新版时整行打开升级面板；从没查过或查失败时整行就是「检查更新」；
+  // 已是最新（含重查途中）不可点：打开设置页本身就会按短间隔重查，不需要再手动点
+  const upToDate = !u.failed && !!u.cache?.latest;
+  const onClick = update ? () => setSheet(true) : upToDate || u.checking ? undefined : () => void checkUpdateNow();
+  return (
+    <>
+      <Cell label={t('settings.update.current')} onClick={onClick}>
+        {`v${APP_VERSION}`}
+        {update ? <span className="badge accent">{`${t('settings.update.available')} v${update.version}`}</span> : status}
+      </Cell>
+      {sheet && update && <UpgradeSheet release={update} onClose={() => setSheet(false)} />}
+    </>
+  );
+}
+
+/** 只有一行安装的升级命令是确定的；Docker（compose、docker run、固定标签、源码构建）和 Cloudflare 做法不一，只给文档 */
+const UPGRADE_COMMANDS: Record<string, string> = {
+  installer: 'curl -fsSL https://calends.date/install.sh | sudo bash',
+};
+
+const upgradeDocs = () =>
+  locale().startsWith('zh')
+    ? 'https://github.com/imetn/calends/blob/main/docs/self-hosting.zh-CN.md#%E5%8D%87%E7%BA%A7'
+    : 'https://github.com/imetn/calends/blob/main/docs/self-hosting.md#upgrading';
+
+/** 各运行方式怎么升级的一句话；Docker 和自己解压的压缩包都报 node，说法要两者都适用 */
+const UPGRADE_HOW: Record<string, string> = {
+  cloudflare: 'settings.update.howCloudflare',
+  node: 'settings.update.howNode',
+  installer: 'settings.update.howInstaller',
+};
+
+function UpgradeSheet({ release, onClose }: { release: ReleaseInfo; onClose: () => void }) {
+  // 读不到运行方式时当作没有命令，只给通用说明和文档
+  const [runtime, setRuntime] = useState<string | null>(null);
+  useEffect(() => {
+    api<{ runtime: string }>('/api/runtime').then(
+      (r) => setRuntime(r.runtime),
+      () => setRuntime(''),
+    );
+  }, []);
+  const command = runtime ? UPGRADE_COMMANDS[runtime] : undefined;
+  const link = (href: string, label: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {label}
+      <Icon name="external" size={12} />
+    </a>
+  );
+  return (
+    <Sheet title={t('settings.update.title', { version: release.version })} onClose={onClose}>
+      {/* 运行方式读回来之前不排内容，免得说明和命令框插进来时内容跳动 */}
+      {runtime !== null && (
+        <div className="stack upgrade">
+          {/* 自托管不能在应用里一键升级：先说清楚在哪升级、升级前备份 */}
+          <p className="upgrade-how">
+            {/* 中日文句号后不留空格 */}
+            {[t(UPGRADE_HOW[runtime ?? ''] ?? 'settings.update.howOther'), t('settings.update.backup')].join(/^(zh|ja)/.test(locale()) ? '' : ' ')}
+            {link(upgradeDocs(), t('settings.update.guide'))}
+          </p>
+          {command && (
+            <div className="codebox upgrade-command">
+              <code>{command}</code>
+              <IconButton
+                className="codebox-copy"
+                aria-label={t('settings.update.copy')}
+                title={t('settings.update.copy')}
+                onClick={() => void copyText(command, t('settings.update.copied'))}
+              >
+                <Icon name="copy" size={16} />
+              </IconButton>
+            </div>
+          )}
+          {/* 摘录只有纯文本，唯一的链接是校验过的发布页；旧缓存没有摘录时只留链接 */}
+          <section className="release-notes">
+            {release.notes && <h3>{t('settings.update.notes')}</h3>}
+            {release.notes?.map((n, i) =>
+              n.kind === 'h' ? (
+                <h4 key={i}>{n.text}</h4>
+              ) : n.kind === 'li' ? (
+                <p key={i} className="li">
+                  {n.text}
+                </p>
+              ) : (
+                <p key={i}>{n.text}</p>
+              ),
+            )}
+            <div className="release-links">
+              {link(release.url, t('settings.update.fullNotes'))}
+              {link(RELEASES_PAGE, t('settings.update.allReleases'))}
+            </div>
+          </section>
+        </div>
+      )}
+    </Sheet>
   );
 }
 
@@ -647,12 +841,31 @@ function NavRow({ id, label, checked, onToggle }: { id: string; label: string; c
   );
 }
 
-/** 头像：上传图片（裁成正方形缩到 256px）或填图片链接；侧边栏、公开页和合租里的「我」都用它 */
-function AvatarField({ avatar }: { avatar?: string }) {
-  const [link, setLink] = useState(false);
-  const [url, setUrl] = useState(avatar?.startsWith('data:') ? '' : (avatar ?? ''));
+/** 头像：上传图片（裁成正方形缩到 256px）或填图片链接；全局头像和公开页单独的头像共用 */
+export function AvatarField({
+  avatar,
+  fallback,
+  defaultLabel = t('settings.general.avatarDefault'),
+  linkHint,
+  onChange,
+}: {
+  avatar?: string;
+  /** 没设头像时预览显示的那张 */
+  fallback?: string;
+  defaultLabel?: string;
+  linkHint?: string;
+  onChange: (v: string | null) => void | Promise<unknown>;
+}) {
+  const linkOf = (v?: string) => (v?.startsWith('data:') ? '' : (v ?? ''));
+  const [url, setUrl] = useState(linkOf(avatar));
+  // 头像被外部改掉（如恢复默认）时跟上，否则失焦会把旧链接写回去
+  const [seen, setSeen] = useState(avatar);
+  if (avatar !== seen) {
+    setSeen(avatar);
+    setUrl(linkOf(avatar));
+  }
   const file = useRef<HTMLInputElement>(null);
-  const set = (v: string | null) => run(() => saveSettings({ avatar: v as string | undefined }), t('settings.toast.saved'));
+  const set = onChange;
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target as HTMLInputElement;
     const fl = input.files?.[0];
@@ -667,13 +880,13 @@ function AvatarField({ avatar }: { avatar?: string }) {
       c.getContext('2d')!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, n, n);
       URL.revokeObjectURL(img.src);
       setUrl('');
-      setLink(false);
       void set(c.toDataURL('image/webp', 0.9));
     };
     img.src = URL.createObjectURL(fl);
   };
-  let source = t('settings.general.avatarDefault');
-  if (avatar) source = avatar.startsWith('data:') ? t('wallet.logo.uploaded') : t('wallet.logo.link');
+  let source = defaultLabel;
+  // 用了外部链接时，标签下换成链接的隐私说明（公开页头像会被访客浏览器直接请求）
+  if (avatar) source = avatar.startsWith('data:') ? t('wallet.logo.uploaded') : (linkHint ?? t('wallet.logo.link'));
   return (
     <>
       <div className="cell logo-field">
@@ -681,32 +894,23 @@ function AvatarField({ avatar }: { avatar?: string }) {
           {t('settings.general.avatar')}
           <small>{source}</small>
         </span>
+        {/* 和订阅图标一样一行写完：链接输入与上传在左，实际图标固定在最右（失焦保存）；上传的图片输入框里没有内容，悬停图标出现 × 清除 */}
         <span className="cell-r">
-          <img className="avatar-preview" src={base(avatarOf({ avatar }))} alt="" />
+          <LinkInput
+            value={url}
+            aria-label={t('wallet.logo.link')}
+            onChange={(e) => setUrl((e.target as HTMLInputElement).value)}
+            onBlur={() => url.trim() !== linkOf(avatar) && void set(url.trim() || null)}
+          />
           <button type="button" className="chip-btn" onClick={() => file.current?.click()}>
             {t('wallet.logo.upload')}
           </button>
-          <button type="button" className={`chip-btn ${link ? 'on' : ''}`} onClick={() => setLink(!link)}>
-            {t('wallet.logo.linkBtn')}
-          </button>
-          {avatar && (
-            <button type="button" className="chip-btn" onClick={() => (setUrl(''), void set(null))}>
-              {t('wallet.logo.clear')}
-            </button>
-          )}
+          <ClearablePreview label={t('wallet.logo.clear')} onClear={avatar?.startsWith('data:') ? () => (setUrl(''), void set(null)) : undefined}>
+            <img className="avatar-preview" src={base(avatarOf({ avatar: avatar ?? fallback }))} alt="" />
+          </ClearablePreview>
           <input ref={file} type="file" accept="image/*" hidden onChange={onFile} />
         </span>
       </div>
-      {link && (
-        <Cell label={t('wallet.logo.link')}>
-          <input
-            value={url}
-            placeholder="https://…/avatar.png"
-            onChange={(e) => setUrl((e.target as HTMLInputElement).value)}
-            onBlur={() => url.trim() !== (avatar ?? '') && void set(url.trim() || null)}
-          />
-        </Cell>
-      )}
     </>
   );
 }

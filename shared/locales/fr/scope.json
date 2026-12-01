@@ -5,8 +5,10 @@
   "annual": "Dépenses annualisées",
   "active": "Abonnements facturés",
   "yearPaid": "Payé cette année",
+  "yearTotal": "Cette année",
+  "paidAmount": "Payé {amount}",
   "includedLoss": "Dont pertes non remboursées",
-  "monthTotal": "Prélèvements du mois",
+  "monthTotal": "Dépense nette du mois",
   "previousMonth": "Par rapport au mois précédent",
   "previousYear": "Par rapport au même mois l’an dernier",
   "paid": "Prélevé",
@@ -17,11 +19,11 @@
   "cashWindow": "12 mois dont le mois en cours, plus 3 mois de prévisions. Le mois en cours inclut les prélèvements restants prévus.",
   "forecast": "Prévision",
   "chartData": "Voir les données du graphique",
-  "added": "Nouveaux abonnements",
+  "added": "Nouveaux",
   "expansion": "Hausses de prix",
   "contraction": "Baisses de prix",
-  "churned": "Abonnements arrêtés",
-  "fx": "Effet des changes",
+  "churned": "Arrêtés",
+  "fx": "Change",
   "movement": "Évolution en {month}",
   "composition": "Répartition des dépenses",
   "categories": "Par catégorie",
@@ -56,7 +58,7 @@
     "resume": "Reprise"
   },
   "generate": "Générer le rapport",
-  "search": "Recherche « {query} »",
+  "search": "Abonnements {query}",
   "selectionTitle": {
     "one": "{scope}\n{count} abonnement",
     "other": "{scope}\n{count} abonnements",
@@ -72,5 +74,15 @@
   "totalSince": "Depuis le {date}",
   "subsCount": "Abonnements",
   "average": "Moyenne par abonnement",
-  "topTotal": "Les {count} plus grosses dépenses totales"
+  "topTotal": "Les {count} plus grosses dépenses totales",
+  "lifecycle": {
+    "times": "{count} fois",
+    "allStopped": "Tous les abonnements sont arrêtés",
+    "noActive": "Aucun abonnement actif",
+    "stopped": "Arrêtés",
+    "averageDuration": "Durée moyenne",
+    "omitted": "Les 12 dépenses cumulées les plus élevées; {count} autres",
+    "cashWindow": "12 mois jusqu’au mois actuel ; dépenses à ce jour, remboursements déduits.",
+    "stoppedMonthly": "Mensuel avant l’arrêt"
+  }
 }

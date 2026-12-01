@@ -1,4 +1,9 @@
 {
+  "currency": {
+    "SLE": "시에라리온 리온",
+    "XCG": "카리브 길더",
+    "ZWG": "짐바브웨 골드"
+  },
   "bill": {
     "m1": "매월",
     "m3": "분기마다",
@@ -6,7 +11,8 @@
     "m12": "매년",
     "custom": {
       "other": "{count}개월마다"
-    }
+    },
+    "once": "일회성"
   },
   "cycle": {
     "lifetime": "평생 이용",
@@ -38,22 +44,40 @@
   "subError": {
     "name": "이름을 입력하세요",
     "price": "가격이 올바르지 않습니다",
+    "paymentCurrency": "결제 통화는 플랜 통화와 같아야 합니다",
     "start": "시작일이 올바르지 않습니다",
     "cycle": "결제 주기가 올바르지 않습니다",
     "refundAmount": "양수 환불액과 유효한 통화를 입력하세요",
-    "refundDate": "탈퇴일을 설정하세요. 환불일은 가입일 이후여야 합니다"
+    "refundDate": "탈퇴일을 설정하세요. 환불일은 가입일 이후여야 합니다",
+    "funding": "분할 결제가 올바르지 않습니다: 금액이 0이 아닌 서로 다른 결제 수단을 두 개 이상 지정하고, 같은 결제에 단일 결제 수단을 함께 지정하지 마세요",
+    "fundingSum": "분할 금액의 합계가 결제 금액과 같아야 합니다",
+    "transfer": "잘못된 양도: 유형, 날짜, 0보다 큰 금액, 통화가 필요합니다",
+    "meter": "지표가 올바르지 않습니다: 고유한 id와 이름이 필요합니다",
+    "reading": "사용량 기록이 올바르지 않습니다: 고유한 id, 올바른 날짜와 숫자 값이 필요합니다",
+    "meterLink": "연결된 지표가 없거나 해당 지표도 다른 지표에 연결되어 있습니다",
+    "meterLinkUsed": "“{name}”에서 “{meter}”에 연결되어 있습니다. 먼저 해당 구독에서 연결을 해제하세요",
+    "readingMeter": "사용량 기록이 정의되지 않은 지표를 참조합니다",
+    "bundle": "연결된 구독 정보가 올바르지 않습니다",
+    "bundleLink": "상위 구독이 없거나 대리 결제이거나 이미 다른 구독에 연결되어 있습니다",
+    "bundleProxy": "대리 결제 구독은 상위 구독에 연결할 수 없습니다",
+    "bundleUsed": "{names}에 연결되어 있습니다. 먼저 연결을 해제하세요",
+    "bundleHistory": "연결하면 이전 결제 또는 이용 기간이 바뀝니다. 「이력 및 변경 → 요금제 변경」에서 연결일부터 설정하세요.",
+    "bonus": "무료 기간 종료일은 시작일 이후여야 합니다"
   },
   "phase": {
     "switchTooEarly": "적용일은 현재 구간의 시작일 이후여야 합니다",
+    "resumeNeedsStopDate": "재개하기 전에 실제 중지일을 입력하고 저장하세요",
     "resumeTooEarly": "재개일은 마지막 종료일보다 빠를 수 없습니다",
     "prependTooLate": "추가할 기간은 구독 시작일보다 앞서야 합니다",
     "prependUntil": "추가할 기간의 종료일은 시작일 이후, 원래 시작일 이전이어야 합니다",
     "priceOutOfRange": "가격 변경일이 어떤 구간에도 속하지 않습니다",
     "keepTooEarly": "계속 사용할 종료일은 전환일 이후여야 합니다",
     "endTooEarly": "종료일은 이 구간의 시작일 이후여야 합니다",
+    "endOnNextStart": "종료일은 서비스 마지막 날이라 다음 구간의 시작일과 같을 수 없습니다. 이어서 전환하려면 비워 두거나 전날로 지정하세요",
     "startOrder": "시작일은 이전 단계의 시작일 이후, 다음 단계의 시작일 이전이어야 합니다.",
     "priceDuplicate": "이 날짜에 이미 가격이 있습니다",
-    "priceInitial": "초기 가격은 삭제할 수 없습니다"
+    "priceInitial": "초기 가격은 삭제할 수 없습니다",
+    "upgradeUnavailable": "이 전환은 이전 요금제를 차감할 수 없습니다. 이미 적용되었고 같은 통화이고 선불이어야 하며, 이전 요금제에 사용하지 않은 일수가 남아 있어야 합니다. 결제일을 유지하려면 주기도 같아야 합니다."
   },
   "event": {
     "label": "{region}{price}/{per}",
@@ -93,7 +117,9 @@
     },
     "balance": {
       "title": "{name}의 잔액이 {date}까지 버티지 못합니다",
-      "body": "{sub}에 {need}이(가) 필요하지만 잔액은 약 {current}입니다."
+      "body": "{sub}에 {need}이(가) 필요하지만 그때 남는 금액은 {current}입니다.",
+      "bodyOver": "{sub}에 {need}이(가) 필요하지만 잔액이 이미 {current}입니다.",
+      "bodyToday": "오늘의 {sub}({need})을(를) 빼면 잔액은 {current}입니다."
     },
     "fx": {
       "title": "지출의 {pct}%가 외화입니다",
@@ -167,7 +193,6 @@
     "refundAmount": "환불 금액",
     "refundDate": "환불일",
     "reason": "사유 (선택)",
-    "currencyHint": "환불 통화는 구독 통화인 {currency}로 고정됩니다. 카드 환불은 다른 통화와 금액을 입력할 수 있습니다.",
     "refunded": "환불됨 {money}",
     "partial": "부분 환불 {money}",
     "unrefunded": "미환불\n손실 {money}",
@@ -191,11 +216,80 @@
     "title": "갱신 규칙",
     "chargeLeadDays": "미리 결제할 일수",
     "cancelLeadDays": "미리 취소할 일수",
+    "nextDue": "다음 결제일",
     "hint": "서비스 갱신 전 결제와 결제 전 취소에 필요한 일수입니다. 0은 없음이며 서비스 기간은 유지됩니다.",
     "cancelBy": "취소 기한",
     "invalid": "0~3660 사이의 정수 일수를 입력하세요.",
     "tooLate": "취소 기한이 지나 다음 기간에도 요금이 청구됩니다.",
     "cancelReminder": "다음 결제를 피하려면 {date}까지 취소하세요.",
     "none": "없음"
+  },
+  "contract": {
+    "title": "계약 기간",
+    "term": "계약 기간",
+    "start": "계약 시작일",
+    "renews": "만료 시 자동 갱신",
+    "noticeDays": "갱신 알림",
+    "noticeOff": "알림 없음",
+    "off": "없음",
+    "renewsOn": "계약 갱신 {date}",
+    "endsOn": "계약 만료 {date}",
+    "renewNotice": "갱신 알림",
+    "endNotice": "만료 알림",
+    "renewed": "계약 갱신",
+    "renewing": "계약 갱신 예정",
+    "ended": "계약 만료",
+    "ending": "계약 만료 예정",
+    "invalid": "계약 기간이 올바르지 않습니다. 시작일이 필요하며 결제 주기보다 짧을 수 없습니다."
+  },
+  "import": {
+    "invalid": "이 파일을 구독 데이터로 읽을 수 없습니다.",
+    "tooLarge": "32 MB 이하의 파일을 선택하세요.",
+    "pending": "반영되지 않은 변경 사항이 있습니다. 일관된 데이터베이스 백업을 먼저 만드세요.",
+    "currency": "통화 기호가 모호하거나 지원되지 않습니다. 통화를 선택하세요.",
+    "cycle": "유효한 결제 주기를 선택하세요.",
+    "price": "0 이상의 유효한 금액을 입력하세요.",
+    "date": "유효한 날짜를 입력하세요.",
+    "selectUser": "백업에서 계정 하나를 선택하세요.",
+    "payers": "결제자",
+    "unknownStart": "원래 시작일을 알 수 없습니다. 선택한 날짜부터 기록합니다.",
+    "manual": "원본은 수동 갱신입니다. 일시 중지 상태로 가져옵니다.",
+    "reviewRequired": "데이터 가져오기에서 파일을 열어 항목을 확인하세요.",
+    "badDate": "원래 {field} \"{value}\"을(를) 인식할 수 없어 가져오지 않았습니다",
+    "nextDue": "다음 결제일",
+    "end": "종료일"
+  },
+  "fxIncomplete": "환율이 없어 일부 금액을 환산할 수 없으므로 결과가 불완전합니다.",
+  "fxUnconverted": "미환산: {amount}",
+  "fxOther": "외 {count}개 통화",
+  "paymentKind": {
+    "refund": "환불",
+    "adjust": "조정",
+    "failed": "실패"
+  },
+  "file": {
+    "charge": "결제",
+    "bill": "청구",
+    "paid": "납부",
+    "sub": "자료",
+    "contractTerm": "계약 {from} ~ {until}",
+    "contractOn": "계약 {date}",
+    "deleted": "삭제됨",
+    "badAnchor": "파일 연결 방식이 올바르지 않습니다.",
+    "noSub": "연결할 구독을 찾을 수 없습니다.",
+    "badType": "PDF, PNG, JPEG, WebP 파일만 지원합니다.",
+    "tooLarge": "파일이 10MB를 초과합니다.",
+    "empty": "파일이 비어 있습니다.",
+    "full": "파일 저장 공간이 가득 찼습니다(최대 {mb}MB).",
+    "notFound": "파일을 찾을 수 없습니다.",
+    "missing": "파일 없음",
+    "noStorage": "파일 저장소가 활성화되지 않았습니다.",
+    "linkExpired": "이 파일 링크는 만료되었습니다.",
+    "carpoolReceipt": "공유 수금",
+    "proxyReceipt": "대리결제 회수",
+    "receipt": "수금 증빙",
+    "memberFallback": "멤버",
+    "proxyFallback": "대상자",
+    "noReceipt": "연결할 수금 내역을 찾을 수 없습니다."
   }
 }

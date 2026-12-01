@@ -1,10 +1,16 @@
 {
+  "currency": {
+    "SLE": "塞拉利昂利昂",
+    "XCG": "加勒比盾",
+    "ZWG": "辛巴威金元"
+  },
   "bill": {
     "m1": "按月",
     "m3": "按季",
     "m6": "按半年",
     "m12": "按年",
-    "custom": "按 {count} 個月"
+    "custom": "按 {count} 個月",
+    "once": "一次性"
   },
   "cycle": {
     "lifetime": "買斷",
@@ -28,22 +34,40 @@
   "subError": {
     "name": "名稱不能為空",
     "price": "價格無效",
+    "paymentCurrency": "扣款貨幣必須與所屬方案的貨幣一致",
     "start": "開始日期無效",
     "cycle": "週期無效",
     "refundAmount": "退款金額須為正數，貨幣須有效",
-    "refundDate": "請先設定退出日，退款日期不能早於加入日"
+    "refundDate": "請先設定退出日期，退款日期不能早於加入日期",
+    "funding": "資金拆分無效：至少兩個不同的付款方式，金額不為零，且這一筆不能同時另記單獨的付款方式",
+    "fundingSum": "拆分金額合計必須等於這一筆的金額",
+    "transfer": "轉讓紀錄無效：類型、日期、大於 0 的金額和貨幣都要填對",
+    "meter": "用量指標無效：每個指標需要唯一的 id 和名稱",
+    "reading": "用量紀錄無效：每筆需要唯一的 id、有效日期和數值",
+    "meterLink": "關聯的指標不存在，或它本身也是從其他訂閱關聯過來的",
+    "meterLinkUsed": "「{meter}」正被「{name}」關聯，請先在那邊取消關聯",
+    "readingMeter": "用量紀錄引用了未定義的指標",
+    "bundle": "關聯訂閱資料無效",
+    "bundleLink": "關聯嘅主訂閱唔存在、係代付訂閱，或者本身已關聯其他訂閱",
+    "bundleProxy": "代付訂閱唔可以關聯到主訂閱",
+    "bundleUsed": "正被 {names} 關聯，請先喺嗰邊取消關聯",
+    "bundleHistory": "關聯會改咗之前嘅扣款或服務期，請喺「歷程與變更 → 換方案」由關聯日開始關聯",
+    "bonus": "贈送結束日期必須晚於開始日期"
   },
   "phase": {
     "switchTooEarly": "生效日期要晚於目前階段的開始日期",
+    "resumeNeedsStopDate": "請先填寫實際停用日期並儲存，再續訂",
     "resumeTooEarly": "續訂日期不能早於上次結束的日期",
     "prependTooLate": "補的這段要早於訂閱的開始日期",
     "prependUntil": "補的這段的結束日期要在它開始之後、原來的開始日期之前",
     "priceOutOfRange": "調價日期不在任何階段內",
     "keepTooEarly": "繼續使用的截止日期要遲於生效日期",
     "endTooEarly": "結束日期要遲於這一階段的開始日期",
+    "endOnNextStart": "結束日期是服務的最後一天，不能和下一階段的開始日期相同；要接上下一階段，請留空或填前一天",
     "startOrder": "開始日必須晚於上一段開始日、早於下一段開始日。",
     "priceDuplicate": "該日期已有價格記錄",
-    "priceInitial": "起始價不可刪除"
+    "priceInitial": "起始價不可刪除",
+    "upgradeUnavailable": "這次切換不能抵扣舊套餐：需要已生效、同幣種、先付費，舊套餐當期還有未用完的天數；保持原扣款日還要週期不變"
   },
   "event": {
     "label": "{region}{price}/{per}",
@@ -75,7 +99,9 @@
     },
     "balance": {
       "title": "{name} 餘額撐不到 {date}",
-      "body": "{sub} 需要 {need}，目前約 {current}。"
+      "body": "{sub} 需要 {need}，到時只剩 {current}。",
+      "bodyOver": "{sub} 需要 {need}，餘額已是 {current}。",
+      "bodyToday": "扣掉今天的 {sub}（{need}）後，餘額是 {current}。"
     },
     "fx": {
       "title": "{pct}% 的支出以外幣計價",
@@ -147,7 +173,6 @@
     "refundAmount": "退款金額",
     "refundDate": "退款日期",
     "reason": "原因（選填）",
-    "currencyHint": "退款貨幣固定為訂閱貨幣 {currency}，卡上實退可另填貨幣和金額。",
     "refunded": "已退款 {money}",
     "partial": "部分退款 {money}",
     "unrefunded": "未退款\n損失 {money}",
@@ -171,11 +196,80 @@
     "title": "續費規則",
     "chargeLeadDays": "提前扣款",
     "cancelLeadDays": "需提前取消",
+    "nextDue": "下次扣款日",
     "hint": "域名等服務常在到期前自動扣款；Apple 等訂閱需在扣款前取消。只影響扣款日與取消截止日，服務賬期不變。",
     "cancelBy": "最遲取消日期",
     "invalid": "請輸入 0 至 3660 的整數日數。",
     "tooLate": "本期已過取消期限，下一期仍會扣款",
     "cancelReminder": "請在 {date} 前取消，避免下期扣款。",
     "none": "不需要"
+  },
+  "contract": {
+    "title": "合約期",
+    "term": "合約期限",
+    "start": "合約開始",
+    "renews": "期滿自動續約",
+    "noticeDays": "續約提醒",
+    "noticeOff": "不提醒",
+    "off": "無",
+    "renewsOn": "合約 {date} 續約",
+    "endsOn": "合約 {date} 到期",
+    "renewNotice": "續約提醒",
+    "endNotice": "到期提醒",
+    "renewed": "合約續約",
+    "renewing": "合約續約",
+    "ended": "合約到期",
+    "ending": "合約到期",
+    "invalid": "合約期無效：需要開始日期，且不能短於付費週期。"
+  },
+  "import": {
+    "invalid": "無法將此檔案讀取為訂閱資料。",
+    "tooLarge": "請選擇不超過 32 MB 的檔案。",
+    "pending": "此備份包含尚未寫入資料庫的變更，請先建立一致的資料庫備份。",
+    "currency": "請選擇幣別，原檔案的符號有歧義或幣別不受支援。",
+    "cycle": "請選擇有效的計費週期。",
+    "price": "請輸入有效的非負金額。",
+    "date": "請輸入有效日期。",
+    "selectUser": "請選擇備份中的一個帳號。",
+    "payers": "付款人",
+    "unknownStart": "原開始日期未知，從所選日期開始記帳。",
+    "manual": "原紀錄為手動續費，以暫停狀態匯入。",
+    "reviewRequired": "請透過「匯入資料」開啟此檔案並核對欄位。",
+    "badDate": "原{field}「{value}」格式無法辨識，未匯入",
+    "nextDue": "下次扣款日",
+    "end": "結束日"
+  },
+  "fxIncomplete": "部分金額缺少匯率無法換算，這裡的結果不完整。",
+  "fxUnconverted": "未兌換：{amount}",
+  "fxOther": "等 {count} 種貨幣",
+  "paymentKind": {
+    "refund": "退款",
+    "adjust": "補差",
+    "failed": "失敗"
+  },
+  "file": {
+    "charge": "扣款",
+    "bill": "帳單",
+    "paid": "繳費",
+    "sub": "資料",
+    "contractTerm": "合約 {from} 至 {until}",
+    "contractOn": "合約 {date}",
+    "deleted": "已刪除",
+    "badAnchor": "檔案的關聯方式無效。",
+    "noSub": "找不到要關聯的訂閱。",
+    "badType": "只支援 PDF、PNG、JPEG、WebP 檔案。",
+    "tooLarge": "檔案超過 10 MB。",
+    "empty": "檔案是空的。",
+    "full": "檔案空間已滿（上限 {mb} MB）。",
+    "notFound": "檔案不存在。",
+    "missing": "檔案遺失",
+    "noStorage": "未啟用檔案儲存。",
+    "linkExpired": "上載連結已失效。",
+    "carpoolReceipt": "夾單收款",
+    "proxyReceipt": "代付收款",
+    "receipt": "收款憑證",
+    "memberFallback": "成員",
+    "proxyFallback": "代付對象",
+    "noReceipt": "搵唔到要關聯嘅收款紀錄。"
   }
 }

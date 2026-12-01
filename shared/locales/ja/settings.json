@@ -22,12 +22,17 @@
     "startPageAria": "開始ページ",
     "baseCurrency": "基準通貨",
     "signedAmounts": "収支の符号",
-    "signedAmountsSub": "支出は −、返金や受け取ったお金は + で表示",
+    "gainColor": "損益の色",
+    "gainGreen": "緑が利益・赤が損失",
+    "gainRed": "赤が利益・緑が損失",
     "timezone": "タイムゾーン",
     "weekStart": "週の始まり",
     "weekStartAria": "週の最初の曜日",
     "monday": "月曜日",
-    "sunday": "日曜日"
+    "sunday": "日曜日",
+    "telemetry": "匿名の利用統計",
+    "telemetryForcedOff": "このデプロイでは無効",
+    "telemetryNote": "利用状況とバージョン情報のみを集計します。サブスクリプション、金額、台帳のデータは一切収集しません。"
   },
   "sidebar": {
     "thisMonth": "今月",
@@ -41,6 +46,7 @@
     "title": "リマインダー",
     "lead": "通知",
     "sameDay": "当日",
+    "never": "しない",
     "hour": "送信時刻",
     "monthly": "毎月1日に月間プレビュー",
     "test": "すべてのチャネルにテスト通知を送信",
@@ -48,7 +54,8 @@
     "channelError": "{channel}：{error}",
     "errorSep": "；",
     "testSent": "テスト通知を送信しました",
-    "preview": "今日の通知をプレビュー"
+    "preview": "今日の通知をプレビュー",
+    "log": "送信履歴"
   },
   "today": {
     "recent": "最近の送信",
@@ -108,7 +115,7 @@
   },
   "data": {
     "title": "データ",
-    "importCsv": "CSV をインポート",
+    "importCsv": "データを取り込む",
     "restore": "バックアップから復元",
     "exportCsv": "CSV をエクスポート",
     "backup": "完全バックアップをエクスポート"
@@ -125,7 +132,9 @@
     },
     "time": "バックアップ日時",
     "format": "形式",
-    "legacy": "旧形式のバックアップ：サブスクと支払い方法のみ"
+    "legacy": "旧形式のバックアップ：サブスクと支払い方法のみ",
+    "unlock": "ロック解除",
+    "wrongPassphrase": "パスフレーズが違います"
   },
   "import": {
     "title": {
@@ -137,7 +146,17 @@
     "mergeDone": "インポートしました（統合）",
     "merge": "既存に追加",
     "newMethods": "新しい支払い方法が作成されます：{names}",
-    "sep": "、"
+    "sep": "、",
+    "history": "取込日以降のみ支払いを推定します。それ以前の支払い履歴は再構成しません。",
+    "owner": "バックアップ内のアカウント",
+    "choose": "選択…",
+    "independent": "同名の購読は別々に保持します。",
+    "include": "取り込む",
+    "every": "間隔",
+    "next": "次回支払い",
+    "paused": "一時停止として取り込みます。再開前に確認してください。",
+    "reading": "ファイルを読込中…",
+    "formats": "CSV、ZIP バックアップ、SQLite データベース"
   },
   "channels": {
     "title": {
@@ -149,7 +168,6 @@
     "testSent": "テストメッセージを送信しました",
     "add": "チャネルを追加",
     "addKind": "{name}を追加",
-    "confirmDelete": "チャネル「{name}」を削除しますか？",
     "delete": "削除",
     "save": "保存",
     "fillField": "{field}を入力してください",
@@ -230,12 +248,10 @@
     "signedInPassword": "{time}にパスワードでログイン",
     "revoke": "ログアウト",
     "revoked": "ログアウトしました",
-    "passkeyFoot": "パスキーを使うと、Face ID、Touch ID、デバイスのパスコードでログインでき、パスワードは不要です。",
-    "passkeyUnsupported": "このブラウザはパスキーに対応していません。",
     "lastUsed": "最終使用 {time}",
     "addedAt": "{time}に追加",
-    "confirmRemovePasskey": "パスキー「{name}」を削除しますか？",
     "remove": "削除",
+    "rename": "名前を変更",
     "removed": "削除しました",
     "addPasskey": "パスキーを追加",
     "alreadyBound": "このデバイスにはすでにパスキーがあります",
@@ -244,7 +260,6 @@
     "devicesCount": {
       "other": "ログイン中のデバイス\n{count}"
     },
-    "devicesFoot": "上限に達すると、最も長く使われていないデバイスが自動的にログアウトされます。所在地は IP から推定しているため、正確でない場合があります。",
     "maxSessions": "ログインできるデバイスの上限",
     "maxSessionsSaved": {
       "other": "最大{count}台"
@@ -261,7 +276,6 @@
     "passwordFoot": "8文字以上。変更すると、このデバイス以外はすべてログアウトされます。",
     "currentPassword": "現在のパスワード",
     "newPassword": "新しいパスワード",
-    "minLength": "8文字以上",
     "confirmPassword": "新しいパスワードを確認"
   },
   "cat": {
@@ -287,7 +301,6 @@
     "moveTo": {
       "other": "含まれる {count} 件のサブスクの移動先"
     },
-    "confirmDelete": "「{name}」を削除しますか？",
     "dragHandle": "ドラッグで並べ替え",
     "toast": {
       "created": "カテゴリを追加しました",
@@ -314,5 +327,181 @@
       "travel": "移動・旅行",
       "people": "人・学び"
     }
+  },
+  "publicPage": {
+    "title": "公開ページを編集",
+    "access": "公開アクセス",
+    "back": "設定に戻る",
+    "reset": "デフォルトに戻す",
+    "leave": "未保存の変更があります。移動しますか？",
+    "leaveOk": "移動",
+    "head": "ヘッダー",
+    "browserTitle": "ブラウザのタイトル",
+    "avatarFollow": "全体のアバターを使う",
+    "avatarLinkHint": "訪問者のブラウザがこのアドレスに直接アクセスするため、接続先に訪問者の IP が見えます。",
+    "bio": "本文",
+    "bioPlaceholder": "タイトルの下に表示されます。改行できます。言語による切り替えはありません。",
+    "sections": "セクション",
+    "remove": "削除",
+    "emptyCard": "データがありません。訪問者にはこのカードは表示されません。",
+    "editTab": "設定",
+    "previewTab": "プレビュー",
+    "desktop": "デスクトップ",
+    "phone": "スマホ",
+    "library": {
+      "metrics": "数値",
+      "charts": "グラフ",
+      "lists": "リストと期間",
+      "bottom": "ページ下部"
+    },
+    "hintDrag": "コンポーネントをページにドラッグするか、クリックして下部に追加します。",
+    "hintTap": "タップしてページ下部に追加します。",
+    "backToLibrary": "コンポーネントに戻る",
+    "headHint": "ページ上のタイトル、本文、アイコンをクリックして編集します。テーマボタンをクリックすると表示を切り替えられます。",
+    "autoSnap": "自動スナップ",
+    "freePlace": "自由配置",
+    "themeButton": "テーマボタン",
+    "themeHide": "テーマボタンを隠す",
+    "themeShow": "テーマボタンを表示（現在は訪問者に見えません）",
+    "metricCard": "指標カード",
+    "template": "スタイル",
+    "metricData": "表示するデータ",
+    "addMetric": "値をもう1つ追加",
+    "widget": {
+      "stats": {
+        "name": "概要",
+        "desc": "毎月の支出と主な数値"
+      },
+      "number": {
+        "name": "数値",
+        "desc": "1つの数値を大きく表示"
+      },
+      "trend": {
+        "name": "推移",
+        "desc": "数値とスパークライン"
+      },
+      "compare": {
+        "name": "比較",
+        "desc": "前年同期との比較"
+      },
+      "share": {
+        "name": "割合",
+        "desc": "毎月の支出に占める割合"
+      },
+      "rows": {
+        "name": "複数行",
+        "desc": "最大4つの数値をまとめて表示"
+      },
+      "chart": {
+        "name": "棒グラフ",
+        "desc": "毎月の請求額と支出の推移"
+      },
+      "composition": {
+        "name": "内訳",
+        "desc": "カテゴリ別の支出"
+      },
+      "treemap": {
+        "name": "ツリーマップ",
+        "desc": "面積で支出額を表示"
+      },
+      "waterfall": {
+        "name": "月ごとの変動",
+        "desc": "追加・値上げ・解約の増減"
+      },
+      "fx": {
+        "name": "通貨",
+        "desc": "通貨の割合とレートの変動"
+      },
+      "timeline": {
+        "name": "タイムライン",
+        "desc": "日ごとの請求"
+      },
+      "calendar": {
+        "name": "カレンダー",
+        "desc": "請求される日"
+      },
+      "years": {
+        "name": "サブスク年表",
+        "desc": "各サブスクの利用期間"
+      },
+      "list": {
+        "name": "サブスク一覧",
+        "desc": "利用中のすべて"
+      },
+      "tenure": {
+        "name": "契約期間",
+        "desc": "平均と最長"
+      },
+      "changes": {
+        "name": "変更履歴",
+        "desc": "追加・値上げ・停止"
+      },
+      "ended": {
+        "name": "解約済み",
+        "desc": "解約したものと元の価格"
+      },
+      "lifetime": {
+        "name": "買い切り",
+        "desc": "一括払いのソフト"
+      },
+      "footer": {
+        "name": "フッター",
+        "desc": "プロジェクト名とバージョン"
+      },
+      "pile": {
+        "name": "アイコンの山",
+        "desc": "ページ下部に落ちるアイコン"
+      },
+      "globe": {
+        "name": "地球儀",
+        "desc": "利用中のサブスクの地域"
+      }
+    }
+  },
+  "update": {
+    "current": "現在のバージョン",
+    "available": "アップデートあり",
+    "check": "アップデートを確認",
+    "failed": "確認できませんでした",
+    "upToDate": "最新",
+    "title": "v{version} にアップグレード",
+    "copy": "コマンドをコピー",
+    "copied": "コマンドをコピーしました",
+    "guide": "アップグレード手順",
+    "notes": "リリースノート",
+    "howCloudflare": "自分のリポジトリでアップグレードします。新しいリリースをマージして push すると自動で再デプロイされます。ソースからデプロイした場合はデプロイコマンドを再実行してください。",
+    "howNode": "サーバー上でアップグレードします。新しいイメージまたはリリースを取得して再起動してください。",
+    "howInstaller": "サーバー上でアップグレードします。このコマンドをもう一度実行してください。",
+    "howOther": "デプロイ先でアップグレードしてください。ここからは更新できません。",
+    "backup": "先にバックアップを書き出してください。",
+    "fullNotes": "リリースノート全文",
+    "allReleases": "すべてのリリース"
+  },
+  "autobackup": {
+    "title": "自動バックアップ",
+    "off": "オフ",
+    "failed": "バックアップ失敗",
+    "last": "前回のバックアップ",
+    "never": "まだバックアップがありません",
+    "runNow": "今すぐバックアップ",
+    "storage": "ストレージ",
+    "kind": "保存先",
+    "endpoint": "エンドポイント",
+    "bucket": "バケット",
+    "folder": "フォルダ",
+    "kept": "保存済み",
+    "encryption": "暗号化",
+    "passphrase": "パスフレーズ",
+    "confirm": "パスフレーズ（確認）",
+    "mismatch": "パスフレーズが一致しません",
+    "keep": "保持数",
+    "copies": {
+      "other": "件"
+    },
+    "save": "保存",
+    "switchTo": "{kind} に切り替え",
+    "remove": "削除",
+    "removed": "自動バックアップを削除しました",
+    "done": "バックアップしました"
   }
 }

@@ -8,11 +8,30 @@
     "calendar": "Calendar",
     "report": "Reports",
     "wallet": "Wallet",
+    "files": "Files",
     "family": "Shared plans",
     "behalf": "Paid for others",
     "assistant": "Assistant",
     "ai": "AI access",
+    "more": "More",
+    "label": "Main navigation",
     "settings": "Settings"
+  },
+  "navShort": {
+    "overview": "Overview",
+    "list": "Subs",
+    "calendar": "Calendar",
+    "report": "Reports",
+    "wallet": "Wallet",
+    "files": "Files",
+    "family": "Shared",
+    "behalf": "Fronted",
+    "assistant": "Assistant",
+    "ai": "AI",
+    "settings": "Settings",
+    "new": "New",
+    "theme": "Theme",
+    "currency": "Currency"
   },
   "login": {
     "username": "Account",
@@ -34,12 +53,6 @@
     "new": "New",
     "search": "Search",
     "upcoming": "Upcoming",
-    "today": "Today",
-    "tomorrow": "Tomorrow",
-    "inDays": {
-      "one": "In {count} day",
-      "other": "In {count} days"
-    },
     "theme": "Theme",
     "themeHint": "Click to switch: Light → Dark → System"
   },
@@ -82,5 +95,7 @@
     "months": "Previous / next month (year in year view)",
     "today": "Go to today",
     "hint": "Global single-key shortcuts pause while typing or an overlay is open. Form shortcuts wait until pickers close; textareas keep Enter for new lines."
-  }
+  },
+  "crashed": "Something went wrong on this page. Reload to continue.",
+  "reload": "Reload"
 }

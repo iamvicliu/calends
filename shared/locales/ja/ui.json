@@ -3,25 +3,23 @@
   "error": {
     "loginRequired": "先にログインしてください",
     "requestFailed": "リクエストに失敗しました（{status}）",
-    "wholeCurrency": "{currency} の金額は整数で入力してください"
+    "wholeCurrency": "{currency} の金額は整数で入力してください",
+    "deletedElsewhere": "この項目は別の場所で削除されたため、変更は保存されませんでした。"
   },
   "theme": {
     "light": "ライト",
     "dark": "ダーク",
     "system": "システム"
   },
-  "currency": {
-    "XCG": "カリブ・ギルダー",
-    "ZWG": "ジンバブエ・ゴールド"
-  },
   "method": {
     "none": "未設定"
   },
   "toolbar": {
-    "openSidebar": "サイドバーを開く",
     "add": "サブスクを追加"
   },
   "working": "処理中…",
   "undo": "取り消す",
-  "restored": "元に戻しました"
+  "restored": "元に戻しました",
+  "loadFailed": "読み込めませんでした",
+  "retry": "再試行"
 }

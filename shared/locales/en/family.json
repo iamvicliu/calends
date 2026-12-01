@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "Paid {amount}",
-    "receiptHint": "When a member pays you, tap “Collect” next to them",
-    "tabIn": "Received {count}",
-    "tabOut": "Paid {count}",
+    "receiptHint": "When a member pays you, open their details and tap “Record payment”",
+    "tabIn": "{amount} ({count})",
+    "tabInShort": "Received",
+    "tabOut": "{amount} ({count})",
+    "tabOutShort": "Paid",
     "chargeDate": "Charged on",
     "refund": "Refund",
     "noCharges": "No charges yet",
@@ -21,19 +23,13 @@
     "amount": "Amount",
     "expandAll": "Expand all",
     "collapseAll": "Collapse all",
-    "groupSum": {
-      "one": "{count} payment\n{amount}",
-      "other": "{count} payments\n{amount}"
-    },
     "fee": "Fee",
     "nextCollection": "Next due",
-    "actions": "Actions",
     "status": "Payment status",
     "period": "Current period",
     "range": "{from} – {until}",
     "rangeFrom": "From",
     "rangeTo": "To",
-    "showAllPeriods": "Show all {count} periods",
     "vacancy": "Vacant",
     "departed": "{count} departed",
     "hidePersonal": "Hide personal details",
@@ -42,7 +38,8 @@
     "addMember": "Add member",
     "vacancyTrack": "Currently vacant",
     "copyFailed": "Could not copy image",
-    "ownerFee": "Organizer"
+    "ownerFee": "Organizer",
+    "ledgerTitle": "Money in and out"
   },
   "contact": {
     "via": {
@@ -84,11 +81,22 @@
     "account": "Member account",
     "accountPh": "Email, phone, username or ID on {name}",
     "joined": "Joined",
+    "tenure": "Member for",
+    "joinDrop": {
+      "one": "{count} paid or waived period before the new join date will be deleted when you save.",
+      "other": "{count} paid or waived periods before the new join date will be deleted when you save."
+    },
+    "joinDropPaid": {
+      "one": "{count} paid or waived period before the new join date ({amount} received) will be deleted when you save.",
+      "other": "{count} paid or waived periods before the new join date ({amount} received) will be deleted when you save."
+    },
     "joinedPh": "Plan start ({date})",
     "notSet": "Not set",
     "left": "Left",
     "leftPh": "Still on the plan",
     "feeGroup": "Fee",
+    "billMonths": "Interval",
+    "monthsUnit": "months",
     "seg": {
       "m1": "Monthly",
       "m3": "Quarterly",
@@ -103,17 +111,16 @@
       "custom": {
         "one": "Every {count} month",
         "other": "Every {count} months"
-      }
+      },
+      "once": "One-time"
     },
     "feeCcyAria": "Currency",
     "exempt": "Doesn't pay",
-    "other": "Other",
     "source": "Source",
     "sourcePh": "Which group / who referred them",
     "payments": "Payments\n{count}",
     "receivedTotal": "About {amount} received in total",
     "paidUntil": "Paid through",
-    "paidUntilPh": "No payments yet",
     "payCover": "Received {date}\ncovers {from}–{until}",
     "payCoverTo": "Received {date}\ncovers through {until}",
     "copyAria": "Copy to other members",
@@ -149,6 +156,8 @@
     },
     "firstPeriod": "First period",
     "firstAmount": "First-period amount",
+    "bridge": "Transition period",
+    "bridgeAmount": "Transition amount",
     "firstMode": {
       "prorate": "Prorated daily",
       "full": "Full period",
@@ -156,14 +165,23 @@
     },
     "collectionSchedule": "Collection dates: every year {dates}",
     "coverAligned": "Ends at the aligned period boundary",
-    "recordNext": "Record payment\n{amount}",
     "collectionAnchor": "Collection anchor",
-    "firstSummary": "First period {from}–{until}\n{mode} {amount}",
     "accountEmpty": "No account added",
     "editAccount": "Edit member account",
     "copyAccount": "Copy account",
     "toastPayEdited": "Payment updated",
-    "editPayAria": "Edit this payment"
+    "editPayAria": "Edit this payment",
+    "seatGroup": "Join & leave",
+    "firstPayToggle": "Already received the first payment",
+    "pickPerson": "Pick from people",
+    "accountHere": "Account",
+    "accountPhShort": "Email / phone / username",
+    "unlinkPerson": "Unlink person",
+    "namePickPh": "Type a name, or pick someone",
+    "collectDay": "Collection day",
+    "collectDayCar": "Follow plan",
+    "collectDayOwn": "From join date",
+    "nextCollect": "Next collection {date}"
   },
   "pool": {
     "seatsFree": "{count} open",
@@ -177,8 +195,8 @@
       "none": "No shared plans match"
     },
     "title": "Shared plans",
-    "netGain": "Net gain per year",
-    "netCost": "Net cost per year",
+    "netGain": "Shared plan profit per year",
+    "netCost": "Shared plan profit per year",
     "yearIncome": "Members pay {amount}/yr",
     "owed": "To collect",
     "owedSub": {
@@ -208,7 +226,6 @@
     "unnamed": "Unnamed",
     "leftOn": "Left {date}",
     "exemptNote": "Holds a seat, doesn't pay",
-    "paidUntil": "Paid through {date}",
     "noPay": "No payments yet",
     "paymentsN": {
       "one": "{count} payment",
@@ -225,7 +242,8 @@
       "custom": {
         "one": "{fee} every {count} month",
         "other": "{fee} every {count} months"
-      }
+      },
+      "once": "{fee} one-time"
     },
     "collect": "Collect",
     "joinedGroup": "Plans I've joined",
@@ -234,7 +252,13 @@
     "maybeGroup": "Possibly shared",
     "convert": "Make shared",
     "dueOn": "Due {date}",
-    "nextDueOn": "Next due {date}"
+    "nextDueOn": "Next due {date}",
+    "members": "Members",
+    "incomeShort": "Income {amount}",
+    "status": "Status",
+    "countNote": "Members {members}, open seats {free}",
+    "yearPnl": "This year P/L",
+    "totalPnl": "Total P/L"
   },
   "convert": {
     "title": "Make “{name}” shared",
@@ -248,13 +272,17 @@
     "footMember": "Once joined, the price is what you pay the organizer each period.",
     "seats": "Total seats (incl. you)",
     "owner": "Organizer",
-    "ownerPh": "Who you pay"
+    "ownerPh": "Who you pay",
+    "seatUnit": {
+      "one": "seat",
+      "other": "seats"
+    }
   },
   "facts": {
     "cost": "Cost / yr",
     "income": "Income / yr",
     "loss": "Loss / yr",
-    "profit": "Profit / yr",
+    "profit": "Profit per year",
     "since": "Since {month}",
     "actual": "Paid {paid}\nReceived {received}\n{result}",
     "gain": "Up {amount}",
@@ -264,56 +292,68 @@
     "yearIncome": "Yearly income"
   },
   "collect": {
-    "title": "Record payment\n{name}",
     "next": "Next collection {date}",
-    "editMember": "Edit member",
+    "editFee": "Edit fee",
     "until": "Covers through",
-    "covers": "Payment covers {from} – {until}",
-    "changeFee": "Change fee",
-    "lastPayment": "Last payment",
-    "adjustFee": "Adjust fee",
     "feeFrom": "Effective from",
     "feeHelp": "The coverage start selects the rate for the whole period. Saved receipts stay unchanged.",
     "viewSub": "View details",
-    "editTitle": "Edit payment\n{name}"
+    "period": "Period",
+    "due": "Due this period",
+    "actual": "Amount received",
+    "nextPeriod": "Next period",
+    "adjustPaid": "Adjust",
+    "periodPaid": "Paid",
+    "periods": "Periods",
+    "periodUnit": {
+      "one": "period",
+      "other": "periods"
+    },
+    "owedTotal": "Owed in total",
+    "owedTotalValue": {
+      "one": "{count} period, {amount}",
+      "other": "{count} periods, {amount}"
+    },
+    "firstOwed": "Earliest unpaid"
   },
   "rule": {
     "title": "Fee",
+    "mode": "Fee type",
     "follow": "Follow plan",
     "custom": "Custom",
     "followValue": "{rule} (plan rule)",
-    "sheetTitle": "Fee",
-    "from": "Effective from",
-    "anchor": "Collection anchor",
-    "applyNote": "{count} members following the plan switch to the new rule from the effective date. Custom members and past receipts are unchanged."
+    "sheetTitle": "Fee and seats",
+    "applyNote": {
+      "one": "{count} member following the plan pays the new rate from the next collection; custom-fee members and recorded payments stay unchanged.",
+      "other": "{count} members following the plan pay the new rate from the next collection; custom-fee members and recorded payments stay unchanged."
+    },
+    "followNote": "Charged at the plan rate and updated when the plan rate changes."
   },
   "quick": {
-    "more": "More details",
-    "paid": "Paid through",
-    "paidFrom": "Period starts",
-    "paidTo": "Period ends",
     "late": {
       "one": "{count} day overdue",
       "other": "{count} days overdue"
     },
     "owe": "{amount} due\nsince {date}",
-    "settled": "Settled\nnext due {date}"
+    "settled": "Settled\nnext due {date}",
+    "backCollect": "Record payment"
   },
   "strip": {
-    "yearNet": "Net per year",
+    "yearNet": "Profit per year",
     "costIncome": "Cost {cost}\nIncome {income}",
     "noneOwed": "Nobody owes",
     "since": "Since {date}",
     "profit": "Profit / loss",
-    "annualApprox": "About {amount} per year",
     "paid": "Paid",
-    "received": "Received"
+    "received": "Received",
+    "thisYear": "This year {amount}"
   },
   "timeline": {
     "paid": "Paid",
     "due": "Due",
     "future": "Next period",
-    "unused": "Paid, unused"
+    "unused": "Paid, unused",
+    "waived": "Waived"
   },
   "refund": {
     "title": "Leave refund",
@@ -323,8 +363,13 @@
   },
   "sort": {
     "owed": "Amount owed",
-    "net": "Yearly net",
     "received": "Total received",
     "lastPaid": "Last payment"
+  },
+  "costChange": {
+    "title": "The cost changed. Adjust the fee?",
+    "price": "Subscription price",
+    "since": "From {date}",
+    "adjust": "Adjust fee"
   }
 }

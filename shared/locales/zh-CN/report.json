@@ -1,6 +1,14 @@
 {
   "title": "报告",
   "shareReview": "分享 {year} 年度回顾",
+  "shareAll": "分享累计回顾",
+  "pick": {
+    "label": "选择年份",
+    "all": "全部",
+    "year": "{year} 年",
+    "prev": "上一个",
+    "next": "下一个"
+  },
   "perMonth": "{amount}/月",
   "per": {
     "day": "天",
@@ -22,18 +30,30 @@
     "year": "{yy}年"
   },
   "hero": {
-    "label": "每月订阅支出",
-    "vsLastMonth": "较上月末",
-    "yearAgo": "一年前 {amount}",
-    "annual": "年化",
-    "perDay": "每天",
-    "active": "计费中",
-    "recover": "合租回血/月",
-    "fxHist": "当时汇率",
-    "fxNow": "今天汇率",
-    "range1": "1 年",
-    "range3": "3 年",
-    "rangeAll": "全部"
+    "label": "全年订阅支出",
+    "tip": "当月 {month}\n累计 {total}",
+    "tipNow": "当月 {month}，待扣款 {pending}\n累计 {total}",
+    "avg": "月均",
+    "peak": "最高月",
+    "peakAt": "最高 {when}"
+  },
+  "all": {
+    "label": "累计订阅支出",
+    "since": "自 {date} 起",
+    "last12": "近 12 个月",
+    "avg": "年均",
+    "peak": "最高年",
+    "subs": "订阅数",
+    "detail": "累计明细"
+  },
+  "tenure": {
+    "title": "订阅寿命",
+    "active": "在用平均已订",
+    "stopped": "停掉的平均订了",
+    "quick": "试了就停",
+    "peak": "同时在订最多",
+    "longest": "订得最久",
+    "count": "在用订阅数"
   },
   "wf": {
     "vsFrom": "比上月末 {amount}",
@@ -46,7 +66,7 @@
     "added": "新增",
     "expansion": "涨价",
     "contraction": "降价",
-    "churned": "退订",
+    "churned": "停用",
     "now": "现在",
     "monthEnd": "月末",
     "empty": "这个月没有新增、退订或调价。",
@@ -65,14 +85,12 @@
     "legendAccrual": "摊到每月的成本",
     "forecast": "\n预测",
     "tip": "扣款 {cash}\n成本 {cost}",
+    "open": "\n点按查看当月日历",
+    "openYear": "\n点按查看当年日历",
     "prepaidItem": "{name}\n{amount}\n至 {until}",
     "prepaid": "预付余值",
     "prepaidSub": "{count} 项已付未用完",
-    "savedItem": "{name}\n{amount}\n自 {since}",
-    "saved": "退订后每月少花",
-    "savedSub": "{count} 个已退订",
     "next90": "未来 90 天要付",
-    "peak": "高峰在 {n} 月\n{amount}",
     "fullPaidHint": "全额实付，含替成员垫付"
   },
   "comp": {
@@ -86,7 +104,8 @@
     "yearly": "年付",
     "quarterly": "季付 / 半年付",
     "monthly": "月付",
-    "groupTip": "{name}\n{count} 项\n{amount}/月"
+    "groupTip": "{name}\n{count} 项\n{amount}/月",
+    "groupTipAll": "{name}\n{count} 项\n{amount}"
   },
   "topup": {
     "title": "充值计划",
@@ -125,13 +144,44 @@
   },
   "stops": {
     "title": "退订与停用",
-    "saved": "省下",
     "loss": "未退款损失",
-    "savedHint": "退订后截至今天，估算免去的续费",
-    "lossHint": "服务提前终止、没有退回的费用",
-    "basis": "全部历史\n我的份额；省下按当前汇率，未退款损失按停止日汇率。",
-    "details": "未退款损失明细",
-    "empty": "暂无未退款损失。",
     "cancel": "主动提前退订"
+  },
+  "year": {
+    "title": "年度明细",
+    "vsLast": "较去年同期",
+    "vsPrev": "较上一年",
+    "count": "{count} 项",
+    "added": "新增",
+    "stopped": "停用",
+    "up": "多付",
+    "down": "少付",
+    "carpoolGain": "合租盈利",
+    "carpoolLoss": "合租亏损",
+    "carpoolEven": "合租持平",
+    "carpoolNet": "合租盈亏",
+    "proxyGain": "代付盈利",
+    "proxyLoss": "代付亏损",
+    "proxyEven": "代付持平",
+    "proxyNet": "代付盈亏",
+    "empty": "与去年同期持平。"
+  },
+  "daily": {
+    "title": "逐日",
+    "flat": "平面",
+    "bars": "立体"
+  },
+  "region": {
+    "title": "订阅地区"
+  },
+  "flow": {
+    "title": "资金流向",
+    "showPercent": "显示百分比",
+    "showAmount": "显示金额"
+  },
+  "profile": {
+    "title": "支出结构对比",
+    "recent": "近 12 个月",
+    "before": "前 12 个月"
   }
 }

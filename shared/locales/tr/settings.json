@@ -1,6 +1,9 @@
 {
   "title": "Ayarlar",
-  "days": { "one": "{count} gün", "other": "{count} gün" },
+  "days": {
+    "one": "{count} gün",
+    "other": "{count} gün"
+  },
   "logout": "Çıkış yap",
   "toast": {
     "saved": "Kaydedildi",
@@ -20,12 +23,17 @@
     "startPageAria": "Başlangıç sayfası",
     "baseCurrency": "Ana para birimi",
     "signedAmounts": "Gelir ve gider işaretleri",
-    "signedAmountsSub": "Giderlerde −, iadelerde ve tahsilatlarda + göster",
+    "gainColor": "Kazanç/kayıp renkleri",
+    "gainGreen": "Yeşil kazanç, kırmızı kayıp",
+    "gainRed": "Kırmızı kazanç, yeşil kayıp",
     "timezone": "Saat dilimi",
     "weekStart": "Hafta başlangıcı",
     "weekStartAria": "Haftanın ilk günü",
     "monday": "Pazartesi",
-    "sunday": "Pazar"
+    "sunday": "Pazar",
+    "telemetry": "Anonim kullanım istatistikleri",
+    "telemetryForcedOff": "Bu kurulumda kapalı",
+    "telemetryNote": "Yalnızca kullanım ve sürüm bilgisi sayılır. Abonelikleriniz, tutarlar ve defter verileriniz asla toplanmaz."
   },
   "sidebar": {
     "thisMonth": "Bu ay",
@@ -39,6 +47,7 @@
     "title": "Hatırlatmalar",
     "lead": "Hatırlat",
     "sameDay": "Aynı gün",
+    "never": "Hiçbir zaman",
     "hour": "Gönderim saati",
     "monthly": "Her ayın 1'inde aylık önizleme",
     "test": "Tüm kanallara test hatırlatması gönder",
@@ -46,18 +55,28 @@
     "channelError": "{channel}: {error}",
     "errorSep": "; ",
     "testSent": "Test hatırlatması gönderildi",
-    "preview": "Bugünün hatırlatmalarını önizle"
+    "preview": "Bugünün hatırlatmalarını önizle",
+    "log": "Gönderim kaydı"
   },
   "today": {
     "recent": "Son gönderimler",
     "title": "Bugün ({day})",
-    "items": { "one": "{count} öğe", "other": "{count} öğe" }
+    "items": {
+      "one": "{count} öğe",
+      "other": "{count} öğe"
+    }
   },
   "books": {
     "title": "Defter",
     "defaultMethod": "Varsayılan ödeme yöntemi",
-    "unassigned": { "one": "{count} aboneliğin ödeme yöntemi yok", "other": "{count} aboneliğin ödeme yöntemi yok" },
-    "assignAllDone": { "one": "{count} aboneliğe varsayılan ödeme yöntemi atandı", "other": "{count} aboneliğe varsayılan ödeme yöntemi atandı" },
+    "unassigned": {
+      "one": "{count} aboneliğin ödeme yöntemi yok",
+      "other": "{count} aboneliğin ödeme yöntemi yok"
+    },
+    "assignAllDone": {
+      "one": "{count} aboneliğe varsayılan ödeme yöntemi atandı",
+      "other": "{count} aboneliğe varsayılan ödeme yöntemi atandı"
+    },
     "assignAll": "Tümüne varsayılanı uygula",
     "collectCurrency": "Ortak plan para birimi"
   },
@@ -68,7 +87,10 @@
     "updated": "Döviz kurları güncellendi",
     "history": "Geçmiş kurlar",
     "earliest": "{date} itibarıyla",
-    "coverage": { "one": "{covered} / {count} gün", "other": "{covered} / {count} gün" },
+    "coverage": {
+      "one": "{covered} / {count} gün",
+      "other": "{covered} / {count} gün"
+    },
     "fill": "Eksik kurları tamamla",
     "historyUpdated": "Geçmiş kurlar güncellendi"
   },
@@ -98,7 +120,7 @@
   },
   "data": {
     "title": "Veriler",
-    "importCsv": "CSV içe aktar",
+    "importCsv": "Veri içe aktar",
     "restore": "Yedekten geri yükle",
     "exportCsv": "CSV dışa aktar",
     "backup": "Tam yedeği dışa aktar"
@@ -110,30 +132,50 @@
     "warning": "Mevcut defteriniz tamamen yedekle değiştirilecek. Bu işlem geri alınamaz; önce bir yedek dışa aktarmayı düşünün.",
     "subs": "Abonelikler",
     "methods": "Ödeme yöntemleri",
-    "count": { "one": "{count}", "other": "{count}" },
+    "count": {
+      "one": "{count}",
+      "other": "{count}"
+    },
     "time": "Yedekleme zamanı",
     "format": "Biçim",
-    "legacy": "Eski yedek: yalnızca abonelikler ve ödeme yöntemleri"
+    "legacy": "Eski yedek: yalnızca abonelikler ve ödeme yöntemleri",
+    "unlock": "Kilidi aç",
+    "wrongPassphrase": "Parola ifadesi yanlış"
   },
   "import": {
-    "title": { "one": "{count} abonelik içe aktar", "other": "{count} abonelik içe aktar" },
+    "title": {
+      "one": "{count} abonelik içe aktar",
+      "other": "{count} abonelik içe aktar"
+    },
     "confirmReplace": "Değiştirmek mevcut tüm abonelikleri ve ödeme yöntemlerini siler. Devam edilsin mi?",
     "replaceDone": "İçe aktarıldı (değiştirildi)",
     "replaceAll": "Tümünü değiştir",
     "mergeDone": "İçe aktarıldı (birleştirildi)",
     "merge": "Mevcutlara ekle",
     "newMethods": "Yeni ödeme yöntemleri oluşturulacak: {names}",
-    "sep": ", "
+    "sep": ", ",
+    "history": "Ödemeler yalnızca içe aktarma tarihinden itibaren tahmin edilir. Önceki geçmiş yeniden oluşturulmaz.",
+    "owner": "Yedekteki hesap",
+    "choose": "Seçin…",
+    "independent": "Aynı adlı abonelikler ayrı kalır.",
+    "include": "Dahil et",
+    "every": "Her",
+    "next": "Sonraki ödeme",
+    "paused": "Duraklatılmış olarak içe aktarılır; sürdürmeden önce inceleyin.",
+    "reading": "Dosya okunuyor…",
+    "formats": "CSV, ZIP yedeği veya SQLite veritabanı"
   },
   "channels": {
-    "title": { "one": "Bildirim kanalları\n{count} açık", "other": "Bildirim kanalları\n{count} açık" },
+    "title": {
+      "one": "Bildirim kanalları\n{count} açık",
+      "other": "Bildirim kanalları\n{count} açık"
+    },
     "empty": "Henüz kanal yok; hatırlatmalar gönderilmeyecek.",
     "test": "Test et",
     "testFailed": "Gönderilemedi",
     "testSent": "Test mesajı gönderildi",
     "add": "Kanal ekle",
     "addKind": "{name} ekle",
-    "confirmDelete": "“{name}” kanalı silinsin mi?",
     "delete": "Sil",
     "save": "Kaydet",
     "fillField": "Lütfen şunu girin: {field}",
@@ -199,31 +241,46 @@
     "unknownBrowser": "Bilinmeyen tarayıcı",
     "ago": {
       "justNow": "Az önce etkindi",
-      "minutes": { "one": "{count} dakika önce", "other": "{count} dakika önce" },
-      "hours": { "one": "{count} saat önce", "other": "{count} saat önce" },
-      "days": { "one": "{count} gün önce", "other": "{count} gün önce" }
+      "minutes": {
+        "one": "{count} dakika önce",
+        "other": "{count} dakika önce"
+      },
+      "hours": {
+        "one": "{count} saat önce",
+        "other": "{count} saat önce"
+      },
+      "days": {
+        "one": "{count} gün önce",
+        "other": "{count} gün önce"
+      }
     },
     "thisDevice": "Bu cihaz",
     "signedInPasskey": "{time} geçiş anahtarıyla giriş yapıldı",
     "signedInPassword": "{time} parolayla giriş yapıldı",
     "revoke": "Çıkış yap",
     "revoked": "Çıkış yapıldı",
-    "passkeyFoot": "Geçiş anahtarıyla parola gerekmeden Face ID, Touch ID veya cihaz parolanızla giriş yapabilirsiniz.",
-    "passkeyUnsupported": "Bu tarayıcı geçiş anahtarlarını desteklemiyor.",
     "lastUsed": "Son kullanım: {time}",
     "addedAt": "Eklenme: {time}",
-    "confirmRemovePasskey": "“{name}” geçiş anahtarı kaldırılsın mı?",
     "remove": "Kaldır",
+    "rename": "Yeniden adlandır",
     "removed": "Kaldırıldı",
     "addPasskey": "Geçiş anahtarı ekle",
     "alreadyBound": "Bu cihazda zaten bir geçiş anahtarı var",
     "changePassword": "Parolayı değiştir",
     "devices": "Giriş yapılmış cihazlar",
-    "devicesCount": { "one": "Giriş yapılmış cihazlar\n{count}", "other": "Giriş yapılmış cihazlar\n{count}" },
-    "devicesFoot": "Sınıra ulaşıldığında en uzun süredir etkin olmayan cihazdan otomatik olarak çıkış yapılır. Konumlar IP'den tahmin edilir ve hatalı olabilir.",
+    "devicesCount": {
+      "one": "Giriş yapılmış cihazlar\n{count}",
+      "other": "Giriş yapılmış cihazlar\n{count}"
+    },
     "maxSessions": "En fazla giriş yapılmış cihaz",
-    "maxSessionsSaved": { "one": "En fazla {count} cihaz", "other": "En fazla {count} cihaz" },
-    "deviceCount": { "one": "{count} cihaz", "other": "{count} cihaz" },
+    "maxSessionsSaved": {
+      "one": "En fazla {count} cihaz",
+      "other": "En fazla {count} cihaz"
+    },
+    "deviceCount": {
+      "one": "{count} cihaz",
+      "other": "{count} cihaz"
+    },
     "confirmLogoutOthers": "Diğer tüm cihazlardan çıkış yapılsın mı?",
     "loggedOutOthers": "Diğer cihazlardan çıkış yapıldı",
     "logoutOthers": "Diğer tüm cihazlardan çıkış yap",
@@ -233,7 +290,6 @@
     "passwordFoot": "En az 8 karakter. Değiştirmek, bu cihaz dışındaki tüm cihazlardan çıkış yapar.",
     "currentPassword": "Mevcut parola",
     "newPassword": "Yeni parola",
-    "minLength": "En az 8 karakter",
     "confirmPassword": "Yeni parolayı onaylayın"
   },
   "cat": {
@@ -262,7 +318,6 @@
       "one": "İçindeki {count} aboneliği taşı:",
       "other": "İçindeki {count} aboneliği taşı:"
     },
-    "confirmDelete": "“{name}” silinsin mi?",
     "dragHandle": "Sıralamak için sürükleyin",
     "toast": {
       "created": "Kategori eklendi",
@@ -290,5 +345,182 @@
       "travel": "Seyahat",
       "people": "İnsanlar ve eğitim"
     }
+  },
+  "publicPage": {
+    "title": "Herkese açık sayfayı düzenle",
+    "access": "Herkese açık erişim",
+    "back": "Ayarlara dön",
+    "reset": "Varsayılana döndür",
+    "leave": "Kaydedilmemiş değişiklikler var. Yine de çıkılsın mı?",
+    "leaveOk": "Çık",
+    "head": "Üst bölüm",
+    "browserTitle": "Tarayıcı başlığı",
+    "avatarFollow": "Genel avatarı kullan",
+    "avatarLinkHint": "Ziyaretçilerin tarayıcıları bu adrese doğrudan istek gönderir, bu yüzden sunucusu IP'lerini görebilir.",
+    "bio": "Metin",
+    "bioPlaceholder": "Başlığın altında görünür. Satır sonları korunur; çevrilmez.",
+    "sections": "Bölümler",
+    "remove": "Kaldır",
+    "emptyCard": "Henüz veri yok. Ziyaretçiler bu kartı görmez.",
+    "editTab": "Ayarlar",
+    "previewTab": "Önizleme",
+    "desktop": "Masaüstü",
+    "phone": "Telefon",
+    "library": {
+      "metrics": "Sayılar",
+      "charts": "Grafikler",
+      "lists": "Listeler ve zaman",
+      "bottom": "Sayfanın altı"
+    },
+    "hintDrag": "Bir bileşeni sayfaya sürükleyin veya en alta eklemek için tıklayın.",
+    "hintTap": "Sayfanın en altına eklemek için dokunun.",
+    "backToLibrary": "Bileşenlere dön",
+    "headHint": "Düzenlemek için sayfadaki başlığa, metne veya avatara tıklayın. Tema düğmesine tıklamak onu gizler veya gösterir.",
+    "autoSnap": "Otomatik hizala",
+    "freePlace": "Serbest",
+    "themeButton": "Tema düğmesi",
+    "themeHide": "Tema düğmesini gizle",
+    "themeShow": "Tema düğmesini göster (ziyaretçilerden gizli)",
+    "metricCard": "Metrik kartı",
+    "template": "Stil",
+    "metricData": "Gösterilen veri",
+    "addMetric": "Bir değer daha ekle",
+    "widget": {
+      "stats": {
+        "name": "Genel bakış",
+        "desc": "Aylık harcama ve temel rakamlar"
+      },
+      "number": {
+        "name": "Sayı",
+        "desc": "Tek bir sayı, büyük gösterilir"
+      },
+      "trend": {
+        "name": "Eğilim",
+        "desc": "Mini grafikli bir sayı"
+      },
+      "compare": {
+        "name": "Karşılaştırma",
+        "desc": "Geçen yılın aynı dönemiyle"
+      },
+      "share": {
+        "name": "Pay",
+        "desc": "Aylık harcamadaki pay"
+      },
+      "rows": {
+        "name": "Satırlar",
+        "desc": "Birlikte en fazla 4 sayı"
+      },
+      "chart": {
+        "name": "Çubuk grafik",
+        "desc": "Aylık ödemeler ve harcama eğilimi"
+      },
+      "composition": {
+        "name": "Dağılım",
+        "desc": "Kategoriye göre harcama"
+      },
+      "treemap": {
+        "name": "Ağaç haritası",
+        "desc": "Alan, ne kadar harcadığınızı gösterir"
+      },
+      "waterfall": {
+        "name": "Aylık değişim",
+        "desc": "Eklenen, zamlanan veya iptal edilenler"
+      },
+      "fx": {
+        "name": "Para birimleri",
+        "desc": "Para birimi payı ve kur hareketleri"
+      },
+      "timeline": {
+        "name": "Zaman çizelgesi",
+        "desc": "Gün gün ödemeler"
+      },
+      "calendar": {
+        "name": "Takvim",
+        "desc": "Hangi günler ödeme alınır"
+      },
+      "years": {
+        "name": "Abonelik zaman çizelgesi",
+        "desc": "Her aboneliğin ne zaman sürdüğü"
+      },
+      "list": {
+        "name": "Abonelik listesi",
+        "desc": "Kullanımdaki her şey"
+      },
+      "tenure": {
+        "name": "Abonelik süresi",
+        "desc": "Ortalama ve en uzun süre"
+      },
+      "changes": {
+        "name": "Değişiklikler",
+        "desc": "Eklenen, fiyatı değişen ve durdurulanlar"
+      },
+      "ended": {
+        "name": "İptal edilenler",
+        "desc": "İptal edilenler ve fiyatı"
+      },
+      "lifetime": {
+        "name": "Tek seferlik",
+        "desc": "Tek seferlik satın alımlar"
+      },
+      "footer": {
+        "name": "Alt bilgi",
+        "desc": "Proje adı ve sürüm"
+      },
+      "pile": {
+        "name": "Simge yığını",
+        "desc": "Sayfanın altına düşen simgeler"
+      },
+      "globe": {
+        "name": "Küre",
+        "desc": "Etkin aboneliklerin bölgeleri"
+      }
+    }
+  },
+  "update": {
+    "current": "Sürüm",
+    "available": "Güncelleme var",
+    "check": "Güncellemeleri denetle",
+    "failed": "Denetlenemedi",
+    "upToDate": "Güncel",
+    "title": "v{version} sürümüne yükselt",
+    "copy": "Komutu kopyala",
+    "copied": "Komut kopyalandı",
+    "guide": "Yükseltme rehberi",
+    "notes": "Sürüm notları",
+    "howCloudflare": "Kendi deponuzdan yükseltin: yeni sürümü birleştirip push edin, otomatik olarak yeniden dağıtılır. Kaynaktan dağıttıysanız dağıtım komutunu yeniden çalıştırın.",
+    "howNode": "Sunucunuzda yükseltin: yeni imajı veya sürümü çekip yeniden başlatın.",
+    "howInstaller": "Sunucunuzda yükseltin: bu komutu yeniden çalıştırın.",
+    "howOther": "Calends'in kurulu olduğu yerde yükseltin; buradan güncellenemez.",
+    "backup": "Önce yedeği dışa aktarın.",
+    "fullNotes": "Tüm sürüm notları",
+    "allReleases": "Tüm sürümler"
+  },
+  "autobackup": {
+    "title": "Otomatik yedekleme",
+    "off": "Kapalı",
+    "failed": "Yedekleme başarısız",
+    "last": "Son yedek",
+    "never": "Henüz yedek yok",
+    "runNow": "Şimdi yedekle",
+    "storage": "Depolama",
+    "kind": "Yedekleme yeri",
+    "endpoint": "Uç nokta",
+    "bucket": "Bucket",
+    "folder": "Klasör",
+    "kept": "Kaydedildi",
+    "encryption": "Şifreleme",
+    "passphrase": "Parola ifadesi",
+    "confirm": "Parola ifadesini onayla",
+    "mismatch": "Parola ifadeleri eşleşmiyor",
+    "keep": "Sakla",
+    "copies": {
+      "one": "kopya",
+      "other": "kopya"
+    },
+    "save": "Kaydet",
+    "switchTo": "{kind} hizmetine geç",
+    "remove": "Kaldır",
+    "removed": "Otomatik yedekleme kaldırıldı",
+    "done": "Yedeklendi"
   }
 }

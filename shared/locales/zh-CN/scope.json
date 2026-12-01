@@ -5,8 +5,10 @@
   "annual": "年化支出",
   "active": "计费中订阅",
   "yearPaid": "今年已付",
+  "yearTotal": "今年",
+  "paidAmount": "已付 {amount}",
   "includedLoss": "其中未退款损失",
-  "monthTotal": "本月扣款合计",
+  "monthTotal": "本月净支出",
   "previousMonth": "较上月",
   "previousYear": "较去年同月",
   "paid": "已扣款",
@@ -17,11 +19,11 @@
   "cashWindow": "含本月的过去 12 个月，加未来 3 个月预计；本月包含剩余预计扣款。",
   "forecast": "预计",
   "chartData": "查看图表数据",
-  "added": "新增订阅",
+  "added": "新增",
   "expansion": "涨价",
   "contraction": "降价",
-  "churned": "停止订阅",
-  "fx": "汇率影响",
+  "churned": "停用",
+  "fx": "汇率",
   "movement": "{month}变动",
   "composition": "支出构成",
   "categories": "按分类",
@@ -56,7 +58,7 @@
     "resume": "恢复订阅"
   },
   "generate": "生成报告",
-  "search": "搜索“{query}”",
+  "search": "{query} 相关订阅",
   "selectionTitle": {
     "other": "{scope}\n{count} 个订阅"
   },
@@ -70,5 +72,15 @@
   "totalSince": "{date} 起",
   "subsCount": "订阅数",
   "average": "平均每个",
-  "topTotal": "累计花费前 {count}"
+  "topTotal": "累计花费前 {count}",
+  "lifecycle": {
+    "times": "{count} 次",
+    "allStopped": "全部已停止",
+    "noActive": "暂无进行中订阅",
+    "stopped": "已停止",
+    "averageDuration": "平均持续",
+    "omitted": "按累计花费展示前 12 个; 其余 {count} 个订阅",
+    "cashWindow": "截至本月的 12 个月，仅计今天前的花费，扣除退款。",
+    "stoppedMonthly": "停用前每月"
+  }
 }

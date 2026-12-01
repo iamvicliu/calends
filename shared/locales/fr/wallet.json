@@ -57,6 +57,7 @@
     "goTopup": "Recharger",
     "site": "Site web",
     "projection": "Prélèvements à venir",
+    "forfeit": "Perdu à l’expiration",
     "linked": "Abonnements associés\n{count}",
     "none": "Aucun",
     "notes": "Notes"
@@ -69,7 +70,7 @@
     "save": "Enregistrer",
     "modeAdd": "Recharger",
     "modeSet": "Définir le solde réel",
-    "amount": "Montant ({ccy})",
+    "amount": "Montant",
     "actual": "Solde réel",
     "estimate": "Estimation actuelle",
     "after": "Après enregistrement",
@@ -89,12 +90,10 @@
   "editor": {
     "titleNew": "Ajouter un moyen de paiement",
     "titleEdit": "Modifier le moyen de paiement",
-    "confirmDelete": "Supprimer « {name} » ? Les abonnements associés n’auront plus de moyen de paiement.",
     "deleted": "Supprimé",
     "delete": "Supprimer",
     "cancel": "Annuler",
     "saved": "Enregistré",
-    "done": "OK",
     "newName": "Nouveau moyen de paiement",
     "name": "Nom",
     "namePh": "Boursorama, App Store Türkiye…",
@@ -120,6 +119,11 @@
     "balance": "Solde actuel",
     "optional": "Facultatif",
     "asOf": "Au",
+    "expires": "Expiration du solde",
+    "spentSince": "{spent} débités depuis la mise à jour, environ {current} maintenant.",
+    "spentForfeit": "{spent} débités depuis la mise à jour et {forfeit} perdus le {date}, environ {current} maintenant.",
+    "nextCharge": "{name} ({amount}) du {date} sera encore prélevé sur ce solde, il restera {after}. S'il a déjà été débité, enregistrez-le d'abord.",
+    "todayIncluded": "Le {name} ({amount}) du jour est considéré comme inclus dans ce solde. S'il n'a pas encore été débité, mettez à jour demain.",
     "lowAlert": "Alerte de solde faible",
     "lowAlertOpt": {
       "one": "{count} jour avant",
@@ -135,8 +139,19 @@
     "bank": "Icône de la banque",
     "none": "Non défini, affiche la première lettre",
     "upload": "Importer",
-    "linkBtn": "URL",
     "clear": "Effacer",
     "wide": "Logo horizontal"
+  },
+  "delete": {
+    "title": "Supprimer « {name} »",
+    "usedBy": { "one": "{count} abonnement utilise ce moyen de paiement.", "other": "{count} abonnements utilisent ce moyen de paiement." },
+    "usedInHistory": {
+      "one": "{count} autre abonnement l’a utilisé dans son historique.",
+      "other": "{count} autres abonnements l’ont utilisé dans leur historique."
+    },
+    "isDefault": "C’est le moyen de paiement par défaut des nouveaux abonnements.",
+    "moveTo": "Déplacer les références vers",
+    "clear": "Vider (aucun moyen de paiement)",
+    "clearHint": "Les formules qui l’utilisent n’auront plus de moyen de paiement ; les prélèvements enregistrés dessus suivront leur formule. Les paiements répartis qui l’incluent ne seront plus répartis."
   }
 }

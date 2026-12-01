@@ -95,7 +95,18 @@
     "showDomainOff": "Được che trên trang công khai",
     "tagsPlaceholder": "Phân tách bằng dấu cách",
     "notesPlaceholder": "Ghi chú (tùy chọn)",
-    "pausedAt": "Ngày tạm dừng"
+    "pausedAt": "Ngày tạm dừng",
+    "plan": "Gói",
+    "iconImported": "Nhập URL hoặc emoji để thay",
+    "iconImage": "Biểu tượng ảnh",
+    "iconUpload": "Tải lên",
+    "iconChange": "Đổi biểu tượng",
+    "iconUploadHelp": "Tải lên PNG/JPEG/WebP (tối đa 8 MB), thu nhỏ còn 128px; cũng có thể kéo thả hoặc dán ảnh",
+    "iconClear": "Xóa",
+    "iconUploadInvalid": "Không dùng được ảnh này: hãy chọn PNG/JPEG/WebP tối đa 8 MB",
+    "iconUploadTooLarge": "Ảnh vẫn lớn hơn 64 KB sau khi nén: hãy thử ảnh đơn giản hơn, như logo nền trong suốt",
+    "billing": "Thanh toán",
+    "settlement": "Hóa đơn & thanh toán"
   },
   "share": {
     "none": "Chỉ mình tôi",
@@ -106,22 +117,9 @@
     "perHead": "{amount} mỗi người",
     "ownerName": "Chủ nhóm",
     "ownerPlaceholder": "Người bạn trả tiền",
-    "seats": "Tổng số suất (gồm cả bạn)",
-    "memberN": "Thành viên {n}",
     "perPeriod": "Phần mỗi kỳ",
     "paidUntil": "Đã trả đến",
-    "remove": "Xóa",
-    "addMember": "Thêm thành viên",
-    "manageHint": "Chạm vào thành viên để theo quy tắc của nhóm hoặc đặt phí và chu kỳ riêng",
-    "follows": "Theo gói",
-    "custom": "Tùy chỉnh",
-    "nextDue": "Lần tới {date}",
-    "editMember": "Sửa",
-    "overdue": {
-      "other": "Quá hạn {count} ngày"
-    },
-    "dueOn": "Đến hạn {date}",
-    "confirmRemove": "Xác nhận"
+    "manageHint": "Sau khi lưu, mở gói này trong Gói chia sẻ để thêm thành viên và ghi khoản nhận."
   },
   "proxy": {
     "for": "Trả hộ cho",
@@ -131,14 +129,15 @@
   },
   "more": {
     "title": "Tùy chọn khác",
+    "bundle": "Gói liên kết",
     "intro": "Ưu đãi mở đầu",
     "bonus": "Thời gian miễn phí",
     "remind": "Nhắc nhở",
     "links": "Liên kết",
     "tags": "Thẻ",
     "notes": "Ghi chú",
-    "summary": "Ưu đãi mở đầu, thời gian miễn phí, nhắc nhở, liên kết, thẻ, ghi chú",
-    "summaryLt": "Liên kết, thẻ, ghi chú"
+    "summary": "Gói liên kết, ưu đãi mở đầu, thời gian miễn phí, nhắc nhở, liên kết, thẻ, ghi chú",
+    "summaryLt": "Gói liên kết, liên kết, thẻ, ghi chú"
   },
   "intro": {
     "has": "Ưu đãi mở đầu",
@@ -163,6 +162,8 @@
     "default": {
       "other": "Mặc định (trước {count} ngày)"
     },
+    "defaultSameDay": "Mặc định (vào ngày đến hạn)",
+    "defaultNever": "Mặc định (không bao giờ)",
     "sameDay": "Vào ngày đến hạn",
     "before": {
       "other": "Trước {count} ngày"
@@ -191,7 +192,13 @@
     "newPrice": "Giá mới ({currency})",
     "priceLabel": "Giá",
     "planned": "Chưa chắc chắn, chỉ là dự định",
-    "plannedHint": "Vẫn được tính vào dự báo và đánh dấu “Dự định” trong chi tiết. Sau này chỉ cần một chạm để xác nhận hoặc hủy."
+    "plannedHint": "Vẫn được tính vào dự báo và đánh dấu “Dự định” trong chi tiết. Sau này chỉ cần một chạm để xác nhận hoặc hủy.",
+    "credit": "Khấu trừ {amount} chưa dùng của gói cũ",
+    "renewal": "Lần trừ tiếp {date}",
+    "renewalReset": "Tính lại",
+    "renewalKeep": "Giữ ngày cũ",
+    "firstPay": "Lần thanh toán đầu ({currency})",
+    "adjustPay": "Chênh lệch ({currency})"
   },
   "history": {
     "gapMonths": {
@@ -229,11 +236,25 @@
     },
     "amount": "Số tiền ({currency})",
     "refundHint": "Nhập số tiền được hoàn; sẽ được lưu dưới dạng số âm",
-    "settled": "Số tiền trừ trên thẻ (tùy chọn)",
     "settledCcy": "Tiền tệ của thẻ",
     "settledAmount": "Số tiền trên thẻ",
-    "blank": "Để trống",
-    "freezeHint": "Các khoản phí trong giai đoạn này hiện được ước tính theo chu kỳ thanh toán. Khi lưu, {amount} khoản phí ước tính tính đến hôm nay sẽ được chuyển thành bản ghi; từ đó trở đi, bản ghi là căn cứ chính. Các khoản phí sắp tới không thay đổi."
+    "orderAmount": "Số tiền đơn hàng",
+    "usageFoot": "Ghi vào kỳ thanh toán {period}",
+    "earlyHint": "Tính là gia hạn sớm: thanh toán kỳ {settles}, kỳ tiếp theo là {next}.",
+    "earlyExtra": "Đây là khoản phí phát sinh",
+    "earlyMulti": "Trả nhiều kỳ một lần? Chuyển sang “Riêng”",
+    "earlyTogether": "Quay lại “Cùng nhau”",
+    "freezeHint": "Các khoản phí trong giai đoạn này hiện được ước tính theo chu kỳ thanh toán. Khi lưu, {amount} khoản phí ước tính tính đến hôm nay sẽ được chuyển thành bản ghi; từ đó trở đi, bản ghi là căn cứ chính. Các khoản phí sắp tới không thay đổi.",
+    "method": "Phương thức thanh toán",
+    "scopeOne": "Chỉ lần này",
+    "scopePhase": "Gói này ({count})",
+    "scope": "Áp dụng cho",
+    "split": "Chia thanh toán",
+    "unsplit": "Một phương thức",
+    "sources": "Nguồn thanh toán",
+    "addSource": "Thêm nguồn",
+    "splitOk": "Tổng {amount}, khớp số tiền",
+    "splitLeft": "Còn lại chưa chia: {amount}"
   },
   "timeline": {
     "home": "Về hôm nay (hoặc nhấn đúp vào dòng thời gian)"
@@ -241,6 +262,40 @@
   "ai": {
     "title": "Điền bằng AI",
     "hint": "Dán hóa đơn, ảnh chụp màn hình hoặc văn bản, phần còn lại tự động",
-    "go": "Dán"
+    "go": "Dán",
+    "open": "Mở trợ lý",
+    "setup": "Thiết lập Trợ lý AI để dán hóa đơn"
+  },
+  "plan": {
+    "choose": {
+      "other": "{count} gói trên App Store"
+    }
+  },
+  "billing": {
+    "prepaid": "Trả trước",
+    "postpaid": "Trả sau"
+  },
+  "settlement": {
+    "together": "Cùng nhau",
+    "separate": "Riêng"
+  },
+  "bundle": {
+    "parent": "Liên kết với",
+    "none": "Không (độc lập)",
+    "mode": "Chu kỳ",
+    "follow": "Theo gói chính",
+    "independent": "Độc lập",
+    "followsCycle": "Theo gói chính ({cycle})",
+    "children": "Gói liên kết",
+    "childrenHint": "Quyền lợi đi kèm hoặc mua thêm của gói này. Sẽ liên kết khi lưu.",
+    "childrenNone": "Chưa có gói liên kết",
+    "addTitle": "Thêm gói liên kết",
+    "editTitle": "Sửa gói liên kết",
+    "sourceNew": "Tạo mới",
+    "sourceExisting": "Liên kết gói có sẵn",
+    "chooseSub": "Gói đăng ký",
+    "priceHint": "Để 0 nếu là quyền lợi tặng kèm, hoặc nhập giá nếu mua thêm.",
+    "unlink": "Hủy liên kết",
+    "remove": "Gỡ"
   }
 }

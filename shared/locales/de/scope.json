@@ -5,8 +5,10 @@
   "annual": "Aufs Jahr hochgerechnet",
   "active": "Abgerechnete Abos",
   "yearPaid": "Dieses Jahr bezahlt",
+  "yearTotal": "Dieses Jahr",
+  "paidAmount": "Bezahlt {amount}",
   "includedLoss": "Davon nicht erstattete Verluste",
-  "monthTotal": "Abbuchungen im Monat",
+  "monthTotal": "Nettoausgaben diesen Monat",
   "previousMonth": "Zum Vormonat",
   "previousYear": "Zum Vorjahresmonat",
   "paid": "Abgebucht",
@@ -17,11 +19,11 @@
   "cashWindow": "12 Monate einschließlich des laufenden Monats und 3 Prognosemonate. Der laufende Monat enthält die verbleibenden geplanten Abbuchungen.",
   "forecast": "Prognose",
   "chartData": "Diagrammdaten anzeigen",
-  "added": "Neue Abos",
+  "added": "Neu",
   "expansion": "Preiserhöhungen",
   "contraction": "Preissenkungen",
-  "churned": "Beendete Abos",
-  "fx": "Wechselkurseffekt",
+  "churned": "Beendet",
+  "fx": "Kurse",
   "movement": "Änderungen im {month}",
   "composition": "Ausgabenverteilung",
   "categories": "Nach Kategorie",
@@ -56,7 +58,7 @@
     "resume": "Fortgesetzt"
   },
   "generate": "Bericht erstellen",
-  "search": "Suche „{query}“",
+  "search": "Abos zu {query}",
   "selectionTitle": {
     "one": "{scope}\n{count} Abonnement",
     "other": "{scope}\n{count} Abonnements"
@@ -71,5 +73,15 @@
   "totalSince": "Seit {date}",
   "subsCount": "Abos",
   "average": "Durchschnitt pro Abo",
-  "topTotal": "Die {count} höchsten Gesamtausgaben"
+  "topTotal": "Die {count} höchsten Gesamtausgaben",
+  "lifecycle": {
+    "times": "{count} Mal",
+    "allStopped": "Alle Abos beendet",
+    "noActive": "Keine aktiven Abos",
+    "stopped": "Beendet",
+    "averageDuration": "Durchschnittliche Dauer",
+    "omitted": "Top 12 nach Gesamtausgaben; {count} weitere Abos",
+    "cashWindow": "12 Monate bis diesen Monat; Ausgaben bis heute abzüglich Erstattungen.",
+    "stoppedMonthly": "Monatlich vor dem Beenden"
+  }
 }

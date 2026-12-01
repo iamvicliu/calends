@@ -9,7 +9,10 @@
     "anyRegion": "Qualquer região",
     "total": "Total",
     "createCategory": "Será criada a categoria: {name}",
-    "createdCategory": "Categoria criada: {name}"
+    "createdCategory": "Categoria criada: {name}",
+    "createPerson": "Será adicionado às pessoas: {name}",
+    "createdPerson": "Adicionado às pessoas: {name}",
+    "transfer": "Transferência"
   },
   "error": {
     "shareFull": "“{name}” está cheio ({seats} vagas)",
@@ -23,6 +26,7 @@
     "needSub": "subscription é obrigatório (id ou nome da assinatura)",
     "subNotFound": "Nenhuma assinatura corresponde a “{q}”. Tente buscar primeiro com list_subscriptions.",
     "subAmbiguous": "“{q}” corresponde a {count} assinaturas. Indique uma pelo id: {list}",
+    "subNotExact": "“{q}” não é um id nem o nome completo de uma assinatura; esta ação apaga dados, por isso nomes parciais não são aceitos. Candidatas: {list}",
     "customRange": "period=custom exige from e to (AAAA-MM-DD)",
     "unknownPeriod": "Período desconhecido: {period}",
     "unsupportedCurrency": "Moeda não suportada: {code}",
@@ -50,7 +54,8 @@
     "refundExceedsPaid": "O total reembolsado não pode exceder o valor pago no período.",
     "refundCurrency": "A moeda do reembolso deve ser a da assinatura. Use settled para o cartão.",
     "subscriptionEnded": "A assinatura já terminou. Adicione uma nova fase para assinar novamente.",
-    "terminatedReactivate": "Uma assinatura desativada pelo provedor não pode ser reativada. Use change_plan (resume / nova fase).",
+    "lifetimeNoRenewal": "Compras vitalícias não têm renovação para pausar ou cancelar; use terminate ou um cancelamento imediato com data",
+    "terminatedReactivate": "Uma desativação pelo provedor só pode ser desfeita por inteiro, não trocada por outro tipo de encerramento. Use change_plan (resume / nova fase) se o serviço voltou.",
     "needStop": "Uma assinatura desativada exige informações de interrupção.",
     "invalidPaidThrough": "A data paga deve corresponder ao período de cobrança original.",
     "invalidStop": "A interrupção deve coincidir com o último dia de serviço; apenas a desativação pelo provedor aceita motivo.",
@@ -58,11 +63,33 @@
     "refundBeforeStop": "A data do reembolso não pode preceder a interrupção.",
     "paymentOutOfRange": "A data de pagamento {date} deve estar entre a data de início e hoje",
     "invalidFirstPeriod": "first_period deve ser prorate, full ou free.",
+    "invalidCollectDay": "collect_day deve ser plan ou joined.",
     "invalidInput": "Invalid tool input: {field}",
     "invalidTarget": "Target is missing, ambiguous, duplicated or invalid. Read the current records and specify an exact id/index.",
     "references": "This item is still referenced. Supply migrate_to or remove these references first: {references}",
     "staleRecord": "This record changed since the preview. Read and preview again.",
-    "noCategory": "Categoria não encontrada ou ambígua: {q}. Opções: {list}"
+    "noCategory": "Categoria não encontrada ou ambígua: {q}. Opções: {list}",
+    "noPeriods": "Escolha pelo menos um pagamento, cada um só uma vez",
+    "periodUnknown": "{period} não é um pagamento desta cobrança",
+    "periodTaken": "O pagamento {period} já tem um recebimento ou uma dispensa",
+    "periodsShort": {
+      "one": "Resta só {count} pagamento em aberto, menos do que este recebimento cobre",
+      "other": "Restam só {count} pagamentos em aberto, menos do que este recebimento cobre"
+    },
+    "stopDateRequired": "Esta assinatura começou ou foi cobrada antes de hoje, então a data de encerramento não pode ser hoje por padrão. Informe a data real em at, ou at=null se for desconhecida.",
+    "unknownStopDetails": "Um encerramento com data desconhecida não pode ter reembolso nem motivo; informe a data em at para registrá-los.",
+    "transferProxy": "Assinaturas pagas para outros não aceitam transferências",
+    "transferNotFound": "Nenhuma transferência em {date}",
+    "notStopped": "Esta assinatura não está encerrada, então não há encerramento para editar. Para encerrá-la, use set_status cancel / terminate sem edit.",
+    "editStopDate": "Para editar um encerramento, informe a data real em at (omita at para manter a data registrada). Um encerramento com data desconhecida precisa da data real.",
+    "invalidIcon": "Ícone “{value}” inválido: use uma URL de imagem http(s), um caminho do site como /ai/claude.svg ou um emoji ou símbolo curto.",
+    "badMonth": "O mês deve estar no formato YYYY-MM: {month}",
+    "meterNotFound": "Nenhum medidor corresponde a “{q}”. Medidores: {list}",
+    "readingNotFound": "Nenhum registro de uso com o id “{q}”",
+    "meterLinked": "“{name}” está vinculado a partir de “{owner}”: registre os valores e altere o nome por lá",
+    "noMeters": "Esta assinatura ainda não tem medidores; defina-os primeiro com set_meters",
+    "fileSource": "Informe exatamente uma origem de arquivo: content_base64, url ou upload_link.",
+    "fileFetch": "Não foi possível baixar {url}"
   },
   "tool": {
     "get_overview": "Visão geral",
@@ -77,6 +104,7 @@
     "get_insights": "Análises e relatórios",
     "list_events": "Registro de mudanças",
     "search_app_store": "Buscar app",
+    "search_services": "Buscar serviço",
     "get_carpool": "Planos compartilhados",
     "delete_subscription": "Excluir assinatura",
     "set_share": "Gerenciar compartilhamento",
@@ -96,6 +124,14 @@
     "save_person": "Gerenciar pessoa",
     "get_settings": "Configurações e preferências do registro",
     "update_settings": "Atualizar configurações e preferências do registro",
-    "set_proxy": "Gerenciar adiantamentos"
+    "set_proxy": "Gerenciar adiantamentos",
+    "save_subscription": "Salvar assinatura completa",
+    "record_transfer": "Registrar ou editar transferências",
+    "set_meters": "Definir medidores de uso",
+    "add_readings": "Registrar dados de uso",
+    "list_files": "Listar arquivos",
+    "get_file": "Ler arquivo",
+    "upload_file": "Enviar arquivo",
+    "update_file": "Editar arquivo"
   }
 }

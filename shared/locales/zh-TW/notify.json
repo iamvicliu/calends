@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "優惠結束，恢復原價",
-    "headline": "{name} {when}扣款 {price}"
+    "headline": "{name} {when}扣款 {price}",
+    "billHeadline": "{name} {when}出帳單 {price}"
   },
   "ending": {
     "sub": "{when}到期，不會自動續訂",
@@ -29,8 +30,13 @@
     "headlineUnpaid": "{name} 的 {sub} 還沒收回"
   },
   "balance": {
-    "sub": "餘額 {balance}，不足以支付 {date} 的 {sub}（{amount}）",
-    "headline": "{name} 餘額將不足"
+    "sub": "到 {date} 只剩 {left}，不夠付 {sub}（{amount}）",
+    "subSince": "{asOf} 校準為 {calibrated}，之後已扣 {spent}。到 {date} 只剩 {left}，不夠付 {sub}（{amount}）",
+    "subOver": "餘額已是 {left}，不夠付 {date} 的 {sub}（{amount}）",
+    "subForfeit": "{expires} 到期作廢 {forfeit}，到 {date} 只剩 {left}，不夠付 {sub}（{amount}）",
+    "headline": "{name} 餘額將不足",
+    "expiring": "{date} 到期，屆時約 {amount} 作廢",
+    "expiringHeadline": "{name} 餘額將到期作廢"
   },
   "section": {
     "renew": "即將扣款",
@@ -39,7 +45,8 @@
     "carpool": "共享收款",
     "proxy": "代付待收",
     "ending": "即將到期",
-    "month": "本月扣款"
+    "month": "本月扣款",
+    "contract": "合約續約"
   },
   "daily": {
     "subject": "訂閱提醒｜{title}",
@@ -101,5 +108,11 @@
     },
     "emailNotConfigured": "這台伺服器尚未設定郵件寄送（需要 EMAIL 綁定和 MAIL_FROM），請改用其他管道，或參照 README 設定。"
   },
-  "sender": "訂閱帳本"
+  "sender": "訂閱帳本",
+  "contract": {
+    "sub": "合約{when}續約（{date}）",
+    "endSub": "合約{when}到期（{date}）",
+    "headline": "{name} 合約{when}續約",
+    "endHeadline": "{name} 合約{when}到期"
+  }
 }

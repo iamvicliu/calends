@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "付出 {amount}",
-    "receiptHint": "收到钱后，点成员旁的「收款」记一笔",
-    "tabIn": "收款 {count}",
-    "tabOut": "付款 {count}",
+    "receiptHint": "收到钱后，打开成员点「记收款」",
+    "tabIn": "{count} 笔 {amount}",
+    "tabInShort": "收款",
+    "tabOut": "{count} 笔 {amount}",
+    "tabOutShort": "付款",
     "chargeDate": "扣款日",
     "refund": "退款",
     "noCharges": "还没有扣款记录",
@@ -21,27 +23,23 @@
     "amount": "金额",
     "expandAll": "全部展开",
     "collapseAll": "全部收起",
-    "groupSum": {
-      "other": "{count} 笔\n{amount}"
-    },
     "fee": "收费",
     "nextCollection": "下次应收",
-    "actions": "操作",
     "status": "收款状态",
     "period": "本期",
     "range": "{from} – {until}",
     "rangeFrom": "从",
     "rangeTo": "至",
-    "showAllPeriods": "显示全部 {count} 期",
     "vacancy": "空位",
-    "departed": "已下车 {count} 人",
+    "departed": "已退出 {count} 人",
     "hidePersonal": "隐藏个人信息",
     "showPersonal": "显示个人信息",
     "hiddenMember": "已隐藏成员",
     "addMember": "添加成员",
     "vacancyTrack": "暂时空缺",
     "copyFailed": "复制图片失败",
-    "ownerFee": "车主"
+    "ownerFee": "发起人",
+    "ledgerTitle": "收付记录"
   },
   "contact": {
     "via": {
@@ -65,7 +63,7 @@
     "paymentRemoved": "已删除这笔收款",
     "copied": "已复制给 {count} 位成员",
     "titleNew": "添加成员\n{name}",
-    "confirmDelete": "彻底删除成员「{name}」？收款记录也会一起删除，账本里的收入会变少。\n只是不再合租的话，填「退出日」就好。",
+    "confirmDelete": "彻底删除成员「{name}」？收款记录也会一起删除，账本里的收入会变少。\n只是不再合租的话，填「退出日期」就好。",
     "deleted": "已删除",
     "delete": "删除",
     "cancel": "取消",
@@ -79,12 +77,17 @@
     "contact": "联系方式",
     "account": "成员账号",
     "accountPh": "{name} 的邮箱、手机号、用户名或 ID",
-    "joined": "加入日",
+    "joined": "加入日期",
+    "tenure": "加入时长",
+    "joinDrop": "新加入日期之前已有 {count} 期收款或免收，保存后一并删除",
+    "joinDropPaid": "新加入日期之前已有 {count} 期收款或免收（实收 {amount}），保存后一并删除",
     "joinedPh": "同发起日 {date}",
     "notSet": "不设置",
-    "left": "退出日",
+    "left": "退出日期",
     "leftPh": "还在合租",
-    "feeGroup": "收费",
+    "feeGroup": "收费标准",
+    "billMonths": "收费间隔",
+    "monthsUnit": "个月",
     "seg": {
       "m1": "按月",
       "m3": "按季",
@@ -96,17 +99,16 @@
       "m3": "每季收",
       "m6": "每半年收",
       "m12": "每年收",
-      "custom": "每 {count} 个月收"
+      "custom": "每 {count} 个月收",
+      "once": "一次收"
     },
     "feeCcyAria": "收款币种",
     "exempt": "不分摊",
-    "other": "其他",
     "source": "来源",
     "sourcePh": "哪个群 / 谁介绍的",
     "payments": "收款记录\n{count} 笔",
     "receivedTotal": "累计收到约 {amount}",
     "paidUntil": "已付至",
-    "paidUntilPh": "还没收过",
     "payCover": "{date} 收\n覆盖 {from}–{until}",
     "payCoverTo": "{date} 收\n覆盖 至 {until}",
     "copyAria": "复制给其他成员",
@@ -126,19 +128,21 @@
       "m12": "按年自动算出，可改",
       "custom": "按 {count} 个月自动算出，可改"
     },
-    "receivedOn": "收到日期",
+    "receivedOn": "收款日期",
     "note": "备注",
     "notePh": "可选，如 USDT 转账",
     "record": "记下这笔",
     "recordBtn": {
-      "m1": "记一笔收款（每月 {fee}）",
-      "m3": "记一笔收款（每季 {fee}）",
-      "m6": "记一笔收款（每半年 {fee}）",
-      "m12": "记一笔收款（每年 {fee}）",
-      "custom": "记一笔收款（每 {count} 个月 {fee}）"
+      "m1": "记收款（每月 {fee}）",
+      "m3": "记收款（每季 {fee}）",
+      "m6": "记收款（每半年 {fee}）",
+      "m12": "记收款（每年 {fee}）",
+      "custom": "记收款（每 {count} 个月 {fee}）"
     },
     "firstPeriod": "首期方式",
     "firstAmount": "首期金额",
+    "bridge": "过渡期",
+    "bridgeAmount": "过渡期金额",
     "firstMode": {
       "prorate": "按天折算",
       "full": "收整期",
@@ -146,18 +150,27 @@
     },
     "collectionSchedule": "统一收款日：每年 {dates}",
     "coverAligned": "按统一收款期自动算出",
-    "recordNext": "记一笔收款\n{amount}",
     "collectionAnchor": "收款对齐起点",
-    "firstSummary": "首期 {from}–{until}\n{mode} {amount}",
     "accountEmpty": "未填账号",
     "editAccount": "编辑成员账号",
     "copyAccount": "复制账号",
     "toastPayEdited": "已更新收款",
-    "editPayAria": "修改这笔收款"
+    "editPayAria": "修改这笔收款",
+    "seatGroup": "加入与退出",
+    "firstPayToggle": "已收到首笔款",
+    "pickPerson": "从人员中选",
+    "accountHere": "账号",
+    "accountPhShort": "邮箱 / 手机号 / 用户名",
+    "unlinkPerson": "解除关联",
+    "namePickPh": "输入称呼，或选已有的人",
+    "collectDay": "收款日",
+    "collectDayCar": "跟随合租",
+    "collectDayOwn": "从加入日起",
+    "nextCollect": "下次收款 {date}"
   },
   "pool": {
     "seatsFree": "空 {count} 位",
-    "seatsFull": "满车",
+    "seatsFull": "已满",
     "filter": {
       "all": "全部",
       "live": "进行中",
@@ -167,11 +180,11 @@
       "none": "没有符合条件的合租"
     },
     "title": "合租",
-    "netGain": "合租每年净赚",
-    "netCost": "合租每年净成本",
+    "netGain": "合租每年盈亏",
+    "netCost": "合租每年盈亏",
     "yearIncome": "成员每年应交 {amount}",
     "owed": "待收",
-    "owedSub": "{count} 位成员未结清",
+    "owedSub": "{count} 人待收",
     "count": "合租数",
     "countStarted": " 发起\n",
     "countJoined": " 加入",
@@ -189,7 +202,6 @@
     "unnamed": "未命名",
     "leftOn": "{date} 已退出",
     "exemptNote": "占位不交钱",
-    "paidUntil": "已付至 {date}",
     "noPay": "尚未收款",
     "paymentsN": "{count} 笔收款",
     "from": "来自 {source}",
@@ -200,7 +212,8 @@
       "m3": "每季收 {fee}",
       "m6": "每半年收 {fee}",
       "m12": "每年收 {fee}",
-      "custom": "每 {count} 个月收 {fee}"
+      "custom": "每 {count} 个月收 {fee}",
+      "once": "一次收 {fee}"
     },
     "collect": "收款",
     "joinedGroup": "我加入的合租",
@@ -209,7 +222,13 @@
     "maybeGroup": "可能在合租",
     "convert": "转为合租",
     "dueOn": "应收 {date}",
-    "nextDueOn": "下次应收 {date}"
+    "nextDueOn": "下次应收 {date}",
+    "members": "成员",
+    "incomeShort": "收入 {amount}",
+    "status": "状态",
+    "countNote": "{members} 位成员，空 {free} 位",
+    "yearPnl": "当年盈亏",
+    "totalPnl": "累计盈亏"
   },
   "convert": {
     "title": "「{name}」转为合租",
@@ -223,15 +242,16 @@
     "footMember": "加入后，订阅金额记你每期付给发起人的那一份。",
     "seats": "总席位（含自己）",
     "owner": "发起人",
-    "ownerPh": "付给谁"
+    "ownerPh": "付给谁",
+    "seatUnit": "位"
   },
   "facts": {
     "cost": "成本 / 年",
     "income": "收入 / 年",
     "loss": "没赚钱 / 年",
-    "profit": "利润 / 年",
+    "profit": "每年盈亏",
     "since": "{month}发起至今",
-    "actual": "付出 {paid}\n收回 {received}\n{result}",
+    "actual": "付出 {paid}\n已收 {received}\n{result}",
     "gain": "赚 {amount}",
     "lost": "亏 {amount}",
     "noRecords": "还没有收款记录",
@@ -239,64 +259,72 @@
     "yearIncome": "每年收入"
   },
   "collect": {
-    "title": "记收款\n{name}",
     "next": "下次收款 {date}",
-    "editMember": "编辑资料",
+    "editFee": "编辑收费标准",
     "until": "覆盖到",
-    "covers": "这笔覆盖 {from} – {until}",
-    "changeFee": "改收费",
-    "lastPayment": "上次收款",
-    "adjustFee": "调整收费（从某日起）",
     "feeFrom": "生效日期",
     "feeHelp": "整期按覆盖起点的收费计算，已记收款不变。",
     "viewSub": "查看详情",
-    "editTitle": "修改收款\n{name}"
+    "period": "本期",
+    "due": "本期应收",
+    "actual": "实收",
+    "nextPeriod": "下一期",
+    "adjustPaid": "调整",
+    "periodPaid": "已付清",
+    "periods": "期数",
+    "periodUnit": "期",
+    "owedTotal": "共欠",
+    "owedTotalValue": "{count} 期，共 {amount}",
+    "firstOwed": "最早欠的一期"
   },
   "rule": {
     "title": "收费",
-    "follow": "跟随车",
+    "mode": "收费方式",
+    "follow": "跟随合租",
     "custom": "自定义",
-    "followValue": "{rule}（跟随车）",
-    "sheetTitle": "收费",
-    "from": "生效日",
-    "anchor": "统一收款日",
-    "applyNote": "{count} 位跟随车的成员从生效日起改用新标准；自定义收费的成员不受影响，历史收款不变。"
+    "followValue": "{rule}（跟随合租）",
+    "sheetTitle": "收费与席位",
+    "applyNote": "{count} 位跟随合租的成员从生效日期起按新标准收；自定义收费的成员不受影响，已记的收款不变。",
+    "followNote": "按合租的收费标准收，合租的标准改了一起变。"
   },
   "quick": {
-    "more": "更多资料",
-    "paid": "已付到",
-    "paidFrom": "这一期开始",
-    "paidTo": "这一期结束",
     "late": "已逾期 {count} 天",
     "owe": "待收 {amount}\n应收 {date}",
-    "settled": "已结清\n下次应收 {date}"
+    "settled": "已结清\n下次应收 {date}",
+    "backCollect": "记收款"
   },
   "strip": {
-    "yearNet": "每年净额",
+    "yearNet": "每年盈亏",
     "costIncome": "成本 {cost}\n收入 {income}",
     "noneOwed": "无人欠款",
     "since": "{date}起",
     "profit": "盈亏",
-    "annualApprox": "每年约 {amount}",
     "paid": "付出",
-    "received": "收回"
+    "received": "已收",
+    "thisYear": "当年 {amount}"
   },
   "timeline": {
     "paid": "已付",
     "due": "待收",
     "future": "下一期",
-    "unused": "已付未用"
+    "unused": "已付未用",
+    "waived": "已免收"
   },
   "refund": {
-    "title": "下车退款",
+    "title": "退出退款",
     "none": "不退",
     "unused": "退还未用",
     "date": "退款日期"
   },
   "sort": {
     "owed": "按待收",
-    "net": "按每年净额",
-    "received": "按至今收回",
+    "received": "按累计已收",
     "lastPaid": "按最近收款"
+  },
+  "costChange": {
+    "title": "成本已变，是否调整收费标准？",
+    "price": "订阅价格",
+    "since": "{date} 起",
+    "adjust": "调整收费标准"
   }
 }

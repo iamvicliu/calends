@@ -1,6 +1,14 @@
 {
   "title": "Relatório",
   "shareReview": "Compartilhar retrospectiva de {year}",
+  "shareAll": "Compartilhar resumo total",
+  "pick": {
+    "label": "Escolher ano",
+    "all": "Tudo",
+    "year": "{year}",
+    "prev": "Anterior",
+    "next": "Próximo"
+  },
   "perMonth": "{amount}/mês",
   "per": {
     "day": "dia",
@@ -22,18 +30,30 @@
     "year": "{year}"
   },
   "hero": {
-    "label": "Gasto mensal com assinaturas",
-    "vsLastMonth": "vs. fim do mês passado",
-    "yearAgo": "{amount} há um ano",
-    "annual": "Por ano",
-    "perDay": "Por dia",
-    "active": "Ativas",
-    "recover": "Recuperado com compartilhamento/mês",
-    "fxHist": "Câmbio da época",
-    "fxNow": "Câmbio de hoje",
-    "range1": "1A",
-    "range3": "3A",
-    "rangeAll": "Tudo"
+    "label": "Gasto anual com assinaturas",
+    "tip": "Mês {month}\nAcumulado {total}",
+    "tipNow": "Mês {month}, Cobranças pendentes {pending}\nAcumulado {total}",
+    "avg": "Média mensal",
+    "peak": "Mês de pico",
+    "peakAt": "Pico em {when}"
+  },
+  "all": {
+    "label": "Gasto total com assinaturas",
+    "since": "Desde {date}",
+    "last12": "Últimos 12 meses",
+    "avg": "Média anual",
+    "peak": "Ano de pico",
+    "subs": "Assinaturas",
+    "detail": "Detalhes totais"
+  },
+  "tenure": {
+    "title": "Quanto duram as assinaturas",
+    "active": "Ativas, média até agora",
+    "stopped": "Encerradas, média",
+    "quick": "Canceladas logo",
+    "peak": "Máximo ao mesmo tempo",
+    "longest": "As mais antigas",
+    "count": "Assinaturas ativas"
   },
   "wf": {
     "vsFrom": "vs. {amount} no fim do mês passado",
@@ -46,7 +66,7 @@
     "added": "Novas",
     "expansion": "Aumento",
     "contraction": "Redução",
-    "churned": "Canceladas",
+    "churned": "Encerradas",
     "now": "Agora",
     "monthEnd": "Fim do mês",
     "empty": "Nenhuma assinatura nova, cancelada ou com preço alterado neste mês.",
@@ -68,14 +88,12 @@
     "legendAccrual": "Custo distribuído por mês",
     "forecast": "\nPrevisão",
     "tip": "Cobrado {cash}\nCusto {cost}",
+    "open": "\nAbrir este mês no calendário",
+    "openYear": "\nAbrir este ano no calendário",
     "prepaidItem": "{name}\n{amount}\naté {until}",
     "prepaid": "Valor pré-pago",
     "prepaidSub": "{count} pagas, ainda não consumidas",
-    "savedItem": "{name}\n{amount}\ndesde {since}",
-    "saved": "A menos por mês com cancelamentos",
-    "savedSub": "{count} canceladas",
     "next90": "A vencer nos próximos 90 dias",
-    "peak": "Pico em {month}\n{amount}",
     "fullPaidHint": "Valor total pago, incluindo adiantamentos para membros"
   },
   "comp": {
@@ -92,6 +110,10 @@
     "groupTip": {
       "one": "{name}\n{count} item\n{amount}/mês",
       "other": "{name}\n{count} itens\n{amount}/mês"
+    },
+    "groupTipAll": {
+      "one": "{name}\n{count} item\n{amount}",
+      "other": "{name}\n{count} itens\n{amount}"
     }
   },
   "topup": {
@@ -134,13 +156,47 @@
   },
   "stops": {
     "title": "Cancelamentos e desativações",
-    "saved": "Economizado",
     "loss": "Perda não reembolsada",
-    "savedHint": "Estimativa de renovações evitadas desde o cancelamento até hoje",
-    "lossHint": "Valor pago por um serviço encerrado antes do prazo e não reembolsado",
-    "basis": "Todo o histórico\nMinha parte; economia pelo câmbio atual e perda não reembolsada pelo câmbio do dia do encerramento.",
-    "details": "Detalhes das perdas não reembolsadas",
-    "empty": "Nenhuma perda não reembolsada.",
     "cancel": "Cancelamento antecipado voluntário"
+  },
+  "year": {
+    "title": "Detalhes do ano",
+    "vsLast": "vs mesmo período do ano passado",
+    "vsPrev": "vs. ano anterior",
+    "count": {
+      "one": "{count} item",
+      "other": "{count} itens"
+    },
+    "added": "Nova",
+    "stopped": "Encerrada",
+    "up": "Mais",
+    "down": "Menos",
+    "carpoolGain": "Compartilhados: lucro",
+    "carpoolLoss": "Compartilhados: prejuízo",
+    "carpoolEven": "Compartilhados: empate",
+    "carpoolNet": "Compartilhados: saldo",
+    "proxyGain": "Para outros: lucro",
+    "proxyLoss": "Para outros: prejuízo",
+    "proxyEven": "Para outros: empate",
+    "proxyNet": "Para outros: saldo",
+    "empty": "Igual ao mesmo período do ano passado."
+  },
+  "daily": {
+    "title": "Dia a dia",
+    "flat": "Grade",
+    "bars": "3D"
+  },
+  "region": {
+    "title": "Regiões das assinaturas"
+  },
+  "flow": {
+    "title": "Fluxo de dinheiro",
+    "showPercent": "Mostrar porcentagens",
+    "showAmount": "Mostrar valores"
+  },
+  "profile": {
+    "title": "Composição dos gastos",
+    "recent": "Últimos 12 meses",
+    "before": "12 meses anteriores"
   }
 }

@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "Fim do preço promocional, volta ao preço normal",
-    "headline": "{name} renova {when} por {price}"
+    "headline": "{name} renova {when} por {price}",
+    "billHeadline": "{name} fatura {when}: {price}"
   },
   "ending": {
     "sub": "Termina {when}, sem renovação",
@@ -35,8 +36,13 @@
     "headlineUnpaid": "{name} ainda não reembolsou {sub}"
   },
   "balance": {
-    "sub": "O saldo de {balance} não cobre {sub} ({amount}) em {date}",
-    "headline": "Saldo de {name} acabando"
+    "sub": "Restarão só {left} até {date}, não cobre {sub} ({amount})",
+    "subSince": "Definido como {calibrated} em {asOf}, {spent} cobrados desde então. Restarão só {left} até {date}, não cobre {sub} ({amount})",
+    "subOver": "O saldo já está em {left}, não cobre {sub} ({amount}) em {date}",
+    "subForfeit": "{forfeit} expirados em {expires}; restarão só {left} em {date}, não basta para {sub} ({amount})",
+    "headline": "Saldo de {name} acabando",
+    "expiring": "Vence em {date}; cerca de {amount} serão perdidos",
+    "expiringHeadline": "Saldo de {name} vencendo"
   },
   "section": {
     "renew": "Próximas cobranças",
@@ -45,7 +51,8 @@
     "carpool": "Pagamentos de planos compartilhados",
     "proxy": "A receber de pagamentos para outros",
     "ending": "Terminando em breve",
-    "month": "Cobranças deste mês"
+    "month": "Cobranças deste mês",
+    "contract": "Renovações de contrato"
   },
   "daily": {
     "subject": "Lembrete de assinatura: {title}",
@@ -110,5 +117,11 @@
     },
     "emailNotConfigured": "O e-mail não está configurado neste servidor (requer o binding EMAIL e MAIL_FROM). Use outro canal ou consulte o README."
   },
-  "sender": "Calends"
+  "sender": "Calends",
+  "contract": {
+    "sub": "O contrato renova {when} ({date})",
+    "endSub": "O contrato termina {when} ({date})",
+    "headline": "O contrato de {name} renova {when}",
+    "endHeadline": "O contrato de {name} termina {when}"
+  }
 }

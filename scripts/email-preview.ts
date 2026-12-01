@@ -2,10 +2,10 @@
 // 用法：npm run email:preview                         中文与英文
 //       npm run email:preview -- ja ko                指定语言
 //       SITE_URL=https://example.com npm run email:preview   图片、链接用线上地址（默认指向本地 app/public/）
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { FALLBACK_FX } from '../shared/billing.ts';
+import { addMonths, FALLBACK_FX } from '../shared/billing.ts';
 import { fallbackChain, flatten, isLocale, setLocale, t, type Locale, type Messages } from '../shared/i18n.ts';
 import { DEFAULT_SETTINGS, type AppState, type PaymentMethod, type Subscription } from '../shared/types.ts';
 import { renderEmail } from '../worker/email.ts';
@@ -22,6 +22,8 @@ function loadLocale(loc: Locale) {
   const pack = (l: Locale): Messages => {
     const m: Messages = {};
     const dir = join(ROOT, 'shared/locales', l);
+    // en-AU 等地区变体没有自己的目录，文案全部来自回退语言
+    if (!existsSync(dir)) return m;
     for (const ns of ['common', 'core', 'server', 'notify']) {
       if (readdirSync(dir).includes(`${ns}.json`)) flatten(ns, JSON.parse(readFileSync(join(dir, `${ns}.json`), 'utf8')), m);
     }
@@ -87,7 +89,28 @@ function sampleState(loc: Locale): AppState {
       start: '2025-02-20',
       methodId: 'visa',
       icon: favicon('youtube.com'),
-      share: { role: 'owner', seats: 5, since: '2025-02-20', members: [{ id: 'w', name: zh ? '小王' : 'Sam', share: 4.6, paidUntil: '2026-10-31' }] },
+      share: {
+        role: 'owner',
+        seats: 5,
+        since: '2025-02-20',
+        members: [
+          {
+            id: 'w',
+            name: zh ? '小王' : 'Sam',
+            share: 4.6,
+            receipts: [
+              {
+                id: 'r',
+                date: '2025-02-20',
+                amount: 0,
+                currency: 'USD',
+                periods: Array.from({ length: 21 }, (_, k) => addMonths('2025-02-20', k)),
+                opening: true,
+              },
+            ],
+          },
+        ],
+      },
     }),
     sub({ id: 'icloud', name: 'iCloud+ 200GB', price: 21, currency: 'CNY', start: '2024-01-15', methodId: 'alipay', icon: '☁️' }),
     sub({ id: '1password', name: '1Password', price: 35.88, currency: 'USD', start: '2023-11-18', cycle: { unit: 'year', every: 1 }, methodId: 'visa' }),

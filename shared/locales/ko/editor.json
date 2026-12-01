@@ -95,7 +95,18 @@
     "showDomainOff": "공개 페이지에서 가려서 표시됩니다",
     "tagsPlaceholder": "공백으로 구분",
     "notesPlaceholder": "메모(선택 사항)",
-    "pausedAt": "일시 중지일"
+    "pausedAt": "일시 중지일",
+    "plan": "요금제",
+    "iconImported": "URL 또는 이모지로 교체",
+    "iconImage": "이미지 아이콘",
+    "iconUpload": "업로드",
+    "iconChange": "아이콘 변경",
+    "iconUploadHelp": "PNG/JPEG/WebP(최대 8MB)를 업로드하면 128px로 축소됩니다. 끌어 놓기나 붙여넣기도 가능",
+    "iconClear": "지우기",
+    "iconUploadInvalid": "이 이미지를 사용할 수 없습니다: 8MB 이하의 PNG/JPEG/WebP를 선택하세요",
+    "iconUploadTooLarge": "압축 후에도 64KB를 넘습니다: 투명 배경 로고처럼 더 단순한 이미지를 사용해 보세요",
+    "billing": "결제 방식",
+    "settlement": "청구와 납부"
   },
   "share": {
     "none": "나만 사용",
@@ -106,22 +117,9 @@
     "perHead": "1인당 {amount}",
     "ownerName": "주최자",
     "ownerPlaceholder": "돈을 보낼 사람",
-    "seats": "총 인원(본인 포함)",
-    "memberN": "멤버 {n}",
     "perPeriod": "주기당 분담금",
     "paidUntil": "납부 완료 기한",
-    "remove": "삭제",
-    "addMember": "멤버 추가",
-    "manageHint": "멤버를 눌러 플랜 규칙을 따르거나 개별 요금과 주기를 설정",
-    "follows": "요금제 따름",
-    "custom": "개별",
-    "nextDue": "다음 {date}",
-    "editMember": "편집",
-    "overdue": {
-      "other": "{count}일 연체"
-    },
-    "dueOn": "{date} 수금 예정",
-    "confirmRemove": "확인"
+    "manageHint": "저장한 뒤 「공유 플랜」에서 이 플랜을 열어 멤버를 추가하고 입금을 기록하세요."
   },
   "proxy": {
     "for": "대신 결제 대상",
@@ -131,14 +129,15 @@
   },
   "more": {
     "title": "추가 옵션",
+    "bundle": "연결된 구독",
     "intro": "프로모션",
     "bonus": "무료 기간",
     "remind": "알림",
     "links": "링크",
     "tags": "태그",
     "notes": "메모",
-    "summary": "프로모션, 무료 기간, 알림, 링크, 태그, 메모",
-    "summaryLt": "링크, 태그, 메모"
+    "summary": "연결된 구독, 프로모션, 무료 기간, 알림, 링크, 태그, 메모",
+    "summaryLt": "연결된 구독, 링크, 태그, 메모"
   },
   "intro": {
     "has": "프로모션",
@@ -163,6 +162,8 @@
     "default": {
       "other": "기본값({count}일 전)"
     },
+    "defaultSameDay": "기본값(결제일 당일)",
+    "defaultNever": "기본값(안 함)",
     "sameDay": "결제일 당일",
     "before": {
       "other": "{count}일 전"
@@ -191,7 +192,13 @@
     "newPrice": "새 가격({currency})",
     "priceLabel": "가격",
     "planned": "미확정, 계획만",
-    "plannedHint": "예측에는 포함되며 상세 정보에 ‘예정’으로 표시됩니다. 나중에 탭 한 번으로 확정하거나 취소할 수 있습니다."
+    "plannedHint": "예측에는 포함되며 상세 정보에 ‘예정’으로 표시됩니다. 나중에 탭 한 번으로 확정하거나 취소할 수 있습니다.",
+    "credit": "이전 요금제 미사용분 {amount} 차감",
+    "renewal": "다음 결제 {date}",
+    "renewalReset": "다시 계산",
+    "renewalKeep": "결제일 유지",
+    "firstPay": "첫 결제 금액({currency})",
+    "adjustPay": "차액({currency})"
   },
   "history": {
     "gapMonths": {
@@ -229,11 +236,25 @@
     },
     "amount": "금액({currency})",
     "refundHint": "환불된 금액을 입력하세요. 음수로 저장됩니다",
-    "settled": "카드 청구 금액(선택 사항)",
     "settledCcy": "카드 통화",
     "settledAmount": "카드 금액",
-    "blank": "비워 두기",
-    "freezeHint": "이 구간의 결제는 현재 결제 주기로 추정되고 있습니다. 저장하면 먼저 오늘까지의 추정 결제 {amount}건이 기록으로 전환되며, 이후에는 기록이 기준이 됩니다. 앞으로의 결제는 바뀌지 않습니다."
+    "orderAmount": "주문 금액",
+    "usageFoot": "이 청구 기간({period})에 기록됩니다",
+    "earlyHint": "조기 갱신으로 처리합니다: {settles} 회차를 결제하며 다음 회차는 {next}입니다.",
+    "earlyExtra": "추가 요금입니다",
+    "earlyMulti": "여러 기간을 한 번에 냈나요? 「따로」로 전환",
+    "earlyTogether": "「함께」로 되돌리기",
+    "freezeHint": "이 구간의 결제는 현재 결제 주기로 추정되고 있습니다. 저장하면 먼저 오늘까지의 추정 결제 {amount}건이 기록으로 전환되며, 이후에는 기록이 기준이 됩니다. 앞으로의 결제는 바뀌지 않습니다.",
+    "method": "결제 수단",
+    "scopeOne": "이 결제만",
+    "scopePhase": "이 요금제 {count}건",
+    "scope": "변경 범위",
+    "split": "분할 결제",
+    "unsplit": "단일 결제 수단",
+    "sources": "결제 출처",
+    "addSource": "출처 추가",
+    "splitOk": "합계 {amount}, 금액과 일치",
+    "splitLeft": "남은 금액: {amount}"
   },
   "timeline": {
     "home": "오늘로 돌아가기(또는 타임라인 더블 클릭)"
@@ -241,6 +262,40 @@
   "ai": {
     "title": "AI로 인식하기",
     "hint": "영수증, 스크린샷, 텍스트를 붙여 넣으면 자동으로 정리해요",
-    "go": "붙여넣기"
+    "go": "붙여넣기",
+    "open": "어시스턴트 열기",
+    "setup": "AI 어시스턴트를 설정하면 영수증을 붙여넣어 입력할 수 있어요"
+  },
+  "plan": {
+    "choose": {
+      "other": "App Store 요금제 {count}개"
+    }
+  },
+  "billing": {
+    "prepaid": "선불",
+    "postpaid": "후불"
+  },
+  "settlement": {
+    "together": "함께",
+    "separate": "따로"
+  },
+  "bundle": {
+    "parent": "상위 구독",
+    "none": "없음 (독립 구독)",
+    "mode": "주기 방식",
+    "follow": "상위 구독 따름",
+    "independent": "독립 주기",
+    "followsCycle": "상위 구독 따름 ({cycle})",
+    "children": "연결된 구독",
+    "childrenHint": "이 구독에 포함된 혜택이나 추가 옵션입니다. 저장할 때 함께 연결됩니다.",
+    "childrenNone": "연결된 구독이 없습니다",
+    "addTitle": "연결된 구독 추가",
+    "editTitle": "연결된 구독 편집",
+    "sourceNew": "새로 만들기",
+    "sourceExisting": "기존 구독 연결",
+    "chooseSub": "구독",
+    "priceHint": "0이면 무료 포함 혜택, 금액을 입력하면 유료 추가 옵션으로 등록됩니다.",
+    "unlink": "연결 해제",
+    "remove": "제거"
   }
 }

@@ -1,24 +1,50 @@
+import { useSnapshotRender } from '../snapshot-render.tsx';
+import { durationLabel } from '../../../shared/billing.ts';
+import { transferredStop } from '../../../shared/transfers.ts';
 import { stopDescription } from '../components/StopPanel.tsx';
-import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { TailName } from '../components/TailName.tsx';
+import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   addDays,
   addMonths,
+  chargeServicePeriod,
   chargesBetween,
   coveredUntil,
   diffDays,
   effectiveStatus,
+  isStopped,
   stopSummary,
   phaseLanes,
   phaseSubs,
   priceAt,
+  type Charge,
 } from '../../../shared/billing.ts';
+import { bundleView, intersectSpans, isFreeBundlePhase } from '../../../shared/bundle.ts';
 import { flow, cnDate, money, monthLabel } from '../../../shared/format.ts';
 import { intlLocale, t } from '../../../shared/i18n.ts';
-import { GANTT_STEP, ganttLabelBounds, ganttTicks, ganttWindow, isGanttZoom, snapGanttPan, stepGanttPan, type GanttZoom } from '../../../shared/gantt.ts';
+import {
+  GANTT_STEP,
+  ganttCutBills,
+  ganttCutSpansCycles,
+  ganttLabelBounds,
+  ganttOpenEnd,
+  ganttPaidUntil,
+  ganttLegendMarks,
+  ganttStopMark,
+  ganttTicks,
+  ganttWindow,
+  isGanttZoom,
+  snapGanttPan,
+  stepGanttPan,
+  type GanttZoom,
+} from '../../../shared/gantt.ts';
 import type { AppState, Subscription } from '../../../shared/types.ts';
-import { IconButton, FlagImg, Icon, Seg, SubIcon, useWidth } from '../components/ui.tsx';
+import { IconButton } from '../components/ui.tsx';
+import { FlagImg, SubIcon } from '../components/marks.tsx';
+import { Icon } from '../components/icons.tsx';
+import { Seg, useMedia, useWidth } from '../components/inputs.tsx';
 import { perLabel } from './Overview.tsx';
-import { usePref } from '../store.ts';
+import { usePref } from '../prefs.ts';
 
 type ColorBy = 'method' | 'region';
 const isColorBy = (v: string): v is ColorBy => v === 'method' || v === 'region';
@@ -34,6 +60,7 @@ interface Seg_ {
   open: boolean; // 没有结束日，一直延续
 }
 interface Row {
+  raw: Subscription;
   s: Subscription;
   segs: Seg_[];
   /** 每段所在的轨道：换区后新旧两段并行时，后开始的那段画在下面一条 */
@@ -46,19 +73,19 @@ interface Row {
 /** 并行的段往下错开的距离（条高 18） */
 const LANE = 21;
 
-/** 一个周期至少这么宽才按续费切开，太窄会密成一串圆点 */
-const CYCLE_MIN_PX = 28;
 const GAP_TUCK = 9;
-const span = (d: number) => (d >= 60 ? t('list.gantt.months', { count: Math.round(d / 30.4) }) : t('list.gantt.days', { count: d }));
 
 /**
  * 时间轴（甘特图）：一行一个订阅，一段一根条。
  * 条按支付方式或地区上色；过去的实心、未来的半透明；计划中的斜线；两段之间空着的是断订；条下的小刻度是每笔扣款。
  */
 /** 停用标志与条同高，作为条的末端 */
-const STOP_CAP = 18;
+/** 胶囊高度（.gt-seg 22px）：任何一截最短画成直径等于条高的正圆 */
+const BAR = 22;
+/** 停用标志直径：与胶囊同高，圆心落在停用日 */
+const STOP_CAP = BAR;
 
-/** 损失金额（.gt-unused-amount：11px、600）的实际宽度；无法测量时按每字 7px 保守估算 */
+/** 柱上文字（--fs-1；按较宽的 600 字重量，偏保守）的实际宽度；无法测量时按每字 7px 保守估算 */
 let measureCtx: CanvasRenderingContext2D | null | undefined;
 function amountWidth(text: string): number {
   if (measureCtx === undefined) {
@@ -69,25 +96,36 @@ function amountWidth(text: string): number {
     }
   }
   if (!measureCtx) return [...text].length * 7;
-  measureCtx.font = `600 11px ${getComputedStyle(document.body).fontFamily}`;
+  measureCtx.font = `600 12px ${getComputedStyle(document.body).fontFamily}`;
   return Math.ceil(measureCtx.measureText(text).width) + 1;
 }
+/** 柱上文字只看大概：取整；不足 1 的金额保留小数，避免取整成 0。精确值在悬停提示里 */
+const barAmount = (n: number, currency: string) => money(n, currency, Math.abs(n) >= 1 || n === 0 ? { decimals: 0 } : { compact: true });
+/** 柱上文字左右各 9px 内边距 */
+const LABEL_PAD = 18;
+/** 首截的国旗及其间距 */
+const FLAG_ROOM = 18;
 const NARROW = '(max-width: 700px)';
 const PORTRAIT = '(max-width: 700px) and (orientation: portrait)';
-function subscribeNarrow(cb: () => void) {
-  const mq = matchMedia(NARROW);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-}
-function subscribePortrait(cb: () => void) {
-  const mq = matchMedia(PORTRAIT);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-}
 
-export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription[]; state: AppState; today: string; onOpen: (s: Subscription) => void }) {
+export function Gantt({
+  rows: subs,
+  state,
+  today,
+  onOpen,
+  compact = false,
+}: {
+  rows: Subscription[];
+  state: AppState;
+  today: string;
+  onOpen: (s: Subscription) => void;
+  compact?: boolean;
+}) {
+  const captureRef = useRef<HTMLDivElement>(null);
+  useSnapshotRender(captureRef, () => (compact ? <Gantt rows={subs} state={state} today={today} onOpen={onOpen} compact /> : null));
   // 缩放与着色方式存在服务端，多台设备一致
-  const [zoom, setZoomRaw] = usePref<GanttZoom>('gantt-zoom', '1y', isGanttZoom);
+  const [savedZoom, setZoomRaw] = usePref<GanttZoom>('gantt-zoom', '1y', isGanttZoom);
+  const zoom = compact ? 'all' : savedZoom;
   // 左右平移：pan 是已提交的偏移（天），松手或停下后对齐到月份锚点。
   // 手势进行中不重渲染：live 是尚未提交的像素位移，只写到 --gt-shift 上整体平移（两侧各多画一屏作缓冲）
   const [pan, setPan] = useState(0);
@@ -101,18 +139,11 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
     setZoomRaw(z);
     setPan(0);
   };
-  const [colorBy, setColorBy] = usePref<ColorBy>('gantt-color', 'method', isColorBy);
+  const [savedColorBy, setColorBy] = usePref<ColorBy>('gantt-color', 'method', isColorBy);
+  const colorBy = compact ? 'method' : savedColorBy;
   // 名称列宽度可拖动调整；手机与桌面各记一份，桌面上调宽的值不会挤占手机上的时间轴
-  const narrow = useSyncExternalStore(
-    subscribeNarrow,
-    () => matchMedia(NARROW).matches,
-    () => false,
-  );
-  const portrait = useSyncExternalStore(
-    subscribePortrait,
-    () => matchMedia(PORTRAIT).matches,
-    () => false,
-  );
+  const narrow = useMedia(NARROW);
+  const portrait = useMedia(PORTRAIT);
   const gtEl = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<{ textWidth: number; containerWidth: number; paddingLeft: number; paddingRight: number; gap: number } | null>(null);
   const bounds = ganttLabelBounds(measured?.textWidth ?? 144, measured?.containerWidth ?? 0, {
@@ -128,8 +159,12 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
     (v): v is string => /^\d+$/.test(v) && Number.isSafeInteger(Number(v)),
   );
   const [liveW, setLiveW] = useState<number | null>(null);
-  const labelW = portrait ? minW : Math.min(maxW, Math.max(minW, liveW ?? (savedW ? Number(savedW) : bounds.default)));
-  const iconOnly = portrait || labelW <= minW;
+  const labelW = compact
+    ? Math.min(maxW, bounds.default, 156)
+    : portrait
+      ? minW
+      : Math.min(maxW, Math.max(minW, liveW ?? (savedW ? Number(savedW) : bounds.default)));
+  const iconOnly = !compact && (portrait || labelW <= minW);
   const resizeFrom = useRef<{ x: number; w: number } | null>(null);
   const onResizeDown = (e: React.PointerEvent<HTMLElement>) => {
     e.stopPropagation();
@@ -152,13 +187,25 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
   const [box, w] = useWidth();
 
   const rows: Row[] = useMemo(() => {
-    const out = subs.map((s) => {
+    const out = subs.map((raw) => {
+      const s = bundleView(raw, state.subscriptions);
       const vs = phaseSubs(s);
-      const segs = vs.map((v) => {
+      const segs: Seg_[] = [];
+      for (const v of vs) {
+        if (v.bundleAvail) {
+          const clipped = intersectSpans(v.start, v.end, v.bundleAvail);
+          for (const sp of clipped) {
+            segs.push({ v, from: sp.from, to: sp.to ?? addMonths(today, 6), open: !sp.to });
+          }
+          if (!clipped.length) {
+            segs.push({ v, from: v.start, to: v.end ?? v.start, open: false });
+          }
+          continue;
+        }
         const st = effectiveStatus(v, today);
         const end = v.end ?? (st === 'ended' ? today : undefined);
-        return { v, from: v.start, to: end ?? addMonths(today, 6), open: !end };
-      });
+        segs.push({ v, from: v.start, to: end ?? addMonths(today, 6), open: !end });
+      }
       const spans = segs.map((g) => ({ start: g.from, end: g.open ? undefined : g.to }));
       // 断订：前面所有段都已结束、下一段还没开始的空档（并行的旧段还在跑就不算）
       const gaps = segs.slice(1).flatMap((g, i) => {
@@ -166,13 +213,14 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
         return until && until < g.from ? [{ from: until, to: g.from }] : [];
       });
       return {
+        raw,
         s,
         segs,
         lanes: phaseLanes(
           segs.map((g) => ({
             start: g.from,
             end:
-              !state.readonly && g.v.stop && (stopSummary(g.v, today)?.wastedDays ?? 0) > 0
+              !state.readonly && g.v.stop && !transferredStop(g.v) && (stopSummary(g.v, today)?.wastedDays ?? 0) > 0
                 ? addDays(g.v.stop.date, stopSummary(g.v, today)!.wastedDays)
                 : g.open
                   ? undefined
@@ -181,12 +229,20 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
         ),
         gaps,
         first: segs[0].from,
-        last: segs.reduce((m, g) => (g.to > m ? g.to : m), segs[0].to),
+        // 实际画到的最晚日期：已付未用段末尾、进行中的下一期末尾（买断只有一个点）、或结束日；「全部」视图据此收尾
+        last: segs
+          .map((g) => {
+            const wasted = !state.readonly && g.v.stop && !transferredStop(g.v) ? (stopSummary(g.v, today)?.wastedDays ?? 0) : 0;
+            if (wasted > 0) return addDays(g.v.stop!.date, wasted);
+            if (!g.open) return g.to;
+            return g.v.cycle.unit === 'lifetime' ? g.from : ganttOpenEnd(g.v, today);
+          })
+          .reduce((m, d) => (d > m ? d : m)),
       };
     });
     // 每个订阅各占一行、互相独立；顺序跟随页面顶部的排序与筛选
     return out;
-  }, [subs, today, state.readonly]);
+  }, [subs, state.subscriptions, today, state.readonly]);
 
   // 行的顺序与集合；只在它变化时才读行位置，平移、悬停不触发同步布局
   const order = rows.map((r) => r.s.id).join(',');
@@ -218,7 +274,13 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
   }, [order]);
 
   const earliest = rows.reduce((m, r) => (r.first < m ? r.first : m), today);
-  const { start: baseStart, end: baseEnd } = ganttWindow(zoom, today, earliest);
+  const latest = rows.length ? rows.reduce((m, r) => (r.last > m ? r.last : m), rows[0].last) : today;
+  // 灰色已付未用段可以延伸到未来，不代表这批订阅仍在进行。买断只是一个购买点。
+  const ongoing = rows.some((r) => r.segs.some((g) => g.v.cycle.unit !== 'lifetime' && !isStopped(effectiveStatus(g.v, today))));
+  const showToday = !compact && (zoom !== 'all' || ongoing);
+  const { start: baseStart, end: baseEnd } = compact
+    ? { start: earliest, end: today > earliest ? today : addDays(today, 1) }
+    : ganttWindow(zoom, today, earliest, latest, ongoing);
   const offset = zoom === 'all' ? 0 : Math.round(pan);
   const start = addDays(baseStart, offset);
   const end = addDays(baseEnd, offset);
@@ -394,59 +456,63 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
   const keyOf = (v: Subscription) => colorKey(v, colorBy);
   const keys = useMemo(() => [...new Set(rows.flatMap((r) => r.segs.map((g) => colorKey(g.v, colorBy))))], [rows, colorBy]);
   const color = (v: Subscription) => PALETTE[keys.indexOf(keyOf(v)) % PALETTE.length];
+  const legend = ganttLegendMarks(rows, start, end, today, { readonly: !!state.readonly, compact, keyOf: (v) => colorKey(v, colorBy) });
+  const legendShown = legend.unused || legend.terminate || legend.planned || legend.free || legend.gap || legend.colors.size > 0;
   const labelOf = (key: string) =>
     colorBy === 'method' ? (state.methods.find((m) => m.id === key)?.name ?? t('list.unassigned')) : key === '—' ? t('list.gantt.noRegion') : key;
 
   const ticks = ganttTicks(zoom, rStart, rEnd, w + 2 * buffer * k, intlLocale()).map((tk) => ({ ...tk, labelX: tk.labelX - buffer * k }));
 
   return (
-    <div className="gantt">
-      <div className="gt-bar">
-        <Seg
-          small
-          value={zoom}
-          onChange={setZoom}
-          options={[
-            ['3m', t('list.gantt.zoom3m')],
-            ['6m', t('list.gantt.zoom6m')],
-            ['1y', t('list.gantt.zoom1y')],
-            ['3y', t('list.gantt.zoom3y')],
-            ['all', t('list.all')],
-          ]}
-        />
-        {pannable && (
-          <div className="gt-nav">
-            <IconButton type="button" onClick={() => step(-1)} aria-label={t('list.gantt.earlier')}>
-              <Icon name="left" />
-            </IconButton>
-            <button type="button" className={`gt-range ${offset === 0 ? '' : 'moved'}`} onClick={() => setPan(0)} title={t('list.gantt.backToNow')}>
-              {rangeLabel}
-            </button>
-            <IconButton type="button" onClick={() => step(1)} aria-label={t('list.gantt.later')}>
-              <Icon name="right" />
-            </IconButton>
-          </div>
-        )}
-        <Seg
-          small
-          value={colorBy}
-          onChange={setColorBy}
-          options={[
-            ['method', t('list.gantt.byMethod')],
-            ['region', t('list.gantt.byRegion')],
-          ]}
-        />
-      </div>
+    <div className={`gantt ${compact ? 'scope-timeline' : ''}`} ref={compact ? captureRef : undefined}>
+      {!compact && (
+        <div className="gt-bar">
+          <Seg
+            small
+            value={zoom}
+            onChange={setZoom}
+            options={[
+              ['3m', t('list.gantt.zoom3m')],
+              ['6m', t('list.gantt.zoom6m')],
+              ['1y', t('list.gantt.zoom1y')],
+              ['3y', t('list.gantt.zoom3y')],
+              ['all', t('list.all')],
+            ]}
+          />
+          {pannable && (
+            <div className="gt-nav">
+              <IconButton type="button" onClick={() => step(-1)} aria-label={t('list.gantt.earlier')}>
+                <Icon name="left" />
+              </IconButton>
+              <button type="button" className={`gt-range ${offset === 0 ? '' : 'moved'}`} onClick={() => setPan(0)} title={t('list.gantt.backToNow')}>
+                {rangeLabel}
+              </button>
+              <IconButton type="button" onClick={() => step(1)} aria-label={t('list.gantt.later')}>
+                <Icon name="right" />
+              </IconButton>
+            </div>
+          )}
+          <Seg
+            small
+            value={colorBy}
+            onChange={setColorBy}
+            options={[
+              ['method', t('list.gantt.byMethod')],
+              ['region', t('list.gantt.byRegion')],
+            ]}
+          />
+        </div>
+      )}
       <div
         ref={gtEl}
-        className={`gt ${pannable ? 'pannable' : ''} ${liveW != null ? 'resizing' : ''}`}
+        className={`gt ${pannable ? 'pannable' : 'whole'} ${liveW != null ? 'resizing' : ''}`}
         style={{ '--lw': `${labelW}px` } as Record<string, string>}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        {!portrait && (
+        {!compact && !portrait && (
           <div
             className="gt-resize"
             role="separator"
@@ -487,20 +553,33 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
             </div>
           </div>
           {rows.map((r) => {
-            const charges = w ? chargesBetween(r.s, rStart, rEnd, today) : [];
+            const charges = w ? chargesBetween(r.s, rStart, rEnd, today).filter((c) => c.kind !== 'failed') : []; // 扣款失败没有动钱，和时间线、日历一样不画
             return (
               <div
                 key={r.s.id}
                 data-id={r.s.id}
                 className="gt-row"
+                data-snapshot-keep
+                role={compact ? 'button' : undefined}
+                tabIndex={compact ? 0 : undefined}
+                onKeyDown={
+                  compact
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onOpen(r.raw);
+                        }
+                      }
+                    : undefined
+                }
                 style={{ '--lanes': Math.max(...r.lanes) + 1 } as Record<string, number>}
-                onClick={() => !dragged.current && onOpen(r.s)}
+                onClick={() => !dragged.current && onOpen(r.raw)}
               >
                 <div className="gt-label" title={r.s.name}>
                   <span className="gt-icon" role="img" title={r.s.name} aria-label={r.s.name}>
-                    <SubIcon sub={r.s} size={20} />
+                    <SubIcon sub={r.s} size={20} proxied={compact} />
                   </span>
-                  {!iconOnly && <span className="gt-name">{r.s.name}</span>}
+                  {!iconOnly && <TailName className="gt-name" name={r.s.name} />}
                 </div>
                 <div className="gt-track">
                   <div className="gt-pan">
@@ -515,97 +594,192 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
                             className="gt-gap"
                             // 两端各伸进相邻段的圆角下面，虚线和前后两段首尾相接
                             style={{ left: gl - GAP_TUCK, width: Math.max(0, x(g.to) - gl + GAP_TUCK * 2) }}
-                            title={t('list.gantt.gapTitle', { span: span(diffDays(g.from, g.to)), from: cnDate(g.from), to: cnDate(g.to) })}
+                            title={t('list.gantt.gapTitle', { span: durationLabel(diffDays(g.from, g.to)), from: cnDate(g.from), to: cnDate(g.to) })}
                           >
                             {gv.r - gv.l > 90 && (
-                              <em style={{ left: (gv.l + gv.r) / 2 - gl + GAP_TUCK }}>{t('list.gantt.gapShort', { span: span(diffDays(g.from, g.to)) })}</em>
+                              <em style={{ left: (gv.l + gv.r) / 2 - gl + GAP_TUCK }}>
+                                {t('list.gantt.gapShort', { span: durationLabel(diffDays(g.from, g.to)) })}
+                              </em>
                             )}
                           </span>
                         );
                       })}
                     {r.segs.map((g, gi) => {
-                      const to = g.open && rEnd > g.to ? rEnd : g.to;
+                      // 没有结束日：画到下一期末尾为止（末端渐隐），不铺满整个视窗
+                      const openEnd = g.open && g.v.cycle.unit !== 'lifetime' ? ganttOpenEnd(g.v, today) : g.to;
+                      const to = g.open ? (openEnd < rEnd ? openEnd : rEnd) : g.to;
                       const left = x(g.from);
                       const top = 8 + r.lanes[gi] * LANE;
 
-                      const stopped = stopSummary(g.v, today);
-                      const unused = !state.readonly && !!stopped && stopped.wastedDays > 0;
-                      const wastedUntil = unused ? addDays(stopped!.date, stopped!.wastedDays) : '';
-                      const unusedWidth = unused ? Math.max(0, x(wastedUntil) - x(stopped!.date)) : 0;
+                      const { stopped, unused, wastedUntil } = ganttStopMark(g.v, today, !!state.readonly);
+                      const unusedWidth = unused ? Math.max(compact ? 0 : BAR, x(compact && wastedUntil > today ? today : wastedUntil) - x(stopped!.date)) : 0;
                       const unusedSeen = unused ? visible(x(stopped!.date), unusedWidth) : { l: 0, r: 0 };
-                      // 按实际字体量文字宽度，加左右各 9px 内边距；停用标志占据的半圆不计入文字空间。
+                      // 按实际字体量文字宽度，加左右各 9px 内边距；服务方停用时，停用日右侧被标志盖住的半个圆不计入文字空间。
                       // 完整金额放不下时退到取整金额（精确值在悬停提示里），仍放不下才不显示
                       const unusedAmount = unused
                         ? [
                             flow(-stopped!.unusedValue, g.v.currency, { compact: true }),
                             flow(-Math.round(stopped!.unusedValue), g.v.currency, { compact: true }),
-                          ].find((text) => unusedSeen.r - unusedSeen.l >= amountWidth(text) + 18)
+                          ].find((text) => unusedSeen.r - unusedSeen.l >= amountWidth(text) + 18 + (stopped!.kind === 'terminate' ? STOP_CAP / 2 : 0))
                         : undefined;
                       const showUnusedAmount = !!unusedAmount;
                       if ((unused ? wastedUntil : to) < rStart || g.from > rEnd) return null;
                       const lifetime = g.v.cycle.unit === 'lifetime';
                       const tip = `${g.v.region ? `${g.v.region}\n` : ''}${money(g.v.price, g.v.currency)}${lifetime ? t('list.gantt.lifetimeSuffix') : `/${perLabel(g.v)}`}\n${cnDate(g.from)} – ${g.open ? t('list.gantt.present') : cnDate(g.to)}${g.v.planned ? t('list.gantt.plannedSuffix') : ''}`;
-                      // 买断：一个圆点；有结束日（如含一年更新、之后改订阅）时，再拉一条细线到结束日，和后面的虚线、下一段接上
+                      // 买断：一个圆点（14px，top+4）与细线（2px，top+10），中心都压在胶囊中线 top+11 上；有结束日（如含一年更新、之后改订阅）时，再拉一条细线到结束日，和后面的虚线、下一段接上
                       if (lifetime)
                         return (
-                          <Fragment key={g.from}>
+                          <Fragment key={`${g.from}-${gi}`}>
                             {!g.open && x(g.to) - left > 8 && (
-                              <span className="gt-life-tail" style={{ left, width: x(g.to) - left, top: top + 8, background: color(g.v) }} />
+                              <span className="gt-life-tail" style={{ left, width: x(g.to) - left, top: top + 10, background: color(g.v) }} />
                             )}
-                            <span className="gt-lifetime" style={{ left, top: top + 2, background: color(g.v) }} title={tip} />
+                            <span className="gt-lifetime" style={{ left, top: top + 4, background: color(g.v) }} title={tip} />
                           </Fragment>
                         );
+                      // 免费附赠权益：整段画一条干净的「附赠」胶囊，不按周期切成一串 $0
+                      if (isFreeBundlePhase(g.v)) {
+                        const pl = left;
+                        const pw = Math.max(BAR, x(to) - pl);
+                        const pnow = to <= today ? pw : g.from > today ? 0 : Math.min(pw, Math.max(0, x(today) - pl));
+                        const seen = visible(pl, pw);
+                        const text = t('list.badge.included');
+                        const showLabel = seen.r - seen.l >= amountWidth(text) + LABEL_PAD + (g.v.region ? FLAG_ROOM : 0);
+                        const parentName = g.v.bundle?.parentId ? state.subscriptions.find((p) => p.id === g.v.bundle!.parentId)?.name : undefined;
+                        const freeTip = `${text}${parentName ? `, ${t('detail.bundle.withParent', { name: parentName })}` : ''}\n${cnDate(g.from)} – ${g.open ? t('list.gantt.present') : cnDate(g.to)}${g.v.planned ? t('list.gantt.plannedSuffix') : ''}`;
+                        return (
+                          <span
+                            key={`${g.from}-${gi}`}
+                            className={`gt-seg ${g.v.planned ? 'planned' : ''} ${g.open ? 'open' : ''} ${pnow === 0 ? 'ahead' : ''}`}
+                            style={{ left: pl, width: pw, top, '--c': color(g.v), '--now': `${pnow}px` } as Record<string, string | number>}
+                            title={freeTip}
+                          >
+                            {showLabel && (
+                              <em className="icon-text" style={seen.l > pl ? { marginLeft: seen.l - pl } : undefined}>
+                                {g.v.region ? <FlagImg cc={g.v.region} /> : null}
+                                <span>{text}</span>
+                              </em>
+                            )}
+                          </span>
+                        );
+                      }
                       // 段内按调价、首期优惠切成几截，每截标自己的价格；
-                      // 周期够宽时再按每次续费切开：每个周期一颗圆角胶囊，连续续订的首尾相接
-                      const renewals = chargesBetween(g.v, g.from, to, today)
-                        .filter((c) => c.amount > 0 && c.date > g.from && c.date < to)
+                      // 按每次续费切开；有实付记录时 chargesBetween 使用实际日期。
+                      // 逐个合并不足一个正圆宽的切点，不用最初的间隔决定整段是否切分。
+                      const charges = chargesBetween(g.v, g.from, to, today);
+                      // 零元账期同样保留周期边界。导入记录可能只存非零付款；补显示切点，不补账本或改变付款着色。
+                      const hasZeroPrice = g.v.price === 0 || g.v.intro?.price === 0 || g.v.priceHistory?.some((p) => p.amount === 0);
+                      const recordedDates = new Set(charges.map((c) => c.date));
+                      const periodKey = (c: Charge) => {
+                        const p = chargeServicePeriod(c.sub, c.date, c.serviceDate);
+                        return `${p.from}|${p.until}`;
+                      };
+                      const recordedPeriods = new Set(hasZeroPrice ? charges.map(periodKey) : []);
+                      const zeroCycles = hasZeroPrice
+                        ? chargesBetween({ ...g.v, payments: undefined, estimateFrom: undefined }, g.from, to, today).filter(
+                            (c) => !c.kind && c.amount === 0 && !recordedDates.has(c.date) && !recordedPeriods.has(periodKey(c)),
+                          )
+                        : [];
+                      const renewals = [...charges.filter((c) => !c.kind && c.amount >= 0), ...zeroCycles]
+                        .filter((c) => c.date > g.from && c.date < to)
                         .map((c) => c.date);
-                      const perCycle = renewals.length > 1 ? diffDays(renewals[0], renewals[1]) * k : Infinity;
-                      // 短窗口优先给价格留空间，避免窄屏每期都切开后没有一截能放下价格。
-                      const cycleMin = zoom === '3m' || zoom === '6m' ? 80 : CYCLE_MIN_PX;
-                      const cycleCuts = new Set(perCycle >= cycleMin ? renewals : []);
+                      const paidUntil = ganttPaidUntil(g.v, g.from, today);
+                      // 赠送期起止也断开：与试用期一样自成一截，期内没有扣款也不按周期再切
+                      const bonusCuts = g.v.bonus ? [g.v.bonus.from, g.v.bonus.until].filter((d) => d > g.from && d < to) : [];
+                      const cycleCuts = new Set([...renewals, ...bonusCuts]);
                       const cuts = [
                         ...new Set([g.from, ...(g.v.priceHistory ?? []).map((p) => p.from), ...(g.v.intro ? [g.v.intro.until] : []), ...cycleCuts, to]),
                       ]
                         .filter((d) => d >= g.from && d <= to)
-                        .sort();
+                        .sort()
+                        // 切出的每一截至少一个正圆宽：离前一个切点或终点不足条高的切点并入相邻那截，不画成细竖线
+                        .reduce<string[]>((kept, d, i, all) => {
+                          if (i === 0 || i === all.length - 1 || (x(d) - x(kept[kept.length - 1]) >= BAR && x(to) - x(d) >= BAR)) kept.push(d);
+                          return kept;
+                        }, []);
+                      const priceRun = (d: string) =>
+                        `${priceAt(g.v, d)}|${g.v.intro && d < g.v.intro.until ? 1 : 0}|${g.v.bonus && d >= g.v.bonus.from && d < g.v.bonus.until ? 1 : 0}`;
+                      const labelRoom = (d: string, unit: boolean) => {
+                        const prefix = g.v.intro && d < g.v.intro.until ? t('list.gantt.introShort') : '';
+                        return (
+                          amountWidth(`${prefix}${barAmount(priceAt(g.v, d), g.v.currency)}${unit ? `/${perLabel(g.v)}` : ''}`) +
+                          LABEL_PAD +
+                          (d === g.from && g.v.region ? FLAG_ROOM : 0)
+                        );
+                      };
+                      // 短窗口中同价的一串若没有一截放得下价格，只合并第一处可见标签需要的相邻周期。
+                      // 调价/优惠边界不为标签合并；已有足够宽的截时保留全部周期切点。
+                      if (zoom === '3m' || zoom === '6m') {
+                        for (let first = 0; first < cuts.length - 1;) {
+                          let until = first + 1;
+                          while (until < cuts.length - 1 && cycleCuts.has(cuts[until]) && priceRun(cuts[until]) === priceRun(cuts[first])) until++;
+                          const seenWidth = (a: string, b: string) => {
+                            const seen = visible(x(a), x(b) - x(a));
+                            return seen.r - seen.l;
+                          };
+                          const hasRoom = cuts
+                            .slice(first, until)
+                            .some((a, i) => seenWidth(a, cuts[first + i + 1]) >= labelRoom(a, ganttCutSpansCycles(g.v, a, cuts[first + i + 1])));
+                          if (!hasRoom) {
+                            let a = first;
+                            while (a < until && seenWidth(cuts[a], cuts[a + 1]) <= 0) a++;
+                            let b = a + 1;
+                            while (b <= until && seenWidth(cuts[a], cuts[b]) < labelRoom(cuts[a], true)) b++;
+                            if (b <= until && b > a + 1) {
+                              cuts.splice(a + 1, b - a - 1);
+                              until -= b - a - 1;
+                            }
+                          }
+                          first = until;
+                        }
+                      }
+                      const bills = ganttCutBills(g.v, cuts, today);
                       let labeled = '';
                       return (
-                        <Fragment key={g.from}>
+                        <Fragment key={`${g.from}-${gi}`}>
                           {cuts.slice(0, -1).map((a, n) => {
                             const b = cuts[n + 1];
                             if (b < rStart || a > rEnd) return null;
-                            // 被服务方停用：最后一截至少是一个正圆，停用标志正好嵌在末端
+                            // 被服务方停用：最后一截至少一个标志宽，直角铺到停用日中线，停用标志以中线为圆心压在上面，四角不露底色
                             const capped = stopped?.kind === 'terminate' && n === cuts.length - 2 && b === stopped.date;
                             const pl = capped ? Math.min(x(a), x(b) - STOP_CAP) : x(a);
-                            const pw = Math.max(capped ? STOP_CAP : 3, x(b) - pl);
+                            const pw = Math.max(BAR, x(b) - pl);
                             const intro = g.v.intro && a < g.v.intro.until;
+                            // 免费时长 [from, until)：与试用期同样叠条纹；整截都在其中时不标金额
+                            const bonusL = g.v.bonus && g.v.bonus.until > a && g.v.bonus.from < b ? Math.max(x(g.v.bonus.from), pl) : undefined;
+                            const bonusW = bonusL != null && g.v.bonus ? Math.min(x(g.v.bonus.until), pl + pw) - bonusL : 0;
+                            const free = !!g.v.bonus && a >= g.v.bonus.from && b <= g.v.bonus.until;
                             const price = priceAt(g.v, a);
                             const last = n === cuts.length - 2;
-                            const pnow = Math.min(pw, Math.max(0, x(today) - pl));
-                            // 同价的一串只标一次：标在窗口内第一截放得下的
-                            const run = `${price}|${intro ? 1 : 0}`;
+                            const pnow = paidUntil >= b ? pw : paidUntil <= a ? 0 : Math.min(pw, Math.max(0, x(paidUntil) - pl));
+                            // 已发生的账单标实际净额；柱子本身就是周期，只有一截盖住多个周期时才带单位
+                            const { actual, multiCycle, pending } = bills[n];
+                            const amount = actual ?? price;
+                            const text = `${intro ? t('list.gantt.introShort') : ''}${barAmount(amount, g.v.currency)}${multiCycle ? `/${perLabel(g.v)}` : ''}`;
+                            // 金额相同的一串只标一次：标在窗口内第一截放得下的
                             const seen = visible(pl, pw);
-                            const label = seen.r - seen.l > 70 && labeled !== run;
-                            if (label) labeled = run;
-                            const ptip = `${intro ? t('list.gantt.introPrefix') : ''}${money(price, g.v.currency)}/${perLabel(g.v)}\n${cnDate(a)} – ${last && g.open ? t('list.gantt.present') : cnDate(b)}${g.v.region ? `\n${g.v.region}` : ''}${g.v.planned ? t('list.gantt.plannedSuffix') : ''}`;
+                            // 已过去却没有账单的账期（试用、扣款失败）不标金额，免得看起来扣过款；待出账和零元账期照常标
+                            const known = actual != null || multiCycle || !!pending || b > today || price === 0;
+                            const label =
+                              !free && known && seen.r - seen.l >= amountWidth(text) + LABEL_PAD + (n === 0 && g.v.region ? FLAG_ROOM : 0) && labeled !== text;
+                            if (label) labeled = text;
+                            const ptip = free
+                              ? `${t('detail.period.bonus')}\n${cnDate(g.v.bonus!.from)} – ${cnDate(g.v.bonus!.until)}`
+                              : `${intro ? t('list.gantt.introPrefix') : ''}${money(amount, g.v.currency)}/${perLabel(g.v)}\n${cnDate(a)} – ${last && g.open ? t('list.gantt.present') : cnDate(b)}${g.v.region ? `\n${g.v.region}` : ''}${g.v.planned ? t('list.gantt.plannedSuffix') : ''}`;
                             return (
                               <span
                                 key={a}
-                                className={`gt-seg ${g.v.planned ? 'planned' : ''} ${last && g.open ? 'open' : ''} ${n > 0 && !cycleCuts.has(a) ? 'cont' : ''} ${!last && !cycleCuts.has(b) ? 'cut' : ''} ${last && unused && !capped ? 'joined' : ''} ${intro ? 'intro' : ''} ${pnow === 0 ? 'ahead' : ''}`}
+                                className={`gt-seg ${g.v.planned ? 'planned' : ''} ${last && g.open ? 'open' : ''} ${n > 0 && !cycleCuts.has(a) ? 'cont' : ''} ${!last && !cycleCuts.has(b) ? 'cut' : ''} ${last && (unused || capped) ? 'joined' : ''} ${intro ? 'intro' : ''} ${pnow === 0 ? 'ahead' : ''}`}
                                 style={{ left: pl, width: pw, top, '--c': color(g.v), '--now': `${pnow}px` } as Record<string, string | number>}
                                 title={ptip || tip}
                               >
                                 {g.v.trialEnd && a < g.v.trialEnd && x(g.v.trialEnd) > pl && (
                                   <i className="gt-trial" style={{ width: Math.min(pw, x(g.v.trialEnd) - pl) }} />
                                 )}
+                                {bonusL != null && bonusW > 0 && <i className="gt-trial" style={{ left: bonusL - pl, width: bonusW }} />}
                                 {label && (
                                   <em className="icon-text" style={seen.l > pl ? { marginLeft: seen.l - pl } : undefined}>
                                     {n === 0 && g.v.region ? <FlagImg cc={g.v.region} /> : null}
-                                    <span>
-                                      {intro ? t('list.gantt.introShort') : ''}
-                                      {money(price, g.v.currency, { compact: true })}/{perLabel(g.v)}
-                                    </span>
+                                    <span>{text}</span>
                                   </em>
                                 )}
                               </span>
@@ -614,10 +788,11 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
                           {unused && (
                             <span
                               className="gt-unused"
-                              // 被服务方停用时，灰段起点藏到停用标志下半个圆，接缝处只露出完整的圆
+                              // 灰段从停用日中线开始：中线左侧是直角铺到中线的彩色段，右侧是灰段，停用标志以中线为圆心压在两者之上；
+                              // 金额文字从圆的右缘之后开始
                               style={{
-                                left: x(stopped!.date) - (stopped!.kind === 'terminate' ? STOP_CAP / 2 : 0),
-                                width: unusedWidth + (stopped!.kind === 'terminate' ? STOP_CAP / 2 : 0),
+                                left: x(stopped!.date),
+                                width: unusedWidth,
                                 paddingLeft: stopped!.kind === 'terminate' ? STOP_CAP / 2 : 0,
                                 top,
                               }}
@@ -638,10 +813,11 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
                               className="gt-stop"
                               role="img"
                               aria-label={t('core.stop.terminate')}
-                              style={{ left: x(stopped.date) - STOP_CAP, top }}
+                              // SVG 类型里没有 title；提示由全站 title 接管
+                              {...{ title: state.readonly ? t('core.stop.terminate') : stopDescription(g.v, today) }}
+                              style={{ left: x(stopped.date) - STOP_CAP / 2, top }}
                               viewBox="0 0 20 20"
                             >
-                              <title>{state.readonly ? t('core.stop.terminate') : stopDescription(g.v, today)}</title>
                               <circle cx="10" cy="10" r="8.75" />
                               <path d="M4.7 15.3 15.3 4.7" />
                             </svg>
@@ -654,7 +830,7 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
                         key={k2}
                         className={`gt-charge ${c.amount < 0 ? 'refund' : ''} ${c.date > today ? 'future' : ''}`}
                         style={{ left: x(c.date) }}
-                        title={`${cnDate(c.date)}\n${c.kind === 'refund' ? t('editor.payment.kind.refund') : t('editor.payment.kind.charge')}\n${flow(-c.amount, c.currency)}`}
+                        title={`${cnDate(c.date)}\n${t(`editor.payment.kind.${c.kind ?? 'charge'}`)}\n${flow(-c.amount, c.currency)}`}
                       />
                     ))}
                   </div>
@@ -666,38 +842,59 @@ export function Gantt({ rows: subs, state, today, onOpen }: { rows: Subscription
           <div className="gt-grid gt-now">
             <div className="gt-label" />
             <div className="gt-track">
-              <div className="gt-pan">{today >= rStart && today <= rEnd && <b className="gt-today" style={{ left: x(today) }} />}</div>
+              <div className="gt-pan">{showToday && today >= rStart && today <= rEnd && <b className="gt-today" style={{ left: x(today) }} />}</div>
             </div>
           </div>
         </div>
       </div>
-      <div className="gt-legend">
-        <span>
-          <i className="lg-unused" />
-          {t('core.stop.unusedTitle')}
-        </span>
-        <span>
-          <svg className="lg-stop" viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="10" cy="10" r="8.75" />
-            <path d="M4.7 15.3 15.3 4.7" />
-          </svg>
-          {t('core.stop.terminate')}
-        </span>
-        {keys.map((key, i) => (
-          <span key={key}>
-            <i style={{ background: PALETTE[i % PALETTE.length] }} />
-            {labelOf(key)}
-          </span>
-        ))}
-        <span>
-          <i className="lg-planned" />
-          {t('list.gantt.planned')}
-        </span>
-        <span>
-          <i className="lg-gap" />
-          {t('list.gantt.gap')}
-        </span>
-      </div>
+      {legendShown && (
+        <div className="gt-legend">
+          {/* 先列支付方式的颜色，再列各种画法代表的类型 */}
+          {/* 颜色按全部行的固定顺序分配，这里只过滤显示，平移时颜色不跳 */}
+          {keys.map(
+            (key, i) =>
+              legend.colors.has(key) && (
+                <span key={key}>
+                  <i style={{ background: PALETTE[i % PALETTE.length] }} />
+                  {labelOf(key)}
+                </span>
+              ),
+          )}
+          {legend.planned && (
+            <span>
+              <i className="lg-planned" />
+              {t('list.gantt.planned')}
+            </span>
+          )}
+          {legend.free && (
+            <span>
+              <i className="lg-free" />
+              {t('list.gantt.free')}
+            </span>
+          )}
+          {legend.unused && (
+            <span>
+              <i className="lg-unused" />
+              {t('core.stop.unusedTitle')}
+            </span>
+          )}
+          {legend.terminate && (
+            <span>
+              <svg className="lg-stop" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="10" r="8.75" />
+                <path d="M4.7 15.3 15.3 4.7" />
+              </svg>
+              {t('core.stop.terminate')}
+            </span>
+          )}
+          {legend.gap && (
+            <span>
+              <i className="lg-gap" />
+              {t('list.gantt.gap')}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

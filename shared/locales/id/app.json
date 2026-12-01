@@ -8,11 +8,30 @@
     "calendar": "Kalender",
     "report": "Laporan",
     "wallet": "Dompet",
+    "files": "File",
     "family": "Paket bersama",
     "behalf": "Talangan",
     "assistant": "Asisten AI",
     "ai": "Akses AI",
+    "more": "Lainnya",
+    "label": "Navigasi utama",
     "settings": "Pengaturan"
+  },
+  "navShort": {
+    "overview": "Beranda",
+    "list": "Daftar",
+    "calendar": "Kalender",
+    "report": "Laporan",
+    "wallet": "Dompet",
+    "files": "File",
+    "family": "Bersama",
+    "behalf": "Talangan",
+    "assistant": "Asisten",
+    "ai": "AI",
+    "settings": "Setelan",
+    "new": "Baru",
+    "theme": "Tema",
+    "currency": "Valuta"
   },
   "login": {
     "username": "Akun",
@@ -34,11 +53,6 @@
     "new": "Baru",
     "search": "Cari",
     "upcoming": "Mendatang",
-    "today": "Hari ini",
-    "tomorrow": "Besok",
-    "inDays": {
-      "other": "{count} hari lagi"
-    },
     "theme": "Tema",
     "themeHint": "Klik untuk beralih: Terang → Gelap → Sistem"
   },
@@ -81,5 +95,7 @@
     "months": "Bulan sebelumnya / berikutnya (tahun dalam tampilan tahunan)",
     "today": "Ke hari ini",
     "hint": "Pintasan global satu tombol dijeda saat mengetik atau lapisan terbuka. Tutup pemilih sebelum mengirim. Di area teks, Enter membuat baris baru."
-  }
+  },
+  "crashed": "Terjadi kesalahan di halaman ini. Muat ulang untuk melanjutkan.",
+  "reload": "Muat ulang"
 }

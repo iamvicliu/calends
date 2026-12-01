@@ -1,21 +1,43 @@
+import * as fxTotals from './fx-total.ts';
+import { withProxyCharged } from './proxy.ts';
+import { shouldGroupYears } from '../app/src/components/year-ledger.ts';
+import { readUiSource, extractUiFunction } from '../scripts/ui-test-source.ts';
+import { fileStubs } from '../scripts/ui-test-file-stubs.ts';
+import { usageWithin } from './meters.ts';
 import assert from 'node:assert/strict';
+import * as transfers from './transfers.ts';
 import { numberFormat } from './intl.ts';
 import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 import { transformSync } from 'oxc-transform-react';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { currencyDecimals, moneyDecimals, flow, flowSign, setSignedAmounts, symbol, relDays, money, cnDateFull } from './format.ts';
+import {
+  currencyDecimals,
+  moneyDecimals,
+  flow,
+  flowSign,
+  setSignedAmounts,
+  symbol,
+  relDays,
+  money,
+  cnDateAuto,
+  cnDate,
+  cnDateFull,
+  wholeCurrencies,
+  wholeOpts,
+} from './format.ts';
 import { intlLocale, locale, setLocale } from './i18n.ts';
-import { chargeValue } from './fx.ts';
-import { FALLBACK_FX, phaseSubs, diffDays } from './billing.ts';
+import { chargeBaseOrNaN, chargeValue } from './fx.ts';
+import { FALLBACK_FX, addMonths, phaseSubs, diffDays } from './billing.ts';
 import { DEFAULT_SETTINGS } from './types.ts';
 import * as billing from './billing.ts';
-import { colorFor } from './people.ts';
-import { detailChargeHistory, detailForecast } from '../app/src/views/detail-data.ts';
+import * as bundle from './bundle.ts';
+import { colorFor, isCustomColor } from './people.ts';
+import { detailForecast, detailHistoryEnd } from '../app/src/views/detail-data.ts';
 import type { AppState, Subscription } from './types.ts';
 
-const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
+const read = (file: string) => readUiSource(new URL(file, import.meta.url));
 function load(file: string, name: string, source: string, deps: Record<string, unknown>) {
   const result = transformSync(file, source.replace(/export function /g, 'function '), {
     lang: 'tsx',
@@ -23,13 +45,30 @@ function load(file: string, name: string, source: string, deps: Record<string, u
     reactCompiler: false,
   });
   assert.equal(result.fatal, false);
+  deps = { ...fxTotals, ...fileStubs, ...deps };
   return new Function(...Object.keys(deps), `${result.code}; return ${name};`)(...Object.values(deps));
 }
 const text = (html: string) => html.replace(/<[^>]*>/g, '');
+/** 订阅详情、合租共用的按年收付款表：按调用方注入的 useState 与 t 编译真实组件 */
+const yearLedger = (deps: Record<string, unknown>) => {
+  const file = '../app/src/components/YearLedger.tsx';
+  const src = read(file).split('export function YearLedger')[1].split('/** 年份行的支付方式')[0];
+  return load(file, 'YearLedger', `function YearLedger${src}`, { React, Fragment: React.Fragment, shouldGroupYears, ...deps });
+};
 afterEach(() => {
   setSignedAmounts(true);
   setLocale('en', []);
 });
+
+// YearLedger.tsx 的 currencyTotals（带样式导入，不能直接加载）：同一实现
+const currencyTotals = (rows: any[], amountOf: (r: any) => { currency: string; amount: number }, fmt: (sum: number, ccy: string) => string) => {
+  const m = new Map<string, number>();
+  for (const r of rows) {
+    const { currency, amount } = amountOf(r);
+    m.set(currency, (m.get(currency) ?? 0) + amount);
+  }
+  return [...m].map(([c, n]) => fmt(n, c)).join('\n');
+};
 
 test('Amount renders directed flows, zero, unavailable values and neutral prices/balances with both settings', () => {
   const file = '../app/src/components/ui.tsx';
@@ -40,7 +79,7 @@ test('Amount renders directed flows, zero, unavailable values and neutral prices
     const render = (value: number, plain = false) => renderToStaticMarkup(React.createElement(Amount, { value, ccy: 'CNY', plain }));
     assert.equal(text(render(-66.94)), `${on ? '−' : ''}¥66.94`);
     assert.equal(text(render(10)), `${on ? '+' : ''}¥10.00`);
-    assert.ok(render(10).includes('color:var(--green)'));
+    assert.ok(render(10).includes('color:var(--gain)'));
     for (const value of [198.65, -198.65, 0]) {
       assert.match(render(value), /class="amt-fraction" style="color:inherit;opacity:0.72"/);
     }
@@ -139,34 +178,64 @@ test('Root applies loaded/changed signed settings before rendering and changes t
     preferredLocale: () => 'en',
     setSignedAmounts,
     App: 'App',
+    ErrorBoundary: 'ErrorBoundary',
   });
-  const first = Root();
+  // 根节点外面包着错误兜底，App 是它唯一的子节点
+  const app = () => Root().props.children;
+  const first = app();
   assert.equal(flow(-10, 'USD'), '−$10.00');
   state = { settings: { ...DEFAULT_SETTINGS, signedAmounts: false } };
-  const disabled = Root();
+  const disabled = app();
   assert.notEqual(disabled.key, first.key);
   assert.equal(flow(-10, 'USD'), '$10.00');
   assert.equal(flow(10, 'USD'), '$10.00');
   state = { settings: { ...DEFAULT_SETTINGS, signedAmounts: true } };
-  assert.equal(Root().key, first.key);
+  assert.equal(app().key, first.key);
   assert.equal(flow(10, 'USD'), '+$10.00');
 });
 
 test('Detail charge rows and annual totals show expenses/refunds consistently, including after disabling signs', () => {
   const file = '../app/src/views/Detail.tsx';
-  const source = read(file).split('function Charges(')[1];
+  const source = extractUiFunction(new URL(file, import.meta.url), 'Charges').split('function Charges(')[1];
   const Charges = load(file, 'Charges', `function Charges(${source}`, {
+    isSeparate: billing.isSeparate,
     React,
     Fragment: React.Fragment,
-    useState: () => [true, () => {}],
+    // 两个状态：「显示全部」为真，展开的年份为全部年份，年度小计都能看到
+    useState: (initial: unknown) => (typeof initial === 'function' ? [new Set(['2025', '2026']), () => {}] : [true, () => {}]),
+    YearLedger: yearLedger({
+      useState: (initial: unknown) => (typeof initial === 'function' ? [new Set(['2025', '2026']), () => {}] : [true, () => {}]),
+      t: (key: string) => key,
+    }),
     phaseSubs,
-    detailChargeHistory,
+    isPostpaid: billing.isPostpaid,
+    chargeDay: billing.chargeDay,
+    periodLabel: (p: { from: string }) => p.from,
+    wholeCurrencies,
+    wholeOpts,
+    chargeServicePeriod: billing.chargeServicePeriod,
+    meterView: (sub: unknown) => sub,
+    chargesUsage: () => 0,
+    chargeOpen: () => false,
+    addDays: billing.addDays,
+    cnDate: (d: string) => d,
     chargeValue,
+    chargeBaseOrNaN,
     diffDays,
     relDays,
     flow,
     t: (key: string) => key,
     Panel: ({ children }: { children: React.ReactNode }) => React.createElement('section', null, children),
+    PayBadge: () => null,
+    methodOf: () => undefined,
+    cnDateFull,
+    chargeMethodId: billing.chargeMethodId,
+    YearMethods: () => null,
+    currencyTotals,
+    ChargeMethods: () => null,
+    chargeMethodIds: () => [],
+    copyParts: (v: unknown) => v,
+    addMonths,
   });
   const sub = {
     id: 'fictional',
@@ -181,7 +250,8 @@ test('Detail charge rows and annual totals show expenses/refunds consistently, i
   };
   const state = { settings: DEFAULT_SETTINGS, fx: FALLBACK_FX, methods: [], subscriptions: [sub] };
   const history = [
-    { sub, date: '2025-01-01', amount: 20, currency: 'USD' },
+    // 年份行只在超过 12 笔且跨年时出现：2025 年 12 笔，加上 2026 年两笔，才有年度小计
+    ...Array.from({ length: 12 }, (_, i) => ({ sub, date: `2025-${String(i + 1).padStart(2, '0')}-01`, amount: 20, currency: 'USD' })),
     { sub, date: '2026-01-01', amount: 10, currency: 'USD' },
     { sub, date: '2026-01-02', amount: -15, currency: 'USD', kind: 'refund' },
   ];
@@ -191,35 +261,110 @@ test('Detail charge rows and annual totals show expenses/refunds consistently, i
     assert.ok(html.includes('dt-row '));
     assert.ok(html.includes('refund'));
     const content = text(html);
-    assert.ok(content.includes(`${on ? '−' : ''}$20.00`));
-    assert.ok(content.includes(`${on ? '+' : ''}$15.00`));
-    assert.ok(content.includes(`${on ? '+' : ''}$5.00`));
+    // 整价扣款：卡上实扣、当时成本与年小计同一写法，都不写 .00
+    assert.ok(content.includes(`${on ? '−' : ''}$20`));
+    assert.ok(content.includes(`${on ? '+' : ''}$15`));
+    assert.ok(content.includes(`${on ? '+' : ''}$5`));
+    assert.ok(!content.includes('.00'));
     if (!on) assert.ok(!/[+−]/.test(content));
     assert.ok(html.includes('dt-in')); // Net-refund annual subtotal stays green with signs off.
   }
+  // 后付费：每笔按所属周期显示、分年，扣款日只进悬停提示，不加第二行撑高行
+  const power = { ...sub, id: 'fictional-power', billing: 'postpaid' };
+  const bills = Array.from({ length: 13 }, (_, i) => ({ sub: power, date: billing.addMonths('2025-02-01', i), amount: 20, currency: 'USD' }));
+  const post = renderToStaticMarkup(React.createElement(Charges, { sub: power, state, today: '2026-10-22', history: bills, onRow() {} }));
+  assert.ok(post.includes('<time dateTime="2025-12-31">2025-12-01</time>'));
+  assert.ok(!post.includes('</time><small'));
+  assert.ok(post.includes('detail.chart.period'));
+  // 全是本位币：第四列不再重复当时成本，后付费改写缴费日，悬停提示不再重复
+  assert.ok(post.includes('detail.charges.head.paid'));
+  assert.ok(!post.includes('proxy.table.cost'));
+  assert.ok(!post.includes('title="detail.charges.paidOn"'));
+  assert.ok(post.includes('<time dateTime="2026-02-01">'));
+
+  // 预付费全是本位币：第四列是服务期；有一笔卡上实扣是外币时恢复当时成本
+  const monthly = Array.from({ length: 3 }, (_, i) => ({ sub, date: `2026-0${i + 1}-01`, amount: 20, currency: 'USD' }));
+  const same = renderToStaticMarkup(React.createElement(Charges, { sub, state, today: '2026-10-22', history: monthly, onRow() {} }));
+  assert.ok(same.includes('detail.charges.head.service'));
+  assert.ok(same.includes('dt-ledger-text'));
+  assert.ok(!same.includes('proxy.table.cost'));
+  // 从扣款日当天起只写止日（月日，跨年也不写年份），不重复起点
+  const yearly = { ...sub, id: 'fictional-yearly', start: '2025-04-09', cycle: { unit: 'year', every: 1 } };
+  const annual = renderToStaticMarkup(
+    React.createElement(Charges, {
+      sub: yearly,
+      state,
+      today: '2026-10-22',
+      history: [{ sub: yearly, date: '2025-04-09', amount: 60, currency: 'USD' }],
+      onRow() {},
+    }),
+  );
+  assert.ok(annual.includes('detail.charges.to'));
+  assert.ok(!annual.includes(' – '));
+  const foreign = [...monthly.slice(1), { ...monthly[0], settled: { amount: 150, currency: 'CNY' } }];
+  const cross = renderToStaticMarkup(React.createElement(Charges, { sub, state, today: '2026-10-22', history: foreign, onRow() {} }));
+  assert.ok(cross.includes('proxy.table.cost'));
+  assert.ok(!cross.includes('detail.charges.head.service'));
+
+  // 买断全是本位币：没有服务期，只剩三列
+  const once = { ...sub, id: 'fictional-once', cycle: { unit: 'lifetime', every: 1 } };
+  const buy = renderToStaticMarkup(
+    React.createElement(Charges, {
+      sub: once,
+      state,
+      today: '2026-10-22',
+      history: [{ sub: once, date: '2026-03-01', amount: 99, currency: 'USD' }],
+      onRow() {},
+    }),
+  );
+  assert.ok(buy.includes('dt-ledger-3'));
+  assert.ok(!buy.includes('proxy.table.cost'));
 });
 
-test('Detail defaults to the current charge year, falls back to the latest populated year and toggles the full history', () => {
+test('Detail charge history groups every year when one year has multiple rows, and sparse years stay directly editable', () => {
   const file = '../app/src/views/Detail.tsx';
-  const source = read(file).split('function Charges(')[1];
-  let all = false;
+  const source = extractUiFunction(new URL(file, import.meta.url), 'Charges').split('function Charges(')[1];
+  // 组件里有两个状态（显示全部、展开的年份）：按调用顺序存，重新渲染时沿用
+  let values: unknown[] = [];
+  let cursor = 0;
+  const hook = (initial: unknown) => {
+    const i = cursor++;
+    if (!(i in values)) values[i] = typeof initial === 'function' ? (initial as () => unknown)() : initial;
+    return [values[i], (v: unknown) => (values[i] = v)];
+  };
   const Charges = load(file, 'Charges', `function Charges(${source}`, {
+    isSeparate: billing.isSeparate,
     React,
     Fragment: React.Fragment,
-    useState: () => [
-      all,
-      (value: boolean) => {
-        all = value;
-      },
-    ],
+    useState: hook,
+    YearLedger: yearLedger({ useState: hook, t: (key: string, args?: { count?: number; year?: string }) => `${key}:${args?.count ?? args?.year ?? ''}` }),
     phaseSubs,
-    detailChargeHistory,
+    isPostpaid: billing.isPostpaid,
+    chargeDay: billing.chargeDay,
+    periodLabel: (p: { from: string }) => p.from,
+    wholeCurrencies,
+    wholeOpts,
+    chargeServicePeriod: billing.chargeServicePeriod,
+    meterView: (sub: unknown) => sub,
+    chargesUsage: () => 0,
+    chargeOpen: () => false,
+    addDays: billing.addDays,
+    cnDate: (d: string) => d,
     chargeValue,
-    diffDays,
-    relDays,
+    chargeBaseOrNaN,
+    addMonths,
     flow,
-    t: (key: string, args?: { count: number }) => `${key}:${args?.count ?? ''}`,
+    t: (key: string, args?: { count?: number; year?: string }) => `${key}:${args?.count ?? args?.year ?? ''}`,
     Panel: ({ children, title }: { children: React.ReactNode; title: string }) => React.createElement('section', null, title, children),
+    PayBadge: () => React.createElement('i', { 'data-pay': '' }),
+    methodOf: () => undefined,
+    cnDateFull,
+    chargeMethodId: billing.chargeMethodId,
+    YearMethods: () => null,
+    currencyTotals,
+    ChargeMethods: () => React.createElement('i', { 'data-pay': '' }),
+    chargeMethodIds: () => [],
+    copyParts: (v: unknown) => v,
   });
   const sub = {
     id: 'fictional-history',
@@ -233,67 +378,112 @@ test('Detail defaults to the current charge year, falls back to the latest popul
     category: 'tools',
   };
   const state = { settings: DEFAULT_SETTINGS, fx: FALLBACK_FX, methods: [], subscriptions: [sub] };
-  const history = Array.from({ length: 82 }, (_, i) => ({
-    sub,
-    date: `${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-15`,
-    amount: 12,
-    currency: 'USD',
-  }));
-  const render = (rows = history, today = '2026-10-22') => renderToStaticMarkup(React.createElement(Charges, { sub, state, today, history: rows }));
-  const count = (html: string) => (html.match(/class="dt-tr dt-row/g) ?? []).length;
-  let html = render();
-  assert.equal(count(html), 10);
-  assert.ok(text(html).includes('detail.charges.title:82'));
-  assert.ok(text(html).includes('2026'));
-  assert.ok(!text(html).includes('2025'));
-  assert.ok(html.includes('aria-expanded="false"'));
-  // Exercise the actual disclosure handler, then render its resulting state.
-  const findToggle = (node: React.ReactNode): React.ReactElement<{ onClick: () => void }> | undefined => {
+  const monthly = (n: number, from = 2020) =>
+    Array.from({ length: n }, (_, i) => ({
+      sub,
+      date: `${from + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-15`,
+      amount: 12,
+      currency: 'USD',
+    }));
+  const today = '2026-10-22';
+  const tree = (history: unknown[]) => {
+    cursor = 0;
+    return Charges({ sub, state, today, history });
+  };
+  const html = (history: unknown[]) => {
+    cursor = 0;
+    return renderToStaticMarkup(React.createElement(Charges, { sub, state, today, history }));
+  };
+  const count = (h: string) => (h.match(/class="ld-row dt-row/g) ?? []).length;
+  const years = (h: string) => (h.match(/class="ld-row ld-year"/g) ?? []).length;
+  const find = (node: React.ReactNode, test: (p: Record<string, unknown>) => boolean): Record<string, unknown> | undefined => {
     if (!React.isValidElement(node)) return;
-    const props = node.props as { children?: React.ReactNode; 'aria-expanded'?: boolean };
-    if (props['aria-expanded'] !== undefined) return node as React.ReactElement<{ onClick: () => void }>;
+    // 表格本体是 YearLedger 组件：展开它渲染出的元素再找
+    if (typeof node.type === 'function') return find((node.type as (p: unknown) => React.ReactNode)(node.props), test);
+    const props = node.props as Record<string, unknown> & { children?: React.ReactNode };
+    if (test(props)) return props;
     for (const child of React.Children.toArray(props.children)) {
-      const found = findToggle(child);
+      const found = find(child, test);
       if (found) return found;
     }
   };
-  const toggle = () => findToggle(Charges({ sub, state, today: '2026-10-22', history }))!.props.onClick();
-  toggle();
-  html = render();
-  assert.equal(count(html), 82);
-  assert.ok(text(html).includes('2020'));
-  assert.ok(html.includes('aria-expanded="true"'));
-  toggle();
-  assert.equal(count(render()), 10);
-  const old = history.filter((c) => c.date < '2025');
-  html = render(old);
-  assert.equal(count(html), 12);
-  assert.ok(text(html).includes('2024'));
-  assert.ok(!text(html).includes('2023'));
-  // A single year is complete even with more than 24 entries; no disclosure.
-  const daily = Array.from({ length: 30 }, (_, i) => ({ ...history[0], date: `2024-06-${String(i + 1).padStart(2, '0')}` }));
-  html = render(daily);
-  assert.equal(count(html), 30);
-  assert.ok(!html.includes('aria-expanded'));
-  assert.ok(text(html).includes('2024-06-30'));
-  assert.equal(count(render([])), 0);
-  assert.ok(!render([]).includes('aria-expanded'));
+
+  // 同年多条也按年聚合：点击表头后显示明细，日期与支付方式不变
+  const recent = monthly(10, 2026);
+  values = [];
+  let h = html(recent);
+  assert.equal(years(h), 1);
+  assert.equal(count(h), 0);
+  const recentHead = find(tree(recent), (p) => String(p.className ?? '').includes('ld-toggle'))!;
+  (recentHead.onClick as () => void)();
+  h = html(recent);
+  assert.equal(count(h), 10);
+  // 每一行都写支付方式
+  assert.equal((h.match(/data-pay/g) ?? []).length, 10);
+  assert.doesNotMatch(h, /detail\.charges\.all/);
+  // 日期写全，不再写「几天前」
+  assert.match(h, /date[tT]ime="2026-10-15"/);
+  assert.doesNotMatch(text(h), /detail\.ev|relDays|ago|天前|个月前/);
+
+  // 82 笔跨七年：按年分组，打开时全部折叠，只看年份小计
+  const long = monthly(82);
+  values = [];
+  h = html(long);
+  assert.equal(years(h), 7);
+  assert.equal(count(h), 0);
+  assert.match(text(h), /detail\.charges\.title/);
+  assert.doesNotMatch(text(h), /detail\.charges\.title:82/);
+  const textOf = (node: React.ReactNode): string =>
+    typeof node === 'string' || typeof node === 'number'
+      ? String(node)
+      : React.isValidElement(node)
+        ? React.Children.toArray((node.props as { children?: React.ReactNode }).children)
+            .map(textOf)
+            .join('')
+        : Array.isArray(node)
+          ? node.map(textOf).join('')
+          : '';
+  const yearRow = (y: string, expanded: boolean) =>
+    find(tree(long), (p) => p['aria-expanded'] === expanded && textOf(p.children as React.ReactNode).includes(`calendar.yearTitle:${y}`))!;
+  // 点 2025 年展开这一年的 12 笔，再点收起
+  (yearRow('2025', false).onClick as () => void)();
+  assert.equal(count(html(long)), 12);
+  (yearRow('2025', true).onClick as () => void)();
+  assert.equal(count(html(long)), 0);
+  // 点表头：全部展开，再点全部收起
+  const head = () => find(tree(long), (p) => typeof p.onClick === 'function' && String(p.className ?? '').includes('ld-toggle'))!;
+  (head().onClick as () => void)();
+  assert.equal(count(html(long)), 82);
+  (head().onClick as () => void)();
+  assert.equal(count(html(long)), 0);
+  // 每年各一笔：直接平铺，没有年份行或聚合按钮
+  values = [];
+  h = html([...monthly(1, 2025).map((c) => ({ ...c, date: '2025-12-15' })), ...monthly(1, 2026)]);
+  assert.equal(years(h), 0);
+  assert.equal(count(h), 2);
+  assert.ok(!h.includes('ld-toggle table-head'));
+
+  // 没有记录：没有表格，也没有展开按钮
+  values = [];
+  assert.equal(count(html([])), 0);
+  assert.ok(!html([]).includes('aria-expanded'));
 });
 
 test('shared-plan avatars retain owner images, initials, dues colors and overflow in both sizes', async () => {
-  const { memberAboard, memberDues } = await import('./billing.ts');
+  const { collectCurrencyOf, memberAboard, memberDues } = await import('./billing.ts');
   const file = '../app/src/components/ShareAvatars.tsx';
   const source = read(file).split('export function ShareAvatars(')[1];
   const PersonAvatar = load(
     '../app/src/components/PersonAvatar.tsx',
     'PersonAvatar',
     read('../app/src/components/PersonAvatar.tsx').split('/** Shared private-person')[1].split('*/')[1],
-    { React, useState: React.useState, colorFor },
+    { React, useState: React.useState, colorFor, isCustomColor },
   );
   const ShareAvatars = load(file, 'ShareAvatars', `function ShareAvatars(${source}`, {
     React,
     memberAboard,
     memberDues,
+    collectCurrencyOf,
     PersonAvatar,
     personFor: (state: AppState, id: string, name: string) => state.people?.find((p) => p.id === id) ?? { id, name },
     base: (path: string) => path,
@@ -318,7 +508,20 @@ test('shared-plan avatars retain owner images, initials, dues colors and overflo
         name: i === 0 ? '' : `Name ${i}`,
         share: 1,
         exempt: i === 2,
-        paidUntil: i === 1 ? '2027-12-31' : undefined,
+        // 第 2 位提前付到了 2027 年底
+        receipts:
+          i === 1
+            ? [
+                {
+                  id: 'o',
+                  date: '2026-01-01',
+                  amount: 0,
+                  currency: 'USD',
+                  periods: Array.from({ length: 24 }, (_, k) => addMonths('2026-01-01', k)),
+                  opening: true,
+                },
+              ]
+            : undefined,
         left: i === 8 ? '2026-02-01' : undefined,
       })),
     },
@@ -350,7 +553,7 @@ test('shared-plan avatars retain owner images, initials, dues colors and overflo
   assert.ok(!remoteHtml.includes('tracking.invalid'));
 });
 
-test('Detail keeps renewal context and places only short default histories in the sidebar', () => {
+test('Detail leads with state-aware cells, puts the next charge first, and lays out one column', () => {
   const file = '../app/src/views/Detail.tsx';
   const source = read(file);
   const empty = () => null;
@@ -360,15 +563,22 @@ test('Detail keeps renewal context and places only short default histories in th
     React,
     Fragment: React.Fragment,
     ...billing,
+    ...bundle,
+    ...transfers,
     detailForecast,
-    detailChargeHistory,
+    meterView: (sub: unknown) => sub,
+    detailHistoryEnd,
+    withProxyCharged,
+    PersonAvatar: () => null,
+    personFor: () => null,
     money,
     cnDateFull,
     relDays,
     flow,
     chargeValue,
+    chargeBaseOrNaN,
     t: (key: string) => key,
-    useState: (initial: unknown) => [initial, empty],
+    useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, empty],
     useRef: () => ({ current: null }),
     useMoneyPair: () => (amount: number, currency: string) => ({ main: money(amount, currency), alt: '≈ ¥766.18' }),
     TONE: {},
@@ -382,32 +592,80 @@ test('Detail keeps renewal context and places only short default histories in th
     IconButton: empty,
     regular: (h: { kind?: string; amount: number }[]) => h.filter((c) => !c.kind && c.amount > 0),
     SubIcon: empty,
-    CatTag: empty,
+    CatChip: empty,
     Region: empty,
     X: empty,
+    CircleStop: empty,
     Pencil: empty,
     Pause: empty,
     Play: empty,
     Plus: empty,
     Share: empty,
-    Kpis: empty,
-    Trendline: empty,
+    Timeline: empty,
+    timelineAxis: () => ({ range: 'all', drawn: false }),
+    PeriodBar: empty,
     Charges: empty,
+    Transfers: empty,
+    Meters: empty,
+    BundleCard: empty,
+    ParentCard: empty,
     Outcome: empty,
-    Details: empty,
+    Notices: empty,
+    ShareCard: empty,
+    Note: empty,
     Events: empty,
     PayBadge: empty,
     RegionTag: empty,
     subRegion: (s: { region?: string }) => s.region,
   };
-  const Upcoming = load(file, 'Upcoming', `function Upcoming(${source.split('function Upcoming(')[1].split('type Unit =')[0]}`, deps);
-  const Details = load(file, 'Details', `function Details(${source.split('function Details(')[1].split('/** 扣款记录')[0]}`, deps);
-  const Charges = load(file, 'Charges', `function Charges(${source.split('function Charges(')[1]}`, deps);
-  const Detail = load(file, 'Detail', `function Detail(${source.split('export function Detail(')[1].split('/** 正常扣款')[0]}`, {
+  const Kpis = load(file, 'Kpis', extractUiFunction(new URL(file, import.meta.url), 'Kpis'), {
     ...deps,
-    Upcoming,
-    Details,
+    cnDateAuto,
+    copyParts: (v: unknown) => v,
+    MetricCards: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
+    Metric: ({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) => React.createElement('div', null, label, value, note),
+    Trend: empty,
+    toBase: (_s: AppState, n: number) => n,
+  });
+  const Summary = load(file, 'Summary', extractUiFunction(new URL(file, import.meta.url), 'Summary'), {
+    ...deps,
+    cnDateAuto,
+    Note: empty,
+    collectNow: () => undefined,
+    contractNow: () => undefined,
+    periodLive: load(file, 'periodLive', extractUiFunction(new URL(file, import.meta.url), 'periodLive'), { effectiveStatus: billing.effectiveStatus }),
+  });
+  const Charges = load(file, 'Charges', extractUiFunction(new URL(file, import.meta.url), 'Charges'), {
+    isSeparate: billing.isSeparate,
+    ...deps,
+    Seg: empty,
+    copyParts: (v: unknown) => v,
+    YearMethods: empty,
+    currencyTotals,
+    ChargeMethods: empty,
+    chargeMethodIds: () => [],
+    wholeCurrencies,
+    wholeOpts,
+    YearLedger: yearLedger({ useState: React.useState, t: deps.t }),
+  });
+  const Detail = load(file, 'Detail', extractUiFunction(new URL(file, import.meta.url), 'Detail'), {
+    ...deps,
+    Summary,
+    NoteBlock: empty,
+    Kpis,
     Charges,
+    Maximize2: empty,
+    DetailHead: load('../app/src/components/DetailKit.tsx', 'DetailHead', read('../app/src/components/DetailKit.tsx').replace(/^import[\s\S]*?;\n/gm, ''), {
+      React,
+      t: (key: string) => key,
+      IconButton: empty,
+      X: empty,
+      CircleStop: empty,
+      Icon: empty,
+      use: React.use,
+      SheetNested: React.createContext(false),
+    }),
+    DetailSheet: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
   });
   for (const [unit, end] of [['year'], ['month'], ['lifetime'], ['month', '2026-07-01']] as const) {
     const sub: Subscription = {
@@ -428,27 +686,57 @@ test('Detail keeps renewal context and places only short default histories in th
     const header = html.split('class="dt-meta"')[1].split('</header>')[0];
     assert.ok(text(header).includes('€99.00'));
     assert.ok(text(header).includes('≈ ¥766.18'));
-    const summary = text(renderToStaticMarkup(React.createElement(Details, props)));
+    // 下次扣款在指标里，摘要只放支付方式、日期等，不重复
+    const summary = text(renderToStaticMarkup(React.createElement(Summary, props)));
+    assert.ok(!summary.includes('detail.ev.next'));
+    assert.ok(!summary.includes('€99.00'));
+    // 下次扣款的日期、金额与倒计时在顶部第一格；买断与已结束的没有下一笔
+    const history = billing.chargesBetween(sub, sub.start, props.today, props.today);
+    const cells = text(renderToStaticMarkup(React.createElement(Kpis, { ...props, history })));
     if (unit === 'lifetime' || end) {
-      assert.ok(!summary.includes('detail.ev.next'));
+      assert.ok(!cells.includes('detail.ev.next'));
     } else {
-      const next = detailForecast(sub, props.today).charges[0].date;
-      assert.ok(summary.includes('detail.ev.next'));
-      assert.ok(summary.includes(cnDateFull(next)));
-      assert.ok(summary.includes(relDays(diffDays(props.today, next))));
-      assert.ok(!summary.includes('€99.00'));
+      const charge = detailForecast(sub, props.today).charges[0];
+      assert.ok(cells.includes('detail.ev.next'));
+      assert.ok(cells.includes(cnDateAuto(charge.date, props.today)));
+      assert.ok(cells.includes(relDays(diffDays(props.today, charge.date))));
     }
-    assert.equal(html.includes('dt-upcoming'), unit === 'month' && !end);
-    assert.ok(!html.includes('dt-renewal'));
-    assert.equal((html.match(/class="dt-charges"/g) ?? []).length, 1);
-    const [main, side] = html.split('class="dt-side');
-    // 只扣过一笔的年付和买断一样内容少，改用窄单列，扣款记录留在主栏
-    const inSidebar = false;
-    assert.equal(main.includes('class="dt-charges"'), !inSidebar);
-    assert.equal(side.includes('class="dt-charges"'), inSidebar);
-    if (inSidebar) assert.ok(side.indexOf('detail.summary') < side.indexOf('class="dt-charges"'));
+    // 一份扣款记录；单列，没有侧栏
+    assert.equal((html.match(/class="dt-charges[ "]/g) ?? []).length, 1);
+    assert.ok(!html.includes('dt-side'));
     assert.equal(html.includes('dt compact'), unit === 'lifetime' || unit === 'year');
   }
+  const undated: Subscription = {
+    id: 'fictional-undated-stop',
+    name: 'Fictional stopped plan',
+    price: 20,
+    currency: 'EUR',
+    cycle: { unit: 'month', every: 3 },
+    start: '2021-10-30',
+    status: 'cancelled',
+    category: 'tools',
+    tags: [],
+    payments: [
+      { date: '2021-10-30', amount: 20 },
+      { date: '2023-07-30', amount: 20 },
+    ],
+  };
+  const undatedState = { settings: DEFAULT_SETTINGS, fx: FALLBACK_FX, methods: [], subscriptions: [undated] };
+  const undatedProps = { sub: undated, state: undatedState, today: '2026-10-22' };
+  const undatedSummary = text(renderToStaticMarkup(React.createElement(Summary, undatedProps)));
+  assert.ok(undatedSummary.includes('detail.field.endedUnknown'));
+  assert.ok(!undatedSummary.includes('detail.field.present'));
+  const undatedCells = text(
+    renderToStaticMarkup(
+      React.createElement(Kpis, {
+        ...undatedProps,
+        history: billing.chargesBetween(undated, undated.start, undatedProps.today, undatedProps.today),
+      }),
+    ),
+  );
+  assert.ok(undatedCells.includes('detail.field.endedUnknown'));
+  assert.ok(!undatedCells.includes('detail.period.since'));
+  assert.ok(!undatedCells.includes('detail.kpi.perDay'));
   // Fictional annual plans: ordinary renewals plus commissions recorded as negative charges.
   const annual: Subscription = {
     id: 'fictional-annual-commissions',
@@ -461,14 +749,14 @@ test('Detail keeps renewal context and places only short default histories in th
     category: 'tools',
     tags: [],
   };
-  for (const [count, start, today, inSidebar] of [
-    [3, '2020-01-15', '2026-10-22', true], // Four charges + year heading = five rows.
-    [4, '2020-01-15', '2026-10-22', false], // Five charges + year heading = six rows.
-    [8, '2020-01-15', '2026-10-22', false], // Reported case: nine charges, mostly commissions.
-    [4, '2026-01-15', '2026-10-22', false], // Only one renewal: no trend line, compact single column keeps charges in the main flow.
-    [5, '2026-01-15', '2026-10-22', false],
-    [3, '2020-01-15', '2027-01-01', true], // Latest populated year is the default after ending.
-    [4, '2020-01-15', '2027-01-01', false],
+  for (const [count, start, today] of [
+    [3, '2020-01-15', '2026-10-22'], // Four charges + year heading = five rows.
+    [4, '2020-01-15', '2026-10-22'], // Five charges + year heading = six rows.
+    [8, '2020-01-15', '2026-10-22'], // Reported case: nine charges, mostly commissions.
+    [4, '2026-01-15', '2026-10-22'], // Only one renewal: no trend line, compact single column keeps charges in the main flow.
+    [5, '2026-01-15', '2026-10-22'],
+    [3, '2020-01-15', '2027-01-01'], // Latest populated year is the default after ending.
+    [4, '2020-01-15', '2027-01-01'],
   ] as const) {
     const sub: Subscription = {
       ...annual,
@@ -481,11 +769,230 @@ test('Detail keeps renewal context and places only short default histories in th
     };
     const state: AppState = { settings: DEFAULT_SETTINGS, fx: FALLBACK_FX, methods: [], subscriptions: [sub] };
     const html = renderToStaticMarkup(React.createElement(Detail, { sub, state, today, onEdit: empty, onClose: empty }));
-    const [main, side] = html.split('class="dt-side');
-    assert.equal(main.includes('class="dt-charges"'), !inSidebar, `${count} credits from ${start} at ${today}`);
-    assert.equal(side.includes('class="dt-charges"'), inSidebar);
-    assert.equal((html.match(/class="dt-tr dt-row/g) ?? []).length, count + 1);
-    assert.ok(text(html).includes('+$5.00') || text(html).includes('+€5.00'));
-    assert.equal(html.includes('dt-upcoming'), false);
+    assert.equal((html.match(/class="dt-charges[ "]/g) ?? []).length, 1, `${count} credits from ${start} at ${today}`);
+    // 任意一年多条就统一分组并全部折叠（只见年份小计）
+    const charges = billing.chargesBetween(sub, sub.start, today, today);
+    const grouped = shouldGroupYears(charges, (c) => c.date);
+    assert.equal((html.match(/class="ld-row dt-row/g) ?? []).length, grouped ? 0 : charges.length);
+    // 这张表里欧元金额都是整数，原币不写 .00（平铺时看单笔返佣，分组时看年份小计）
+    if (!grouped) assert.ok(/\+[$€]5(\.00)?(?!\d)/.test(text(html)));
+    else assert.ok(!/[$€]\d[\d,]*\.00/.test(text(html.split('class="ld-table')[1] ?? '')));
   }
+});
+
+test('detail timeline forecasts only the next charge, for monthly and yearly plans alike', () => {
+  const file = '../app/src/views/detail/ChargeTimeline.tsx';
+  const url = new URL(file, import.meta.url);
+  const timelineAxis = load(
+    file,
+    'timelineAxis',
+    `${extractUiFunction(url, 'barDay')}\n${extractUiFunction(url, 'separateBars')}\n${extractUiFunction(url, 'timelineAxis')}`,
+    {
+      ...billing,
+      detailForecast,
+      detailHistoryEnd,
+      regular: (h: billing.Charge[]) => h.filter((c) => !c.kind && c.amount > 0),
+      t: (k: string) => k,
+    },
+  );
+  const today = '2026-11-02';
+  const base: Subscription = {
+    id: 'f',
+    name: 'Fictional',
+    category: 'tools',
+    tags: [],
+    price: 10,
+    currency: 'USD',
+    start: '2025-01-05',
+    cycle: { unit: 'month', every: 1 },
+    status: 'active',
+  };
+  for (const sub of [base, { ...base, cycle: { unit: 'year' as const, every: 1 } }]) {
+    const history = billing.chargesBetween(sub, sub.start, today, today);
+    const ax = timelineAxis(sub, today, history);
+    assert.equal(ax.future.length, 1, sub.cycle.unit);
+    assert.equal(ax.future[0].date, detailForecast(sub, today).charges[0].date);
+  }
+});
+
+test('后付费本期还没出的账单也画在周期中间，与前几根柱等距', () => {
+  // 用户反馈：最后一根斜纹柱被挪到周期末日，比前一根多空出半个月
+  const file = '../app/src/views/detail/ChargeTimeline.tsx';
+  const barDay = load(file, 'barDay', extractUiFunction(new URL(file, import.meta.url), 'barDay'), billing);
+  const sub: Subscription = {
+    id: 'p',
+    name: 'Power',
+    category: 'home',
+    tags: [],
+    price: 10,
+    currency: 'CNY',
+    start: '2024-01-01',
+    billing: 'postpaid',
+    cycle: { unit: 'month', every: 1 },
+    status: 'active',
+  };
+  const today = '2026-11-16';
+  const [past, next] = [billing.chargesBetween(sub, '2026-11-01', today, today).at(-1)!, detailForecast(sub, today).charges[0]];
+  assert.equal(past.date, '2026-11-01');
+  assert.equal(next.date, '2026-12-01');
+  assert.equal(barDay(past), '2026-10-16');
+  assert.equal(barDay(next), '2026-11-15');
+});
+
+test('分开记的费用走势一期一根柱：预缴的未来账单画实柱，部分已缴的那期同柱带上未缴部分', () => {
+  const file = '../app/src/views/detail/ChargeTimeline.tsx';
+  const url = new URL(file, import.meta.url);
+  const timelineAxis = load(
+    file,
+    'timelineAxis',
+    `${extractUiFunction(url, 'barDay')}\n${extractUiFunction(url, 'separateBars')}\n${extractUiFunction(url, 'timelineAxis')}`,
+    {
+      ...billing,
+      detailForecast,
+      detailHistoryEnd,
+      regular: (h: billing.Charge[]) => h.filter((c) => !c.kind && c.amount > 0),
+      t: (k: string) => k,
+    },
+  );
+  const today = '2026-11-14';
+  const base: Subscription = {
+    id: 'sep',
+    name: 'Fictional fee',
+    category: 'tools',
+    tags: [],
+    price: 50,
+    currency: 'CNY',
+    start: '2026-06-01',
+    cycle: { unit: 'month', every: 1 },
+    status: 'active',
+    settlement: 'separate',
+    settledBefore: '2026-06-01',
+  };
+  // 预缴到 2027-02：12/1/2 月三期是实柱，下一期预测是 3 月
+  const ahead = {
+    ...base,
+    payments: [
+      { date: '2026-06-01', amount: 300 },
+      { date: '2026-11-10', amount: 150 },
+    ],
+  };
+  const ax = timelineAxis(ahead, today, billing.cashChargesBetween(ahead, ahead.start, today, today));
+  assert.deepEqual(
+    ax.past.filter((c: billing.Charge) => c.date > today).map((c: billing.Charge) => c.date),
+    ['2026-12-01', '2027-01-01', '2027-02-01'],
+  );
+  assert.equal(ax.past.length, 9);
+  assert.deepEqual(ax.owed, []);
+  assert.deepEqual(
+    ax.future.map((c: billing.Charge) => c.date),
+    ['2027-03-01'],
+  );
+  // 6 月账单 200 只缴了 100：同一根柱，已缴 100，余下 100 逾期；之后没缴的各期是虚线
+  const part = { ...base, price: 200, payments: [{ date: '2026-06-03', amount: 100 }] };
+  const bx = timelineAxis(part, today, billing.cashChargesBetween(part, part.start, today, today));
+  assert.deepEqual(
+    bx.past.map((c: billing.Charge) => [c.date, c.amount]),
+    [['2026-06-01', 100]],
+  );
+  const rest = bx.remainder.get(bx.past[0]);
+  assert.equal(rest.amount, 100);
+  assert.equal(rest.unpaid, 'overdue');
+  assert.deepEqual(
+    bx.owed.map((c: billing.Charge) => c.date),
+    ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'],
+  );
+});
+
+test('分开记的每月涨跌比账单单价：首期与当前一期，缴费多少不影响', () => {
+  const file = '../app/src/views/detail/Kpis.tsx';
+  const billPrices = load(file, 'billPrices', extractUiFunction(new URL(file, import.meta.url), 'billPrices'), {
+    chargesBetween: billing.chargesBetween,
+    historyStart: billing.historyStart,
+  });
+  const sub: Subscription = {
+    id: 'a',
+    name: 'Fictional fee',
+    category: 'home',
+    tags: [],
+    price: 150,
+    currency: 'CNY',
+    start: '2026-01-01',
+    cycle: { unit: 'month', every: 1 },
+    status: 'active',
+    settlement: 'separate',
+    settledBefore: '2026-01-01',
+    priceHistory: [
+      { from: '2026-01-01', amount: 120 },
+      { from: '2026-06-01', amount: 150 },
+    ],
+    payments: [
+      { date: '2026-01-05', amount: 60 },
+      { date: '2026-09-18', amount: 750 },
+    ],
+  };
+  const bills = billPrices(sub, '2026-11-14');
+  assert.equal(bills.length, 11);
+  assert.equal(bills[0].amount, 120);
+  assert.equal(bills.at(-1).amount, 150);
+});
+
+test('扣款记录：分开记的缴费服务期写在服务期一栏，止日写到末期最后一天，金额一栏只有金额', () => {
+  setLocale('zh-CN', []);
+  const file = '../app/src/views/detail/Ledgers.tsx';
+  const settledLabel = load(file, 'settledLabel', extractUiFunction(new URL(file, import.meta.url), 'settledLabel'), { cnDate, cnDateFull });
+  assert.equal(settledLabel('2026-01-01', '2026-06-30', '2026-06-16'), '1月1日 – 6月30日');
+  assert.equal(settledLabel('2026-10-01', '2026-10-31', '2026-11-24'), '10月1日 – 10月31日');
+  assert.equal(settledLabel('2025-12-01', '2026-01-31', '2026-01-20'), '2025年12月1日 – 2026年1月31日');
+  // 物业费按月预付、分开记：结清 1–6 月账单的服务期是 1 月 1 日到 7 月 1 日（不含）
+  const sub = {
+    id: 'p',
+    name: 'p',
+    category: 'x',
+    tags: [],
+    status: 'active',
+    currency: 'CNY',
+    price: 464.86,
+    cycle: { unit: 'month', every: 1 },
+    start: '2024-07-01',
+    billingStart: '2025-06-01',
+    settlement: 'separate',
+    settledBefore: '2025-06-01',
+  };
+  assert.deepEqual(billing.chargeServicePeriod(sub, '2026-01-01'), { from: '2026-01-01', until: '2026-02-01' });
+  assert.deepEqual(billing.chargeServicePeriod(sub, '2026-06-01'), { from: '2026-06-01', until: '2026-07-01' });
+  const src = readFileSync(new URL(file, import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /dt-settles/);
+});
+
+test('同一条用量落在并行两段的服务期里只算一次，服务期没记完不写平均单价', () => {
+  const url = new URL('../app/src/views/detail/ChargeTip.tsx', import.meta.url);
+  const deps = { chargeServicePeriod: billing.chargeServicePeriod, usageWithin, addDays: billing.addDays, diffDays: billing.diffDays };
+  const chargesUsage = load('../app/src/views/detail/ChargeTip.tsx', 'chargesUsage', extractUiFunction(url, 'chargesUsage'), deps);
+  const chargeOpen = load('../app/src/views/detail/ChargeTip.tsx', 'chargeOpen', extractUiFunction(url, 'chargeOpen'), deps);
+  const sub = { start: '2026-01-01', cycle: { unit: 'year', every: 1 }, price: 1200, currency: 'CNY' };
+  const charge = { sub, date: '2026-01-01', serviceDate: '2026-01-01' };
+  const row = (date: string, usage: number) => ({ reading: { id: date, date, values: {} }, value: usage, usage, since: '2025-12-31' });
+  const rows = [row('2026-01-31', 800), row('2026-02-28', 1000)];
+  // 同一服务期的两笔（并行段、补缴）：不把同一条记录加两次
+  assert.equal(chargesUsage(rows, [charge, { ...charge }]), 1800);
+  assert.equal(chargesUsage(undefined, [charge]), undefined);
+  // 记到 2 月：还在年内，整笔 ÷ 已记用量不是单价；记到期末才算完
+  assert.equal(chargeOpen(rows, charge), true);
+  assert.equal(chargeOpen([...rows, row('2026-12-31', 900)], charge), false);
+  assert.equal(chargeOpen(undefined, charge), true);
+  // 累计读数从半途才开始记：服务期开头没覆盖，尾部记满了也不写单价
+  const late = [{ ...row('2026-12-31', 900), since: '2026-07-01' }];
+  assert.equal(chargeOpen(late, charge), true);
+  // 只记到 3 月、下一条已到明年：尾部断了好几个月，不写单价；月付每月 15 日记一次算记完
+  const months = [row('2026-01-31', 100), { ...row('2026-02-28', 100), since: '2026-01-31' }, { ...row('2026-03-31', 100), since: '2026-02-28' }];
+  assert.equal(chargeOpen([...months, { ...row('2027-02-28', 100), since: '2026-03-31' }], charge), true);
+  const monthly = { sub: { ...sub, cycle: { unit: 'month', every: 1 } }, date: '2026-10-01', serviceDate: '2026-10-01' };
+  const mid = [
+    { ...row('2026-10-15', 50), since: '2026-09-15' },
+    { ...row('2026-11-15', 50), since: '2026-10-15' },
+  ];
+  assert.equal(chargeOpen(mid, monthly), false);
+  // 这期有退款：整笔 ÷ 用量对不上指标卡，不写
+  const refunded = { ...charge, sub: { ...sub, payments: [{ date: '2026-06-01', amount: -600, kind: 'refund' }] } };
+  assert.equal(chargeOpen([...rows, row('2026-12-31', 900)], refunded), true);
 });

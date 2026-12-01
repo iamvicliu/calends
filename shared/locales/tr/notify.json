@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "Tanıtım fiyatı bitiyor, normal fiyata dönülüyor",
-    "headline": "{name} {when} {price} karşılığında yenileniyor"
+    "headline": "{name} {when} {price} karşılığında yenileniyor",
+    "billHeadline": "{name} faturası {when}: {price}"
   },
   "ending": {
     "sub": "{when} sona eriyor, yenilenmeyecek",
@@ -35,8 +36,13 @@
     "headlineUnpaid": "{name}, {sub} ödemesini henüz geri vermedi"
   },
   "balance": {
-    "sub": "{balance} bakiye, {date} tarihindeki {sub} ({amount}) ödemesini karşılamayacak",
-    "headline": "{name} bakiyesi azalıyor"
+    "sub": "{date} itibarıyla yalnızca {left} kalacak, {sub} ({amount}) için yetmez",
+    "subSince": "{asOf} tarihinde {calibrated} olarak ayarlandı, o günden beri {spent} çekildi. {date} itibarıyla yalnızca {left} kalacak, {sub} ({amount}) için yetmez",
+    "subOver": "Bakiye zaten {left}, {date} tarihli {sub} ({amount}) için yetmez",
+    "subForfeit": "{forfeit} {expires} tarihinde yandı; {date} itibarıyla yalnızca {left} kalıyor, {sub} ({amount}) için yetmez",
+    "headline": "{name} bakiyesi azalıyor",
+    "expiring": "{date} tarihinde sona erer; yaklaşık {amount} yanacak",
+    "expiringHeadline": "{name} bakiyesinin süresi doluyor"
   },
   "section": {
     "renew": "Yaklaşan ödemeler",
@@ -45,7 +51,8 @@
     "carpool": "Ortak plan ödemeleri",
     "proxy": "Başkaları için ödemelerden alacaklar",
     "ending": "Yakında sona erenler",
-    "month": "Bu ayın ödemeleri"
+    "month": "Bu ayın ödemeleri",
+    "contract": "Sözleşme yenilemeleri"
   },
   "daily": {
     "subject": "Abonelik hatırlatması: {title}",
@@ -110,5 +117,11 @@
     },
     "emailNotConfigured": "Bu sunucuda e-posta gönderimi ayarlı değil (EMAIL bağlaması ve MAIL_FROM gerekli). Başka bir kanal kullanın veya README'ye bakın."
   },
-  "sender": "Calends"
+  "sender": "Calends",
+  "contract": {
+    "sub": "Sözleşme {when} yenilenir ({date})",
+    "endSub": "Sözleşme {when} sona erer ({date})",
+    "headline": "{name} sözleşmesi {when} yenilenir",
+    "endHeadline": "{name} sözleşmesi {when} sona erer"
+  }
 }

@@ -23,30 +23,29 @@
   "paidPeriods": {
     "other": "Menalangi {count} tagihan"
   },
-  "received": "Sudah diganti",
+  "received": "Diterima",
   "owed": "Tertunggak",
   "settled": "Lunas",
   "detailTitle": "Talangan",
   "cardCcy": "\nkartu ditagih dalam {ccy}",
   "forWhom": "Ditalangi untuk",
   "method": "Metode pembayaran",
-  "subscription": "Langganan",
-  "viewDetail": "Lihat detail langganan",
   "stoppedAt": "Dihentikan pada",
   "nextCharge": "Tagihan berikutnya",
   "note": "Catatan",
-  "diffLabel": "Diganti − ditagih",
   "table": {
     "cost": "Biaya saat itu",
     "total": "Total\n{count}",
     "receivedOn": "Diterima {date}",
     "date": "Tanggal tagihan",
     "charged": "Ditagih",
-    "received": "Diganti",
-    "diff": "Selisih",
+    "received": "Diterima",
+    "diff": "Laba/rugi",
     "record": "Catat",
     "even": "Impas",
-    "none": "Belum ada tagihan."
+    "none": "Belum ada tagihan.",
+    "title": "Rincian per periode",
+    "notCharged": "Belum ditagih"
   },
   "entry": {
     "markedDue": "Ditandai tertunggak",
@@ -55,7 +54,8 @@
     "markDue": "Tandai tertunggak",
     "cancel": "Batal",
     "save": "Simpan",
-    "chargedFoot": "{amount} dengan kurs tanggal tagihan. Kosongkan untuk memakai harga daftar {list}.",
+    "chargedRate": "Sekitar {amount} dengan kurs tanggal tagihan",
+    "chargedBlank": "Kosongkan untuk memakai harga daftar {list}",
     "amount": "Jumlah",
     "currency": "Mata uang",
     "paidBack": "{name} sudah mengganti",
@@ -72,16 +72,47 @@
     "owedSub": {
       "other": "{count} belum dibayar, dengan kurs tanggal tagihan"
     },
-    "allBack": "Semua sudah diganti",
-    "total": "Total ditalangi",
-    "totalSub": {
-      "other": "{count} tagihan\n{subs}"
-    },
     "subs": {
       "other": "{count} langganan"
     },
-    "diffSub": "Selisih dari kurs dan biaya pada tagihan yang sudah diganti",
+    "diffSub": "Laba/rugi dari kurs dan biaya pada pembayaran yang diterima",
     "emptyTitle": "Belum ada talangan",
-    "emptyBody": "Buat atau edit langganan, pilih “Talangan” pada “Siapa yang memakai”, lalu masukkan untuk siapa."
-  }
+    "emptyBody": "Buat atau edit langganan, pilih “Talangan” pada “Siapa yang memakai”, lalu masukkan untuk siapa.",
+    "liveNext": "Aktif: {count}, tagihan berikutnya {date}",
+    "lastIn": "Terakhir diterima {date}",
+    "noneIn": "Belum ada pembayaran diterima",
+    "diffAvg": "{count} dikembalikan, rata-rata {amount} per periode",
+    "perPeriod": "Rata-rata {amount} per periode",
+    "owedRate": "Kurs pada hari tagihan",
+    "prepaid": "Ditambah {amount} dibayar di muka untuk {count} tagihan mendatang"
+  },
+  "paid": "Sudah ditalangi",
+  "periods": "{count} periode",
+  "lastIn": "Terakhir {date}",
+  "prepaidTo": "Dibayar di muka hingga {date}",
+  "receipt": {
+    "add": "Catat pembayaran",
+    "title": "Catat pembayaran",
+    "covers": "Mencakup",
+    "from": "Mulai dari",
+    "periods": "Jumlah tagihan",
+    "owedTag": "ditagih, belum diterima",
+    "coversFootOne": "Mencakup tagihan {from}.",
+    "coversFootMany": "Mencakup {count} tagihan dari {from} hingga {to}, melewati yang sudah diterima. Jumlah dibagi rata dan laba/rugi dihitung per tagihan.",
+    "total": "Jumlah diterima",
+    "perFoot": "{per} per tagihan.",
+    "baseFoot": "{amount} dengan kurs pada hari diterima.",
+    "none": "Tidak ada tagihan tertunda atau mendatang.",
+    "undo": "Batalkan penerimaan ini",
+    "batchFoot": "Bagian dari satu penerimaan untuk beberapa periode. Untuk mengubah jumlah atau periode, batalkan lalu catat ulang.",
+    "perPeriod": "{count} tagihan, masing-masing {amount}"
+  },
+  "convert": {
+    "maybeGroup": "Mungkin dibayarkan untuk orang lain",
+    "submit": "Ubah menjadi pembayaran untuk orang lain",
+    "title": "Ubah {name} menjadi pembayaran untuk orang lain",
+    "saved": "Diubah menjadi pembayaran untuk orang lain",
+    "changed": "Langganan ini telah diubah atau dihapus. Buka kembali dan coba lagi."
+  },
+  "stop": "Berhenti membayarkan"
 }

@@ -2,6 +2,7 @@
   "save": "Save",
   "cancel": "Cancel",
   "confirm": "Confirm",
+  "confirmDelete": "Confirm delete?",
   "confirmTitle": "Are you sure?",
   "delete": "Delete",
   "done": "Done",
@@ -10,5 +11,6 @@
   "clear": "Clear",
   "today": "Today",
   "other": "Other",
-  "search": "Search"
+  "search": "Search",
+  "back": "Back"
 }

@@ -7,10 +7,10 @@
     "owed": "Cần thu",
     "owedSub": "{count} người còn nợ",
     "allSettled": "Đã thu đủ",
-    "received": "Đã thu đến nay",
+    "received": "Tổng đã nhận",
     "receivedSub": "Gói chia sẻ và trả hộ",
     "count": "Số người",
-    "countSub": "Gói chia sẻ: {share}\nTrả hộ: {proxy}"
+    "countSub": "Gói chia sẻ: {share}, Trả hộ: {proxy}"
   },
   "empty": {
     "title": "Chưa có ai",
@@ -26,29 +26,26 @@
     "proxy": "Trả hộ"
   },
   "item": {
-    "paidUntil": "Đã trả đến {date}",
     "noPay": "Chưa thu lần nào",
     "owedPeriods": "Nợ {count} kỳ",
     "left": "Đã rời",
-    "ended": "Đã dừng",
-    "received": "Đã thu {amount}"
+    "ended": "Đã dừng"
   },
   "sheet": {
     "owed": "Còn nợ",
-    "received": "Đã trả đến nay",
+    "received": "Tổng đã nhận",
     "last": "Lần trả gần nhất",
     "in": "Tham gia {count} gói",
     "inEmpty": "Không có trong gói chia sẻ hay khoản trả hộ nào. Có thể xoá.",
     "profile": "Hồ sơ",
     "notePh": "vd: đồng nghiệp, chuyển cuối tháng",
     "color": "Màu",
+    "customColor": "Màu tùy chọn",
     "syncFoot": "Đổi tên hoặc liên hệ sẽ áp dụng cho cả {count} chỗ.",
     "merge": "Gộp vào",
     "mergePick": "Chọn…",
-    "mergeFoot": "Một người bị ghi thành hai? Gộp lại để dồn gói và khoản thu về một chỗ.",
     "mergeConfirm": "Gộp “{from}” vào “{into}”? Mọi gói và khoản thu của {from} chuyển sang {into}, giữ tên và liên hệ của {into}.",
     "merged": "Đã gộp vào {name}",
-    "confirmDelete": "Xoá “{name}”?",
     "accountMissing": "Quan hệ thành viên này không còn tồn tại. Hãy mở lại chi tiết người này."
   },
   "pick": {
@@ -57,16 +54,21 @@
   },
   "field": {
     "person": "Người",
-    "syncFoot": "Người này còn ở {count} chỗ khác — đổi tên hoặc liên hệ sẽ áp dụng luôn."
+    "editProfile": "Sửa thông tin người",
+    "noContact": "Chưa có liên hệ"
   },
   "avatar": {
+    "label": "Ảnh đại diện",
     "change": "Đổi ảnh đại diện",
     "help": "Nhấp, kéo thả hoặc dán ảnh PNG, JPEG hay WebP (tối đa 8 MB).",
     "remove": "Xóa ảnh đại diện",
-    "removeConfirm": "Xóa ảnh đại diện này? Lưu để áp dụng.",
     "fallbackColor": "Màu dự phòng"
   },
   "list": {
     "none": "Không có người phù hợp"
+  },
+  "add": {
+    "saved": "Đã thêm người",
+    "exists": "“{name}” đã tồn tại"
   }
 }

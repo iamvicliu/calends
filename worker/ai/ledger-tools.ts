@@ -21,34 +21,21 @@ import {
   validateCurrency,
   validateMethod,
 } from '../../shared/ledger-edit.ts';
-import { saveLedgerEdit } from '../store.ts';
-import { state, findSub, findPerson, methodRef, commit, type Tool, type ToolCtx } from './mcp-tools.ts';
+import { PERSON_COLOR_PATTERN, personColor, personLink } from '../../shared/people.ts';
+import { state, findSub, findPerson, methodRef, commit, writeLedger, type Tool, type ToolCtx } from './tool-kit.ts';
 
 const action = (values: string[]) => ({ type: 'string', enum: values });
 const body = (value: unknown) => (value ?? {}) as Record<string, unknown>;
-async function save(ctx: ToolCtx, st: AppState, patch: Partial<AppState>, deletes: string[], preview: object, dryRun: unknown) {
-  if (dryRun) {
-    const { subscriptions: _subs, ...rest } = patch;
-    ctx.draftState = {
-      ...ctx.draftState,
-      ...rest,
-      ...(patch.methods
-        ? { methods: [...st.methods.filter((m) => !deletes.includes(m.id) && !patch.methods!.some((n) => n.id === m.id)), ...patch.methods] }
-        : {}),
-    };
-    for (const s of patch.subscriptions ?? []) ctx.overlay?.set(s.id, s);
-    return { dry_run: true, ...preview };
-  }
-  await saveLedgerEdit(ctx.env, patch, deletes);
-  return { ok: true, ...preview };
-}
+/** 账本工具的写入：交给 mcp-tools 的唯一写入出口 writeLedger */
+const save = (ctx: ToolCtx, st: AppState, patch: Partial<AppState>, deletes: string[], preview: object, dryRun: unknown) =>
+  writeLedger(ctx, st, { ...patch, deletedMethods: deletes }, preview, dryRun);
 
 export const paymentMethodTool: Tool = {
   name: 'update_payment_method',
   write: true,
   destructive: true,
   description:
-    'Create (action=create), update (default), or delete (action=delete) a payment method/wallet. set uses PaymentMethod fields: name, kind, currency, balance/balanceAsOf, logo, notes, card details, order, etc. Create requires name/kind/currency in set. Delete blocks ALL subscription/phase/default-method references unless migrate_to names an existing target; returns references and lost top-up history. top_up appends and recalibrates current balance; top_up_action=update|delete with zero-based top_up_index edits stored history only, preserving the calibrated balance unless balance/set.balance is explicitly supplied. Read stored records and indices with list_payment_methods. Currency edits relabel the wallet, never convert historical amounts. Preview first.',
+    'Create (action=create), update (default), or delete (action=delete) a payment method/wallet. set uses PaymentMethod fields: name, kind, currency, balance/balanceAsOf, balanceExpires (day the whole balance expires; later balance is forfeited; null clears), logo, notes, card details, order, etc. Create requires name/kind/currency in set. Delete blocks ALL subscription/phase/default-method references unless migrate_to names an existing target; returns references and lost top-up history. top_up appends and recalibrates current balance; top_up_action=update|delete with zero-based top_up_index edits stored history only, preserving the calibrated balance unless balance/set.balance is explicitly supplied. Read stored records and indices with list_payment_methods. Currency edits relabel the wallet, never convert historical amounts. Preview first.',
   inputSchema: obj({
     action: action(['create', 'update', 'delete']),
     id: { ...text, description: 'Stable new id when confirming a create draft.' },
@@ -95,6 +82,7 @@ export const paymentMethodTool: Tool = {
     if (a.balance !== undefined) next.balance = Number(a.balance);
     if (a.balance !== undefined || 'balance' in set)
       next.balanceAsOf = next.balance == null ? undefined : typeof set.balanceAsOf === 'string' ? set.balanceAsOf : today;
+    if (next.balance == null) delete next.balanceExpires;
     validateMethod(st, next);
     const topAction = a.top_up_action ?? 'add';
     if (a.top_up || topAction !== 'add') {
@@ -131,7 +119,7 @@ export const paymentMethodTool: Tool = {
       [],
       {
         before: old ?? null,
-        method: { ...next, balance_as_of: next.balanceAsOf ?? null, top_ups: next.topUps?.length ?? 0 },
+        method: { ...next, balance_as_of: next.balanceAsOf ?? null, balance_expires: next.balanceExpires ?? null, top_ups: next.topUps?.length ?? 0 },
         after: next,
         ...(creating ? { created: { id } } : {}),
       },
@@ -140,7 +128,7 @@ export const paymentMethodTool: Tool = {
   },
 };
 
-export const ledgerTools: Tool[] = [
+export const ledgerTools = (connectionInfo: (ctx: ToolCtx, st: AppState, today: string) => object): Tool[] => [
   {
     name: 'save_category',
     write: true,
@@ -199,7 +187,7 @@ export const ledgerTools: Tool[] = [
           contactVia: nullable(text),
           contact: nullable(text),
           note: nullable(text),
-          color: nullable({ type: 'string', enum: [...PERSON_COLORS] }),
+          color: nullable({ type: 'string', pattern: PERSON_COLOR_PATTERN, description: `One of ${PERSON_COLORS.join(', ')}, or a custom #RRGGBB.` }),
         }),
         dry_run: dry,
       },
@@ -211,6 +199,7 @@ export const ledgerTools: Tool[] = [
       const id = old?.id ?? String(a.id ?? uid());
       if (!old && st.people?.some((p) => p.id === id)) throw new Error(t('mcp.error.invalidTarget'));
       const person = applyFields(old ?? { id, createdAt: today }, body(a.set)) as Person;
+      if (person.color) person.color = personColor(person.color);
       if ('avatar' in a && ('avatar_base64' in a || 'mime' in a)) throw new Error(t('server.avatarInvalid'));
       if ('avatar_base64' in a || 'mime' in a) person.avatar = validateAvatar(`data:${a.mime};base64,${a.avatar_base64}`);
       if (a.avatar === null) delete person.avatar;
@@ -236,10 +225,11 @@ export const ledgerTools: Tool[] = [
   },
   {
     name: 'get_settings',
-    description: `Read all non-security business settings, existing notification channel metadata/enabled switches and saved UI preferences. ${excludedAccess}`,
+    description: `Read connection identity, today's ledger date, timezone, base currency, actual caller permissions and available tool names; also non-security business settings, existing notification channel metadata/enabled switches and saved UI preferences. ${excludedAccess}`,
     inputSchema: obj({}),
     async run(_a, ctx) {
-      return safeSettings((await state(ctx)).st);
+      const { st, today } = await state(ctx);
+      return { ...safeSettings(st), connection: connectionInfo(ctx, st, today) };
     },
   },
   {
@@ -269,7 +259,7 @@ export const ledgerTools: Tool[] = [
     write: true,
     destructive: true,
     description:
-      'Set up/edit paying on behalf of a person, or action=remove to remove the proxy relationship and its repayment records (subscription/provider charges remain). Prefer person id/name from list_people; for_name permits a legacy display name. Updates preserve entries and only supplied fields change. Receipts and charged overrides are edited/deleted via record_receivable kind=proxy. Returns removed-record/reference summary.',
+      'Set up/edit paying on behalf of a person, or action=remove to remove the proxy relationship and its repayment records (subscription/provider charges remain; remove needs the subscription id or exact full name). Prefer person id/name from list_people; for_name without person links a same-name roster person (matching contact when given) like the web editor, or creates one (preview created_person); person=null keeps it unlinked. Updates preserve receipts, waivers and charged overrides; only supplied fields change. Receipts and charged overrides are edited/deleted via record_receivable kind=proxy. Returns removed-record/reference summary.',
     inputSchema: obj(
       {
         subscription: text,
@@ -285,12 +275,13 @@ export const ledgerTools: Tool[] = [
     ),
     async run(a, ctx) {
       const { st, today } = await state(ctx);
-      const s = findSub(st, a.subscription);
+      const s = findSub(st, a.subscription, { exact: a.action === 'remove' });
       let proxy: Proxy | undefined;
+      let link: ReturnType<typeof personLink> | undefined;
       if (a.action !== 'remove') {
         const p = a.person ? findPerson(st, a.person) : undefined;
         proxy = {
-          ...(s.proxy ?? { forName: '', entries: [] }),
+          ...(s.proxy ?? { forName: '' }),
           ...(p ? { personId: p.id, forName: p.name, contactVia: p.contactVia, contact: p.contact } : {}),
         };
         if (a.person === null) proxy.personId = undefined;
@@ -305,12 +296,17 @@ export const ledgerTools: Tool[] = [
         ] as const)
           if (input in a) proxy = applyFields(proxy, { [key]: a[input] });
         if (!proxy.forName.trim()) throw new Error(t('mcp.error.needMemberName'));
+        // 与网页代付表单同一套建档规则；person=null 明确不关联
+        if (!proxy.personId && a.person !== null) {
+          link = personLink(st.people ?? [], { name: proxy.forName, contactVia: proxy.contactVia, contact: proxy.contact });
+          proxy = { ...proxy, personId: link.id };
+        }
       }
       return {
-        ...(await commit(ctx, st, today, { ...s, proxy }, a.dry_run, ['proxy'])),
+        ...(await commit(ctx, st, today, { ...s, proxy }, a.dry_run, ['proxy'], undefined, link?.created)),
         before: s.proxy ?? null,
         after: proxy ?? null,
-        references: { subscription: s.id, removed_entries: proxy ? [] : (s.proxy?.entries ?? []) },
+        references: { subscription: s.id, removed_receipts: proxy ? [] : (s.proxy?.receipts ?? []), removed_waivers: proxy ? [] : (s.proxy?.waivers ?? []) },
       };
     },
   },

@@ -33,8 +33,10 @@
     "label": "Trier",
     "next": "Prochain prélèvement",
     "cost": "Coût mensuel",
+    "amount": "Montant",
     "name": "Nom",
     "category": "Catégorie",
+    "method": "Moyen de paiement",
     "start": "Date de début",
     "asc": "Croissant",
     "desc": "Décroissant"
@@ -54,9 +56,10 @@
     "proxy": "Payé pour d’autres",
     "proxyFor": "Payé pour {name}",
     "someone": "quelqu’un",
-    "parallel": "En parallèle"
+    "parallel": "En parallèle",
+    "included": "Inclus",
+    "addon": "Option"
   },
-  "saved": "{amount} économisés",
   "col": {
     "name": "Abonnement",
     "category": "Catégorie",
@@ -64,10 +67,13 @@
     "amount": "Montant",
     "monthly": "Mensuel",
     "start": "Début",
-    "next": "Prochain prélèvement"
+    "next": "Prochain prélèvement",
+    "planPrice": "Prix du forfait",
+    "inBase": "En {ccy}"
   },
   "notCounted": "Non compté",
   "endedOn": "Terminé le {date}",
+  "serviceUntil": "Service jusqu’au {date}",
   "change": {
     "noMethod": "Moyen de paiement à définir",
     "planned": "Prévu\n",
@@ -111,6 +117,7 @@
     "introShort": "Offre ",
     "planned": "Prévu",
     "gap": "Interruption",
+    "free": "Essai / offert",
     "earlier": "Plus tôt",
     "later": "Plus tard",
     "backToNow": "Revenir à aujourd’hui",
@@ -133,5 +140,8 @@
   "network": {
     "unionpay": "UnionPay"
   },
-  "monthlySame": "Identique au prix"
+  "monthlySame": "Identique au prix",
+  "bundle": {
+    "followsParent": "Suit le principal"
+  }
 }
