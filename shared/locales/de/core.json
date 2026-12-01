@@ -1,4 +1,9 @@
 {
+  "currency": {
+    "SLE": "Sierra-leonischer Leone",
+    "XCG": "Karibischer Gulden",
+    "ZWG": "Zimbabwe Gold"
+  },
   "bill": {
     "m1": "Monatlich",
     "m3": "Vierteljährlich",
@@ -7,7 +12,8 @@
     "custom": {
       "one": "Jeden Monat",
       "other": "Alle {count} Monate"
-    }
+    },
+    "once": "Einmalig"
   },
   "cycle": {
     "lifetime": "Lebenslang",
@@ -43,22 +49,40 @@
   "subError": {
     "name": "Name ist erforderlich",
     "price": "Ungültiger Preis",
+    "paymentCurrency": "Die Zahlungswährung muss der Währung des Tarifs entsprechen",
     "start": "Ungültiges Startdatum",
     "cycle": "Ungültiger Abrechnungszeitraum",
     "refundAmount": "Positiven Erstattungsbetrag und gültige Währung eingeben",
-    "refundDate": "Austrittsdatum angeben; Erstattung nicht vor dem Beitritt"
+    "refundDate": "Austrittsdatum angeben; Erstattung nicht vor dem Beitritt",
+    "funding": "Ungültige Aufteilung: Mindestens zwei verschiedene Zahlungsmethoden mit Beträgen ungleich null angeben und keine einzelne Zahlungsmethode für dieselbe Zahlung setzen",
+    "fundingSum": "Die aufgeteilten Beträge müssen den Zahlungsbetrag ergeben",
+    "transfer": "Ungültige Übertragung: Art, Datum, positiver Betrag und Währung sind erforderlich",
+    "meter": "Ungültige Messgröße: eindeutige id und Name erforderlich",
+    "reading": "Ungültiger Nutzungseintrag: eindeutige id, gültiges Datum und Zahlenwerte erforderlich",
+    "meterLink": "Die verknüpfte Messgröße existiert nicht oder ist selbst eine Verknüpfung",
+    "meterLinkUsed": "„{meter}“ ist mit „{name}“ verknüpft; entferne zuerst dort die Verknüpfung",
+    "readingMeter": "Ein Nutzungseintrag verweist auf eine nicht definierte Messgröße",
+    "bundle": "Ungültige Verknüpfung",
+    "bundleLink": "Das Hauptabo existiert nicht, ist eine Fremdzahlung oder selbst verknüpft",
+    "bundleProxy": "Fremdzahlungen können nicht mit einem Hauptabo verknüpft werden",
+    "bundleUsed": "Verknüpft mit {names}; zuerst dort trennen",
+    "bundleHistory": "Die Verknüpfung würde frühere Abbuchungen oder Laufzeiten ändern. Verknüpfe ab dem Verknüpfungstag unter Verlauf → Tarif wechseln.",
+    "bonus": "Das Enddatum der Gratiszeit muss nach dem Startdatum liegen"
   },
   "phase": {
     "switchTooEarly": "Das Gültigkeitsdatum muss nach dem Beginn der aktuellen Phase liegen",
+    "resumeNeedsStopDate": "Gib vor dem Fortsetzen das tatsächliche Stoppdatum ein und speichere es",
     "resumeTooEarly": "Das Fortsetzungsdatum darf nicht vor dem letzten Enddatum liegen",
     "prependTooLate": "Die frühere Phase muss vor dem Abo-Beginn starten",
-    "prependUntil": "Die frühere Phase muss nach ihrem Beginn und spätestens zum ursprünglichen Startdatum enden",
+    "prependUntil": "Die frühere Phase muss nach ihrem Beginn und vor dem ursprünglichen Startdatum enden",
     "priceOutOfRange": "Das Datum der Preisänderung liegt in keiner Phase",
     "keepTooEarly": "Das Weiterlaufen-bis-Datum muss nach dem Wechseldatum liegen",
     "endTooEarly": "Das Enddatum muss nach dem Beginn dieser Phase liegen",
+    "endOnNextStart": "Das Enddatum ist der letzte Leistungstag und darf nicht auf den Beginn der nächsten Phase fallen; zum nahtlosen Übergang leer lassen oder den Vortag wählen",
     "startOrder": "Der Beginn muss nach dem Beginn der vorherigen und vor dem der nächsten Phase liegen.",
     "priceDuplicate": "An diesem Datum gibt es bereits einen Preis",
-    "priceInitial": "Der Anfangspreis kann nicht gelöscht werden"
+    "priceInitial": "Der Anfangspreis kann nicht gelöscht werden",
+    "upgradeUnavailable": "Dieser Wechsel kann das alte Abo nicht anrechnen: Er muss bereits gelten, dieselbe Währung und Vorauszahlung nutzen, und im alten Abo müssen ungenutzte Tage übrig sein. Für das alte Abrechnungsdatum muss auch der Zyklus gleich bleiben."
   },
   "event": {
     "label": "{region}{price}/{per}",
@@ -102,7 +126,9 @@
     },
     "balance": {
       "title": "{name} reicht nicht bis {date}",
-      "body": "{sub} braucht {need}; das Guthaben beträgt etwa {current}."
+      "body": "{sub} kostet {need}, bis dahin bleiben nur {current}.",
+      "bodyOver": "{sub} kostet {need}, das Guthaben liegt bereits bei {current}.",
+      "bodyToday": "Nach dem heutigen {sub} ({need}) beträgt das Guthaben {current}."
     },
     "fx": {
       "title": "{pct} % der Ausgaben sind in Fremdwährungen",
@@ -177,7 +203,6 @@
     "refundAmount": "Erstattungsbetrag",
     "refundDate": "Erstattungsdatum",
     "reason": "Grund (optional)",
-    "currencyHint": "Erstattungen erfolgen in der Abowährung {currency}. Eine andere Kartenwährung kann unten erfasst werden.",
     "refunded": "Erstattet {money}",
     "partial": "Teilerstattung {money}",
     "unrefunded": "Keine Erstattung\nVerlust {money}",
@@ -202,11 +227,80 @@
     "title": "Verlängerungsregeln",
     "chargeLeadDays": "Tage vorab abbuchen",
     "cancelLeadDays": "Tage vorher kündigen",
+    "nextDue": "Nächste Abbuchung",
     "hint": "Abbuchung vor der Verlängerung, Kündigung vor der Abbuchung. Tage eingeben; 0 bedeutet keine. Leistungszeiträume bleiben gleich.",
     "cancelBy": "Kündigungsfrist",
     "invalid": "Ganze Zahlen von 0 bis 3660 Tagen eingeben.",
     "tooLate": "Die Kündigungsfrist ist abgelaufen. Der nächste Zeitraum wird noch berechnet.",
     "cancelReminder": "Bis {date} kündigen, um die nächste Abbuchung zu vermeiden.",
     "none": "Keine"
+  },
+  "contract": {
+    "title": "Vertrag",
+    "term": "Vertragslaufzeit",
+    "start": "Vertragsbeginn",
+    "renews": "Verlängert sich automatisch",
+    "noticeDays": "Verlängerungserinnerung",
+    "noticeOff": "Aus",
+    "off": "Keine",
+    "renewsOn": "Vertrag verlängert sich am {date}",
+    "endsOn": "Vertrag endet am {date}",
+    "renewNotice": "Verlängerungserinnerung",
+    "endNotice": "Enderinnerung",
+    "renewed": "Vertrag verlängert",
+    "renewing": "Vertrag verlängert sich",
+    "ended": "Vertrag beendet",
+    "ending": "Vertrag endet",
+    "invalid": "Ungültige Vertragslaufzeit: Ein Beginn ist erforderlich und sie darf nicht kürzer als der Abrechnungszeitraum sein."
+  },
+  "import": {
+    "invalid": "Diese Datei konnte nicht als Abonnementdaten gelesen werden.",
+    "tooLarge": "Wähle eine Datei mit höchstens 32 MB.",
+    "pending": "Dieses Backup enthält ausstehende Änderungen. Erstelle zuerst ein konsistentes Datenbank-Backup.",
+    "currency": "Wähle die Währung; das Quellsymbol ist mehrdeutig oder nicht unterstützt.",
+    "cycle": "Wähle einen gültigen Abrechnungszyklus.",
+    "price": "Gib einen gültigen Betrag ab null ein.",
+    "date": "Gib ein gültiges Datum ein.",
+    "selectUser": "Wähle ein Konto aus diesem Backup.",
+    "payers": "Bezahlt von",
+    "unknownStart": "Das ursprüngliche Startdatum ist unbekannt; die Erfassung beginnt am gewählten Datum.",
+    "manual": "Manuelle Verlängerung in der Quelle; als pausiert importiert.",
+    "reviewRequired": "Öffne diese Datei über Daten importieren und prüfe die Felder.",
+    "badDate": "Ursprüngliches {field} „{value}“ nicht erkannt, nicht importiert",
+    "nextDue": "nächstes Zahlungsdatum",
+    "end": "Enddatum"
+  },
+  "fxIncomplete": "Einige Beträge lassen sich mangels Wechselkurs nicht umrechnen; das Ergebnis ist unvollständig.",
+  "fxUnconverted": "Nicht umgerechnet: {amount}",
+  "fxOther": "und {count} weitere Währungen",
+  "paymentKind": {
+    "refund": "Erstattung",
+    "adjust": "Korrektur",
+    "failed": "Fehlgeschlagen"
+  },
+  "file": {
+    "charge": "Abbuchung",
+    "bill": "Rechnung",
+    "paid": "Zahlung",
+    "sub": "Unterlagen",
+    "contractTerm": "Vertrag {from} bis {until}",
+    "contractOn": "Vertrag {date}",
+    "deleted": "Gelöscht",
+    "badAnchor": "Ungültige Dateizuordnung.",
+    "noSub": "Das zuzuordnende Abo wurde nicht gefunden.",
+    "badType": "Nur PDF-, PNG-, JPEG- und WebP-Dateien werden unterstützt.",
+    "tooLarge": "Die Datei ist größer als 10 MB.",
+    "empty": "Die Datei ist leer.",
+    "full": "Dateispeicher voll (Limit {mb} MB).",
+    "notFound": "Datei nicht gefunden.",
+    "missing": "Datei fehlt",
+    "noStorage": "Dateispeicher ist nicht aktiviert.",
+    "linkExpired": "Dieser Dateilink ist abgelaufen.",
+    "carpoolReceipt": "Geteilter Einzug",
+    "proxyReceipt": "Erstattung",
+    "receipt": "Zahlungsbeleg",
+    "memberFallback": "Mitglied",
+    "proxyFallback": "Empfänger",
+    "noReceipt": "Die zu verknüpfende Einzahlung wurde nicht gefunden."
   }
 }

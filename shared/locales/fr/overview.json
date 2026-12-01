@@ -33,11 +33,25 @@
     "year": "{year}",
     "projected": "\nPrévu",
     "inProgress": "\nEn cours",
-    "paid": "\n{amount} payés",
-    "empty": "Aucun prélèvement sur cette période"
+    "paid": "\n{amount} prélevés",
+    "empty": "Aucun prélèvement sur cette période",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "Période",
+      "extended": "18 mois",
+      "year": "Cette année",
+      "past12": "12 derniers mois",
+      "next12": "12 prochains mois",
+      "lastYear": "Année dernière",
+      "nextYear": "Année prochaine"
+    },
+    "view": {
+      "bars": "Histogramme",
+      "stream": "Graphique en flux"
+    }
   },
   "due": {
-    "title": "30 prochains jours",
+    "title": "Prélèvements à venir",
     "empty": "Rien à payer dans les 30 prochains jours",
     "thisWeek": "Cette semaine",
     "later": "Plus tard",
@@ -62,15 +76,11 @@
     "good": "Le saviez-vous"
   },
   "stmt": {
-    "kicker": "Dépenses mensuelles en abonnements",
-    "vsLastMonth": "par rapport à fin du mois dernier",
-    "annual": "Par an",
-    "ytd": "Payé en {year}",
+    "kicker": "Dépenses en abonnements ce mois-ci",
+    "hint": "Prélèvements du 1er à la fin du mois, effectués et à venir ; comparés à tout le mois dernier.",
     "perDay": "Par jour",
     "active": "Actifs",
     "share": "{amount}/mois\n{pct} %",
-    "caption": "Constellation d’abonnements\nla taille des bulles indique le coût mensuel",
-    "aria": "{name}, {amount} par mois",
-    "loss": "Dont perte non remboursée"
+    "aria": "{name}, {amount} par mois"
   }
 }

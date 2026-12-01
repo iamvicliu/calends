@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "Einführungspreis endet, zurück zum regulären Preis",
-    "headline": "{name} verlängert sich {when} für {price}"
+    "headline": "{name} verlängert sich {when} für {price}",
+    "billHeadline": "{name} rechnet {when} ab: {price}"
   },
   "ending": {
     "sub": "Endet {when}, keine Verlängerung",
@@ -35,8 +36,13 @@
     "headlineUnpaid": "{name} hat {sub} noch nicht zurückgezahlt"
   },
   "balance": {
-    "sub": "Guthaben {balance} reicht am {date} nicht für {sub} ({amount})",
-    "headline": "Guthaben von {name} wird knapp"
+    "sub": "Bis {date} bleiben nur {left}, zu wenig für {sub} ({amount})",
+    "subSince": "Am {asOf} auf {calibrated} gesetzt, seitdem {spent} abgebucht. Bis {date} bleiben nur {left}, zu wenig für {sub} ({amount})",
+    "subOver": "Guthaben liegt bereits bei {left}, zu wenig für {sub} ({amount}) am {date}",
+    "subForfeit": "{forfeit} am {expires} verfallen; am {date} nur noch {left}, reicht nicht für {sub} ({amount})",
+    "headline": "Guthaben von {name} wird knapp",
+    "expiring": "Verfällt am {date}; etwa {amount} gehen verloren",
+    "expiringHeadline": "Guthaben von {name} verfällt bald"
   },
   "section": {
     "renew": "Anstehende Abbuchungen",
@@ -45,7 +51,8 @@
     "carpool": "Zahlungen für geteilte Abos",
     "proxy": "Offen aus Zahlungen für andere",
     "ending": "Endet bald",
-    "month": "Abbuchungen diesen Monat"
+    "month": "Abbuchungen diesen Monat",
+    "contract": "Vertragsverlängerungen"
   },
   "daily": {
     "subject": "Abo-Erinnerung: {title}",
@@ -110,5 +117,11 @@
     },
     "emailNotConfigured": "E-Mail ist auf diesem Server nicht eingerichtet (EMAIL-Binding und MAIL_FROM nötig). Nutze einen anderen Kanal oder sieh ins README."
   },
-  "sender": "Calends"
+  "sender": "Calends",
+  "contract": {
+    "sub": "Vertrag verlängert sich {when} ({date})",
+    "endSub": "Vertrag endet {when} ({date})",
+    "headline": "Vertrag von {name} verlängert sich {when}",
+    "endHeadline": "Vertrag von {name} endet {when}"
+  }
 }

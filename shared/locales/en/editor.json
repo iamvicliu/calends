@@ -100,7 +100,18 @@
     "showDomainOff": "Masked on the public page",
     "tagsPlaceholder": "Separate with spaces",
     "notesPlaceholder": "Notes (optional)",
-    "pausedAt": "Paused on"
+    "pausedAt": "Paused on",
+    "plan": "Plan",
+    "iconImported": "URL or emoji to replace",
+    "iconImage": "Image icon",
+    "iconUpload": "Upload",
+    "iconChange": "Change icon",
+    "iconUploadHelp": "Upload a PNG/JPEG/WebP (up to 8 MB), scaled to 128px; you can also drop or paste an image",
+    "iconClear": "Clear",
+    "iconUploadInvalid": "Can't use this image: choose a PNG/JPEG/WebP up to 8 MB",
+    "iconUploadTooLarge": "Image is still over 64 KB after compression: try a simpler one, such as a logo on a transparent background",
+    "billing": "Payment",
+    "settlement": "Bills & payments"
   },
   "share": {
     "none": "Just me",
@@ -111,23 +122,9 @@
     "perHead": "{amount} per person",
     "ownerName": "Host",
     "ownerPlaceholder": "Who you pay",
-    "seats": "Total seats (incl. you)",
-    "memberN": "Member {n}",
     "perPeriod": "Share per period",
     "paidUntil": "Paid until",
-    "remove": "Remove",
-    "addMember": "Add member",
-    "manageHint": "Tap a member to follow the plan rule or set a custom fee and cycle",
-    "follows": "Follows plan",
-    "custom": "Custom",
-    "nextDue": "Next due {date}",
-    "editMember": "Edit",
-    "overdue": {
-      "one": "{count} day overdue",
-      "other": "{count} days overdue"
-    },
-    "dueOn": "Due {date}",
-    "confirmRemove": "Confirm"
+    "manageHint": "After saving, open this plan under Shared plans to add members and record payments."
   },
   "proxy": {
     "for": "Paying for",
@@ -137,14 +134,15 @@
   },
   "more": {
     "title": "More options",
+    "bundle": "Linked subscriptions",
     "intro": "Intro offer",
     "bonus": "Free time",
     "remind": "Reminder",
     "links": "Links",
     "tags": "Tags",
     "notes": "Notes",
-    "summary": "Intro offer, free time, reminder, links, tags, notes",
-    "summaryLt": "Links, tags, notes"
+    "summary": "Linked subscriptions, intro offer, free time, reminder, links, tags, notes",
+    "summaryLt": "Linked subscriptions, links, tags, notes"
   },
   "intro": {
     "has": "Intro offer",
@@ -170,6 +168,8 @@
       "one": "Default ({count} day before)",
       "other": "Default ({count} days before)"
     },
+    "defaultSameDay": "Default (on the due date)",
+    "defaultNever": "Default (never)",
     "sameDay": "On the due date",
     "before": {
       "one": "{count} day before",
@@ -199,7 +199,13 @@
     "newPrice": "New price ({currency})",
     "priceLabel": "Price",
     "planned": "Not final, just planned",
-    "plannedHint": "Still counted in forecasts and marked “Planned” in details. Confirm or cancel it with one tap later."
+    "plannedHint": "Still counted in forecasts and marked “Planned” in details. Confirm or cancel it with one tap later.",
+    "credit": "Credit unused {amount} from the old plan",
+    "renewal": "Next charge {date}",
+    "renewalReset": "Restart cycle",
+    "renewalKeep": "Keep date",
+    "firstPay": "First payment ({currency})",
+    "adjustPay": "Difference ({currency})"
   },
   "history": {
     "gapMonths": {
@@ -239,11 +245,25 @@
     },
     "amount": "Amount ({currency})",
     "refundHint": "Enter the amount refunded; it’s saved as negative",
-    "settled": "Charged to card (optional)",
     "settledCcy": "Card currency",
     "settledAmount": "Card amount",
-    "blank": "Leave blank",
-    "freezeHint": "Charges in this phase are currently estimated from the billing cycle. Saving will first turn the estimated {amount} charges up to today into records; from then on, records are the source of truth. Future charges are unchanged."
+    "orderAmount": "Order amount",
+    "usageFoot": "Recorded for the billing period {period}",
+    "earlyHint": "Counts as an early renewal: settles the {settles} period, next one {next}.",
+    "earlyExtra": "This is an extra charge",
+    "earlyMulti": "Paid several periods? Switch to Separate",
+    "earlyTogether": "Back to Together",
+    "freezeHint": "Charges in this phase are currently estimated from the billing cycle. Saving will first turn the estimated {amount} charges up to today into records; from then on, records are the source of truth. Future charges are unchanged.",
+    "method": "Payment method",
+    "scopeOne": "This charge only",
+    "scopePhase": "This plan ({count})",
+    "scope": "Apply to",
+    "split": "Split payment",
+    "unsplit": "Single method",
+    "sources": "Paid with",
+    "addSource": "Add source",
+    "splitOk": "Adds up to {amount}",
+    "splitLeft": "Remaining to allocate: {amount}"
   },
   "timeline": {
     "home": "Back to today (or double-click the timeline)"
@@ -251,6 +271,41 @@
   "ai": {
     "title": "Fill in with AI",
     "hint": "Paste a receipt, screenshot or any text and let it sort things out",
-    "go": "Paste"
+    "go": "Paste",
+    "open": "Open Assistant",
+    "setup": "Set up AI Assistant to paste receipts"
+  },
+  "plan": {
+    "choose": {
+      "one": "{count} App Store plan",
+      "other": "{count} App Store plans"
+    }
+  },
+  "billing": {
+    "prepaid": "Prepaid",
+    "postpaid": "Postpaid"
+  },
+  "settlement": {
+    "together": "Together",
+    "separate": "Separate"
+  },
+  "bundle": {
+    "parent": "Linked to",
+    "none": "None (standalone)",
+    "mode": "Schedule",
+    "follow": "Follows parent",
+    "independent": "Independent",
+    "followsCycle": "Follows parent ({cycle})",
+    "children": "Linked subscriptions",
+    "childrenHint": "Perks included with or added on to this subscription. Linked when you save.",
+    "childrenNone": "No linked subscriptions",
+    "addTitle": "Add linked subscription",
+    "editTitle": "Edit linked subscription",
+    "sourceNew": "New",
+    "sourceExisting": "Link existing",
+    "chooseSub": "Subscription",
+    "priceHint": "Leave at 0 for an included perk, or enter a price for a paid add-on.",
+    "unlink": "Unlink",
+    "remove": "Remove"
   }
 }

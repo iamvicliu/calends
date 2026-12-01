@@ -33,11 +33,25 @@
     "year": "{year}",
     "projected": "\nPrevisto",
     "inProgress": "\nEm andamento",
-    "paid": "\n{amount} pagos",
-    "empty": "Nenhuma cobrança neste período"
+    "paid": "\n{amount} cobrados",
+    "empty": "Nenhuma cobrança neste período",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "Período",
+      "extended": "18 meses",
+      "year": "Este ano",
+      "past12": "Últimos 12 meses",
+      "next12": "Próximos 12 meses",
+      "lastYear": "Ano passado",
+      "nextYear": "Próximo ano"
+    },
+    "view": {
+      "bars": "Gráfico de barras",
+      "stream": "Gráfico de fluxo"
+    }
   },
   "due": {
-    "title": "Próximos 30 dias",
+    "title": "Próximas cobranças",
     "empty": "Nada a vencer nos próximos 30 dias",
     "thisWeek": "Esta semana",
     "later": "Depois",
@@ -62,15 +76,11 @@
     "good": "Curiosidade"
   },
   "stmt": {
-    "kicker": "Gasto mensal com assinaturas",
-    "vsLastMonth": "vs. fim do mês passado",
-    "annual": "Por ano",
-    "ytd": "Pago em {year}",
+    "kicker": "Gasto com assinaturas este mês",
+    "hint": "Cobranças do dia 1 ao fim deste mês, já cobradas e futuras; comparado com todo o mês passado.",
     "perDay": "Por dia",
     "active": "Ativas",
     "share": "{amount}/mês\n{pct}%",
-    "caption": "Constelação de assinaturas\no tamanho da bolha mostra o custo mensal",
-    "aria": "{name}, {amount} por mês",
-    "loss": "Inclui perda não reembolsada"
+    "aria": "{name}, {amount} por mês"
   }
 }

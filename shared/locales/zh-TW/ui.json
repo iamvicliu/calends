@@ -3,25 +3,23 @@
   "error": {
     "loginRequired": "請先登入",
     "requestFailed": "請求失敗 {status}",
-    "wholeCurrency": "{currency} 金額只能輸入整數"
+    "wholeCurrency": "{currency} 金額只能輸入整數",
+    "deletedElsewhere": "這一項已在別處刪除，修改未儲存。"
   },
   "theme": {
     "light": "淺色",
     "dark": "深色",
     "system": "跟隨系統"
   },
-  "currency": {
-    "XCG": "加勒比盾",
-    "ZWG": "辛巴威金元"
-  },
   "method": {
     "none": "未指定"
   },
   "toolbar": {
-    "openSidebar": "開啟側邊欄",
     "add": "新增訂閱"
   },
   "working": "處理中…",
   "undo": "復原",
-  "restored": "已還原"
+  "restored": "已還原",
+  "loadFailed": "載入失敗",
+  "retry": "重試"
 }

@@ -10,10 +10,10 @@
       "other": "{count} Personen schulden"
     },
     "allSettled": "Alle beglichen",
-    "received": "Bisher erhalten",
+    "received": "Insgesamt erhalten",
     "receivedSub": "Geteilte Abos und Auslagen zusammen",
     "count": "Personen",
-    "countSub": "Geteilt: {share}\nAusgelegt: {proxy}"
+    "countSub": "Geteilt: {share}, Ausgelegt: {proxy}"
   },
   "empty": {
     "title": "Noch keine Personen",
@@ -32,19 +32,17 @@
     "proxy": "Ausgelegt"
   },
   "item": {
-    "paidUntil": "Bezahlt bis {date}",
     "noPay": "Noch keine Zahlung",
     "owedPeriods": {
       "one": "{count} Zeitraum offen",
       "other": "{count} Zeiträume offen"
     },
     "left": "Ausgestiegen",
-    "ended": "Beendet",
-    "received": "Erhalten {amount}"
+    "ended": "Beendet"
   },
   "sheet": {
     "owed": "Offen",
-    "received": "Bisher bezahlt",
+    "received": "Insgesamt erhalten",
     "last": "Letzte Zahlung",
     "in": {
       "one": "In {count} Abo",
@@ -54,16 +52,15 @@
     "profile": "Profil",
     "notePh": "z. B. Kollege, zahlt zum Monatsende",
     "color": "Farbe",
+    "customColor": "Eigene Farbe",
     "syncFoot": {
       "one": "Änderungen an Name und Kontakt gelten an {count} Stelle.",
       "other": "Änderungen an Name und Kontakt gelten an allen {count} Stellen."
     },
     "merge": "Zusammenführen mit",
     "mergePick": "Auswählen…",
-    "mergeFoot": "Dieselbe Person doppelt angelegt? Zusammenführen bündelt Abos und Zahlungen.",
     "mergeConfirm": "„{from}“ mit „{into}“ zusammenführen? Alle Abos und Zahlungen von {from} gehen auf {into} über; Name und Kontakt von {into} bleiben.",
     "merged": "Mit {name} zusammengeführt",
-    "confirmDelete": "„{name}“ löschen?",
     "accountMissing": "Diese Mitgliedschaft existiert nicht mehr. Öffne die Person erneut."
   },
   "pick": {
@@ -72,19 +69,21 @@
   },
   "field": {
     "person": "Person",
-    "syncFoot": {
-      "one": "Auch an {count} weiteren Stelle – Änderungen an Name und Kontakt gelten dort mit.",
-      "other": "Auch an {count} weiteren Stellen – Änderungen an Name und Kontakt gelten dort mit."
-    }
+    "editProfile": "Person bearbeiten",
+    "noContact": "Kein Kontakt"
   },
   "avatar": {
+    "label": "Avatar",
     "change": "Profilbild ändern",
     "help": "PNG, JPEG oder WebP anklicken, ablegen oder einfügen (bis 8 MB).",
     "remove": "Profilbild entfernen",
-    "removeConfirm": "Dieses Profilbild entfernen? Zum Anwenden speichern.",
     "fallbackColor": "Ersatzfarbe"
   },
   "list": {
     "none": "Keine passenden Personen"
+  },
+  "add": {
+    "saved": "Person hinzugefügt",
+    "exists": "„{name}“ ist bereits vorhanden"
   }
 }

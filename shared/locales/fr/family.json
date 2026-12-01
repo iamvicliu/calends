@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "Payé {amount}",
-    "receiptHint": "Quand un membre paie, touchez « Encaisser » à côté de son nom",
-    "tabIn": "Reçu {count}",
-    "tabOut": "Payé {count}",
+    "receiptHint": "Quand un membre paie, ouvrez sa fiche et touchez « Enregistrer un paiement »",
+    "tabIn": "{amount} ({count})",
+    "tabInShort": "Reçu",
+    "tabOut": "{amount} ({count})",
+    "tabOutShort": "Payé",
     "chargeDate": "Prélevé le",
     "refund": "Remboursement",
     "noCharges": "Aucun prélèvement",
@@ -21,19 +23,13 @@
     "amount": "Montant",
     "expandAll": "Tout développer",
     "collapseAll": "Tout réduire",
-    "groupSum": {
-      "one": "{count} paiement\n{amount}",
-      "other": "{count} paiements\n{amount}"
-    },
     "fee": "Tarif",
     "nextCollection": "Prochain encaissement",
-    "actions": "Actions",
     "status": "État du paiement",
     "period": "Période en cours",
     "range": "{from} – {until}",
     "rangeFrom": "Du",
     "rangeTo": "Au",
-    "showAllPeriods": "Afficher les {count} périodes",
     "vacancy": "Place libre",
     "departed": "Départs : {count}",
     "hidePersonal": "Masquer les données personnelles",
@@ -42,7 +38,8 @@
     "addMember": "Ajouter un membre",
     "vacancyTrack": "Place libre",
     "copyFailed": "Impossible de copier l’image",
-    "ownerFee": "Organisateur"
+    "ownerFee": "Organisateur",
+    "ledgerTitle": "Encaissements et paiements"
   },
   "contact": {
     "via": {
@@ -84,11 +81,22 @@
     "account": "Compte du membre",
     "accountPh": "E-mail, téléphone, pseudo ou ID sur {name}",
     "joined": "Arrivée",
+    "tenure": "Ancienneté",
+    "joinDrop": {
+      "one": "{count} période payée ou exonérée avant la nouvelle date d’arrivée sera supprimée à l’enregistrement.",
+      "other": "{count} périodes payées ou exonérées avant la nouvelle date d’arrivée seront supprimées à l’enregistrement."
+    },
+    "joinDropPaid": {
+      "one": "{count} période payée ou exonérée avant la nouvelle date d’arrivée ({amount} reçus) sera supprimée à l’enregistrement.",
+      "other": "{count} périodes payées ou exonérées avant la nouvelle date d’arrivée ({amount} reçus) seront supprimées à l’enregistrement."
+    },
     "joinedPh": "Début du partage ({date})",
     "notSet": "Non défini",
     "left": "Départ",
     "leftPh": "Toujours membre",
     "feeGroup": "Tarif",
+    "billMonths": "Intervalle",
+    "monthsUnit": "mois",
     "seg": {
       "m1": "Mensuel",
       "m3": "Trimestriel",
@@ -103,17 +111,16 @@
       "custom": {
         "one": "Tous les {count} mois",
         "other": "Tous les {count} mois"
-      }
+      },
+      "once": "En une fois"
     },
     "feeCcyAria": "Devise",
     "exempt": "Ne paie pas",
-    "other": "Autre",
     "source": "Provenance",
     "sourcePh": "Quel groupe / qui l’a recommandé",
     "payments": "Paiements\n{count}",
     "receivedTotal": "Environ {amount} reçus au total",
     "paidUntil": "Payé jusqu’au",
-    "paidUntilPh": "Aucun paiement pour l’instant",
     "payCover": "Reçu le {date}\ncouvre du {from} au {until}",
     "payCoverTo": "Reçu le {date}\ncouvre jusqu’au {until}",
     "copyAria": "Copier pour les autres membres",
@@ -149,6 +156,8 @@
     },
     "firstPeriod": "Première période",
     "firstAmount": "Montant de la première période",
+    "bridge": "Période de transition",
+    "bridgeAmount": "Montant de transition",
     "firstMode": {
       "prorate": "Prorata journalier",
       "full": "Période complète",
@@ -156,14 +165,23 @@
     },
     "collectionSchedule": "Dates de collecte : chaque année {dates}",
     "coverAligned": "Se termine à la fin de la période commune",
-    "recordNext": "Enregistrer un paiement\n{amount}",
     "collectionAnchor": "Début commun de collecte",
-    "firstSummary": "Première période {from}–{until}\n{mode} {amount}",
     "accountEmpty": "Compte non renseigné",
     "editAccount": "Modifier le compte du membre",
     "copyAccount": "Copier le compte",
     "toastPayEdited": "Paiement mis à jour",
-    "editPayAria": "Modifier ce paiement"
+    "editPayAria": "Modifier ce paiement",
+    "seatGroup": "Arrivée et départ",
+    "firstPayToggle": "Premier paiement déjà reçu",
+    "pickPerson": "Choisir parmi les personnes",
+    "accountHere": "Compte",
+    "accountPhShort": "E-mail / téléphone / identifiant",
+    "unlinkPerson": "Dissocier",
+    "namePickPh": "Saisissez un nom ou choisissez une personne",
+    "collectDay": "Jour d’encaissement",
+    "collectDayCar": "Suivre le forfait",
+    "collectDayOwn": "À partir de l’arrivée",
+    "nextCollect": "Prochain encaissement {date}"
   },
   "pool": {
     "seatsFree": "{count} libre(s)",
@@ -177,8 +195,8 @@
       "none": "Aucun partage ne correspond"
     },
     "title": "Abonnements partagés",
-    "netGain": "Gain net par an",
-    "netCost": "Coût net par an",
+    "netGain": "Bénéfice/perte du forfait partagé par an",
+    "netCost": "Bénéfice/perte du forfait partagé par an",
     "yearIncome": "Les membres paient {amount}/an",
     "owed": "À encaisser",
     "owedSub": {
@@ -208,7 +226,6 @@
     "unnamed": "Sans nom",
     "leftOn": "Parti le {date}",
     "exemptNote": "Occupe une place, ne paie pas",
-    "paidUntil": "Payé jusqu’au {date}",
     "noPay": "Aucun paiement pour l’instant",
     "paymentsN": {
       "one": "{count} paiement",
@@ -225,7 +242,8 @@
       "custom": {
         "one": "{fee} tous les {count} mois",
         "other": "{fee} tous les {count} mois"
-      }
+      },
+      "once": "{fee} en une fois"
     },
     "collect": "Encaisser",
     "joinedGroup": "Partages rejoints",
@@ -234,7 +252,13 @@
     "maybeGroup": "Peut-être partagé",
     "convert": "Rendre partagé",
     "dueOn": "À percevoir le {date}",
-    "nextDueOn": "Prochain le {date}"
+    "nextDueOn": "Prochain le {date}",
+    "members": "Membres",
+    "incomeShort": "Revenus {amount}",
+    "status": "Statut",
+    "countNote": "Membres {members}, places libres {free}",
+    "yearPnl": "Résultat de l’année",
+    "totalPnl": "Résultat cumulé"
   },
   "convert": {
     "title": "Partager « {name} »",
@@ -248,13 +272,17 @@
     "footMember": "Une fois rejoint, le prix correspond à ce que vous payez à l’organisateur à chaque période.",
     "seats": "Places au total (vous compris)",
     "owner": "Organisateur",
-    "ownerPh": "La personne que vous payez"
+    "ownerPh": "La personne que vous payez",
+    "seatUnit": {
+      "one": "place",
+      "other": "places"
+    }
   },
   "facts": {
     "cost": "Coût / an",
     "income": "Revenu / an",
     "loss": "Perte / an",
-    "profit": "Bénéfice / an",
+    "profit": "Bénéfice/perte par an",
     "since": "Depuis {month}",
     "actual": "Payé {paid}\nReçu {received}\n{result}",
     "gain": "+{amount}",
@@ -264,56 +292,65 @@
     "yearIncome": "Revenu annuel"
   },
   "collect": {
-    "title": "Enregistrer un paiement\n{name}",
     "next": "Prochain encaissement {date}",
-    "editMember": "Modifier",
+    "editFee": "Modifier le tarif",
     "until": "Couvre jusqu’au",
-    "covers": "Ce paiement couvre {from} – {until}",
-    "changeFee": "Modifier le tarif",
-    "lastPayment": "Dernier paiement",
-    "adjustFee": "Ajuster le tarif",
     "feeFrom": "À partir du",
     "feeHelp": "Le début de la couverture détermine le tarif pour toute la période. Les paiements enregistrés restent inchangés.",
     "viewSub": "Voir les détails",
-    "editTitle": "Modifier le paiement\n{name}"
+    "period": "Période",
+    "due": "Dû pour cette période",
+    "actual": "Montant reçu",
+    "nextPeriod": "Période suivante",
+    "adjustPaid": "Ajuster",
+    "periodPaid": "Payé",
+    "periods": "Périodes",
+    "periodUnit": {
+      "one": "période",
+      "other": "périodes"
+    },
+    "owedTotal": "Total dû",
+    "owedTotalValue": "{count} périodes, {amount}",
+    "firstOwed": "Plus ancienne période due"
   },
   "rule": {
     "title": "Tarif",
+    "mode": "Mode de facturation",
     "follow": "Suivre le forfait",
     "custom": "Personnalisé",
     "followValue": "{rule} (règle du forfait)",
-    "sheetTitle": "Tarif",
-    "from": "À partir du",
-    "anchor": "Date de collecte commune",
-    "applyNote": "{count} membres qui suivent le forfait passent à la nouvelle règle ; les membres personnalisés et les paiements passés ne changent pas."
+    "sheetTitle": "Tarif et places",
+    "applyNote": {
+      "one": "{count} membre qui suit l’abonnement paie le nouveau tarif dès le prochain encaissement ; les tarifs personnalisés et les paiements enregistrés ne changent pas.",
+      "other": "{count} membres qui suivent l’abonnement paient le nouveau tarif dès le prochain encaissement ; les tarifs personnalisés et les paiements enregistrés ne changent pas."
+    },
+    "followNote": "Facturé au tarif du plan et mis à jour quand celui-ci change."
   },
   "quick": {
-    "more": "Plus de détails",
-    "paid": "Payé jusqu’au",
-    "paidFrom": "Début de la période",
-    "paidTo": "Fin de la période",
     "late": {
       "one": "{count} jour de retard",
       "other": "{count} jours de retard"
     },
     "owe": "{amount} dû\ndepuis le {date}",
-    "settled": "Réglé\nprochaine échéance {date}"
+    "settled": "Réglé\nprochaine échéance {date}",
+    "backCollect": "Enregistrer un paiement"
   },
   "strip": {
-    "yearNet": "Net par an",
+    "yearNet": "Bénéfice/perte par an",
     "costIncome": "Coût {cost}\nRecettes {income}",
     "noneOwed": "Personne ne doit rien",
     "since": "Depuis le {date}",
     "profit": "Bénéfice / perte",
-    "annualApprox": "Environ {amount} par an",
     "paid": "Payé",
-    "received": "Reçu"
+    "received": "Reçu",
+    "thisYear": "Cette année {amount}"
   },
   "timeline": {
     "paid": "Payé",
     "due": "Dû",
     "future": "Période suivante",
-    "unused": "Payé, inutilisé"
+    "unused": "Payé, inutilisé",
+    "waived": "Remis"
   },
   "refund": {
     "title": "Remboursement au départ",
@@ -323,8 +360,13 @@
   },
   "sort": {
     "owed": "Montant dû",
-    "net": "Net annuel",
     "received": "Total reçu",
     "lastPaid": "Dernier paiement"
+  },
+  "costChange": {
+    "title": "Le coût a changé. Ajuster la participation ?",
+    "price": "Prix de l’abonnement",
+    "since": "À partir du {date}",
+    "adjust": "Ajuster la participation"
   }
 }

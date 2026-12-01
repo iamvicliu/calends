@@ -1,11 +1,18 @@
+import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { copyParts } from '../components/copy.tsx';
 import { base } from '../base.ts';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import type { AppState } from '../../../shared/types.ts';
-import { CardTitle, ask, Icon, IconButton, Sheet, Toggle, Toolbar } from '../components/ui.tsx';
-import { ChartPie, Eye, KeyRound, Layers, PencilLine, ReceiptText, Settings2, Shapes, Tags, Trash2, Users, Wallet } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { api, run, saveSettings, toast } from '../store.ts';
+import { EmptyState } from '../components/EmptyGraphic.tsx';
+import { CardTitle, Toolbar } from '../components/ui.tsx';
+import { LoadFailed, Sheet } from '../components/overlays.tsx';
+import { Icon } from '../components/icons.tsx';
+import { Toggle } from '../components/inputs.tsx';
+import { BookOpen, Download, FileText } from 'lucide-react';
+import { ChartPie, Eye, KeyRound, Layers, PencilLine, ReceiptText, Settings2, Shapes, Tags, Users, Wallet } from '../components/ui-icons.tsx';
+import type { UiIconProps } from '../components/ui-icons.tsx';
+import { api, saveSettings } from '../store.ts';
+import { copyText, run } from '../toast.ts';
 import { localTime } from '../../../shared/format.ts';
 import { t } from '../../../shared/i18n.ts';
 
@@ -25,10 +32,11 @@ interface ToolMeta {
 }
 
 // 只调整展示顺序和分组，工具仍全部来自接口；未匹配的新工具归到「其他」
-const TOOL_DOMAINS: Array<{ key: string; icon: LucideIcon; test: RegExp }> = [
+const TOOL_DOMAINS: Array<{ key: string; icon: ComponentType<UiIconProps>; test: RegExp }> = [
   { key: 'overview', icon: ChartPie, test: /overview|stats|trends|insights/ },
-  { key: 'subs', icon: Layers, test: /subscription|price|plan|status|events/ },
-  { key: 'charges', icon: ReceiptText, test: /charges|payment$/ },
+  { key: 'subs', icon: Layers, test: /subscription|price|plan|status|events|meters|readings/ },
+  { key: 'charges', icon: ReceiptText, test: /charges|payment$|transfer/ },
+  { key: 'files', icon: FileText, test: /file/ },
   { key: 'wallet', icon: Wallet, test: /payment_method/ },
   { key: 'people', icon: Users, test: /people|person|carpool|share|proxy|receivable/ },
   { key: 'categories', icon: Tags, test: /categor/ },
@@ -42,8 +50,14 @@ interface Client {
   id: string;
   name: string;
   logo: string;
+  /** 单色标志：跟随文字颜色（深色主题、主按钮上都看得清） */
+  mono?: boolean;
+  /** 标志本身是带底色的应用图标，按圆角方块显示 */
+  tile?: boolean;
   /** 代码块的语言提示（只用来显示角标） */
   lang: 'shell' | 'json' | 'yaml' | 'http';
+  /** 怎么接入，显示在客户端名字下面，选之前就知道要做什么；有一键安装且已有令牌时显示「一键安装」 */
+  via: 'command' | 'file' | 'settings' | 'http';
   /** 配置放在哪里（文件路径或操作位置） */
   where: () => string;
   snippet: (url: string, token: string) => string;
@@ -61,6 +75,7 @@ const CLIENTS: Client[] = [
     name: 'Claude Code',
     logo: base('/ai/claude.svg'),
     lang: 'shell',
+    via: 'command',
     where: () => t('ai.where.terminal'),
     snippet: (url, tk) => `claude mcp add --transport http calends ${url} \\\n  --header "Authorization: Bearer ${tk}"`,
   },
@@ -68,7 +83,9 @@ const CLIENTS: Client[] = [
     id: 'codex',
     name: 'Codex',
     logo: base('/ai/openai.svg'),
+    mono: true,
     lang: 'shell',
+    via: 'command',
     where: () => t('ai.where.codex'),
     snippet: (url, tk) => `export CALENDS_TOKEN=${tk}\ncodex mcp add calends --url ${url} --bearer-token-env-var CALENDS_TOKEN`,
   },
@@ -76,7 +93,9 @@ const CLIENTS: Client[] = [
     id: 'cursor',
     name: 'Cursor',
     logo: base('/ai/cursor.svg'),
+    mono: true,
     lang: 'json',
+    via: 'file',
     where: () => t('ai.where.file', { path: '~/.cursor/mcp.json' }),
     snippet: (url, tk) => json({ mcpServers: { calends: { url, headers: { Authorization: `Bearer ${tk}` } } } }),
     install: (url, tk) =>
@@ -87,6 +106,7 @@ const CLIENTS: Client[] = [
     name: 'Claude Desktop',
     logo: base('/ai/claude.svg'),
     lang: 'json',
+    via: 'file',
     where: () => t('ai.where.file', { path: 'claude_desktop_config.json' }),
     snippet: (url, tk) => json({ mcpServers: { calends: { command: 'npx', args: ['-y', 'mcp-remote', url, '--header', `Authorization: Bearer ${tk}`] } } }),
   },
@@ -95,6 +115,7 @@ const CLIENTS: Client[] = [
     name: 'Gemini CLI',
     logo: base('/ai/gemini.svg'),
     lang: 'shell',
+    via: 'command',
     where: () => t('ai.where.terminal'),
     snippet: (url, tk) => `gemini mcp add --transport http calends ${url} \\\n  --header "Authorization: Bearer ${tk}"`,
   },
@@ -102,15 +123,18 @@ const CLIENTS: Client[] = [
     id: 'grokbot',
     name: 'Grok Bot',
     logo: base('/ai/grokbot.png'),
+    tile: true,
     lang: 'yaml',
+    via: 'settings',
     where: () => t('ai.where.grokbot'),
     snippet: (url, tk) => `name: calends\nurl: ${url}\nheaders:\n  Authorization: Bearer ${tk}`,
   },
   {
     id: 'deepseek',
-    name: 'DeepSeek Harness',
+    name: 'DeepSeek',
     logo: base('/ai/deepseek.svg'),
     lang: 'yaml',
+    via: 'file',
     experimental: true,
     where: () => t('ai.where.file', { path: '~/.dsh/profiles/web/cordis.patch.yml' }),
     snippet: (url, tk) =>
@@ -121,21 +145,24 @@ const CLIENTS: Client[] = [
     name: '',
     logo: '',
     lang: 'http',
+    via: 'http',
     where: () => t('ai.where.http'),
     snippet: (url, tk) => `POST ${url}\nAuthorization: Bearer ${tk}\nContent-Type: application/json\n\n{"jsonrpc":"2.0","id":1,"method":"tools/list"}`,
   },
 ];
 
-const copy = (text: string, what = t('ai.copied')) =>
-  navigator.clipboard.writeText(text).then(
-    () => toast(what),
-    () => toast(t('ai.copyFailed'), true),
-  );
+const copy = (text: string, what = t('ai.copied')) => copyText(text, what);
 
 function ClientLogo({ c, size = 28 }: { c: Client; size?: number }) {
   return (
     <span className="ai-logo" style={{ width: size, height: size }}>
-      {c.logo ? <img src={c.logo} alt="" /> : <Icon name="link" size={size * 0.55} />}
+      {!c.logo ? (
+        <Icon name="link" size={size * 0.7} />
+      ) : c.mono ? (
+        <i style={{ maskImage: `url(${c.logo})`, WebkitMaskImage: `url(${c.logo})` }} />
+      ) : (
+        <img src={c.logo} alt="" className={c.tile ? 'tile' : undefined} />
+      )}
     </span>
   );
 }
@@ -191,7 +218,10 @@ function Connect({
             onClick={() => setClient(client === x.id ? null : x.id)}
           >
             <ClientLogo c={x} />
-            <span>{x.name || t('ai.clientOther')}</span>
+            <span className="ai-client-text">
+              {x.name || t('ai.clientOther')}
+              <small>{t(`ai.via.${token && x.install ? 'install' : x.via}`)}</small>
+            </span>
           </button>
         ))}
       </div>
@@ -200,14 +230,14 @@ function Connect({
           <li>
             <b>{t('ai.step.token')}</b>
             {token ? (
-              <span className="ai-step-ok">
+              <span className="ai-step-ok icon-text">
                 <Icon name="check" size={14} /> {t('ai.step.tokenReady', { name: token.item.name })}
               </span>
             ) : onCreate ? (
               <span>
                 {t('ai.step.tokenNeeded')}{' '}
-                <button type="button" className="btn plain" onClick={() => onCreate(name)}>
-                  {t('ai.step.createFor', { name })}
+                <button type="button" className="btn ai-create" onClick={() => onCreate(name)}>
+                  <Icon name="plus" size={14} /> {t('ai.step.createFor', { name })}
                 </button>
               </span>
             ) : null}
@@ -239,7 +269,7 @@ function Connect({
  * AI 接入：把账本以 MCP 服务的形式开放给 AI 助手。
  * 这里不做聊天，只负责开关、令牌和各家客户端的接入方式；AI 助手拿到令牌后，用自己的对话来查询、记账。
  */
-export function Ai({ state }: { state: AppState }) {
+export function Ai({ state, switcher }: { state: AppState; switcher?: ReactNode }) {
   const url = `${location.origin}${base('/mcp')}`;
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [tools, setTools] = useState<ToolMeta[]>([]);
@@ -248,13 +278,47 @@ export function Ai({ state }: { state: AppState }) {
   // 原始令牌只存在于首次展示的弹层中，关闭即丢弃。
   const [fresh, setFresh] = useState<{ token: string; item: Token } | null>(null);
   const [showTools, setShowTools] = useState(false);
+  const [skill, setSkill] = useState<{ uri: string; content: string } | null>(null);
   const ro = !!state.readonly;
   const enabled = state.settings.aiEnabled !== false;
-  const load = () => api<Token[]>('/api/mcp/tokens').then(setTokens, () => setTokens([]));
+  const [failed, setFailed] = useState({ tokens: false, tools: false });
+  const load = () =>
+    api<Token[]>('/api/mcp/tokens').then(
+      (list) => {
+        setTokens(list);
+        setFailed((f) => ({ ...f, tokens: false }));
+      },
+      () => setFailed((f) => ({ ...f, tokens: true })),
+    );
+  const loadTools = () =>
+    api<ToolMeta[]>('/api/mcp/tools').then(
+      (list) => {
+        setTools(list);
+        setFailed((f) => ({ ...f, tools: false }));
+      },
+      () => setFailed((f) => ({ ...f, tools: true })),
+    );
+  const loadSkill = () =>
+    api<{ uri: string; content: string }>('/api/mcp/skill').then(
+      (res) => setSkill(res),
+      () => {},
+    );
   useEffect(() => {
-    load();
-    api<ToolMeta[]>('/api/mcp/tools').then(setTools, () => setTools([]));
+    void load();
+    void loadTools();
+    void loadSkill();
   }, []);
+
+  const downloadSkill = () => {
+    if (!skill) return;
+    const blob = new Blob([skill.content], { type: 'text/markdown;charset=utf-8' });
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = 'SKILL.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  };
   const when = (iso?: string) => (iso ? localTime(iso, state.settings.timezone) : t('ai.neverUsed'));
   // 按领域分组，组内先读后写；读写用图标区分（参考 GitHub 细粒度令牌的权限列表）
   const groups = [...TOOL_DOMAINS, OTHER]
@@ -264,31 +328,39 @@ export function Ai({ state }: { state: AppState }) {
 
   return (
     <>
-      <Toolbar title={t('ai.title')}>
+      <Toolbar title={t('ai.title')} switcher={switcher}>
         {!ro && (
           <button className="btn primary" onClick={() => setCreating(CLIENTS.find((x) => x.id === client)?.name || 'AI')}>
             <Icon name="plus" /> {t('ai.newToken')}
           </button>
         )}
       </Toolbar>
-      <div className="page fade-in ai-page">
-        {/* 状态与地址 */}
-        <div className={`ai-status ${enabled ? 'on' : ''}`}>
-          {/* 开关已表示正常启用状态，只额外提示停用。 */}
-          <div className="ai-status-l">
-            <b className="icon-text">
-              {t('settings.open.ai')}
-              {!enabled && <span className="ai-badge">{t('settings.open.off')}</span>}
-            </b>
-            <small className="m-hide">{enabled ? t('ai.status.onHint') : t('ai.status.offHint')}</small>
+      <div className={`page fade-in ai-page ${enabled ? '' : 'off'}`}>
+        {/* 状态与地址：地址是这项服务的附属信息，放在开关卡的底栏；停用时地址不可复制，下面的卡片一起变淡 */}
+        <div className="ai-status-card">
+          <div className="ai-status">
+            {/* 开关已表示正常启用状态，只额外提示停用。 */}
+            <div className="ai-status-l">
+              <b className="icon-text">
+                {t('settings.open.ai')}
+                {!enabled && <span className="ai-badge">{t('settings.open.off')}</span>}
+              </b>
+              <small className="m-hide">{enabled ? t('ai.status.onHint') : t('ai.status.offHint')}</small>
+            </div>
+            {!ro && <Toggle checked={enabled} label={t('ai.title')} onChange={(v) => run(() => saveSettings({ aiEnabled: v }))} />}
           </div>
-          {!ro && <Toggle checked={enabled} label={t('ai.title')} onChange={(v) => run(() => saveSettings({ aiEnabled: v }))} />}
+          <button
+            type="button"
+            className="ai-endpoint"
+            disabled={!enabled}
+            onClick={() => copy(url, t('ai.urlCopied'))}
+            title={enabled ? t('ai.copy') : t('ai.status.offHint')}
+          >
+            <span>{t('ai.mcpUrl')}</span>
+            <code>{url}</code>
+            <Icon name="copy" size={15} />
+          </button>
         </div>
-        <button type="button" className="ai-endpoint" onClick={() => copy(url, t('ai.urlCopied'))} title={t('ai.copy')}>
-          <span>{t('ai.mcpUrl')}</span>
-          <code>{url}</code>
-          <Icon name="copy" size={15} />
-        </button>
 
         <section className="ai-card">
           <header>
@@ -297,11 +369,40 @@ export function Ai({ state }: { state: AppState }) {
           <Connect url={url} client={client} setClient={setClient} onCreate={ro ? undefined : (name) => setCreating(name)} />
         </section>
 
+        {skill && (
+          <section className="ai-card ai-skill-card">
+            <div className="ai-skill-row">
+              <div className="ai-skill-text">
+                <b className="icon-text">
+                  <BookOpen size={15} /> {t('ai.skill.title')}
+                  <span className="ai-skill-badge">SEP-2640</span>
+                  <span className="ai-skill-badge">MCP Apps</span>
+                </b>
+                <small>{t('ai.skill.hint')}</small>
+                <code className="ai-skill-uri">{skill.uri}</code>
+              </div>
+              <div className="ai-skill-acts">
+                <button type="button" className="btn" onClick={() => copy(skill.content, t('ai.skill.copied'))}>
+                  <Icon name="copy" size={14} /> {t('ai.skill.copy')}
+                </button>
+                <button type="button" className="btn plain" onClick={downloadSkill}>
+                  <Download size={14} /> {t('ai.skill.download')}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
         <section className="ai-card">
           <header>
             <CardTitle as="h2">{copyParts(t('ai.tokens', { count: tokens?.length ?? 0 }))}</CardTitle>
           </header>
-          {tokens?.length === 0 && <div className="ai-empty">{t('ai.noTokens')}</div>}
+          {failed.tokens && !tokens && <LoadFailed onRetry={() => void load()} />}
+          {tokens?.length === 0 && (
+            <div className="ai-empty">
+              <EmptyState kind="tokens" size="md" body={t('ai.noTokens')} />
+            </div>
+          )}
           {!!tokens?.length && (
             // 密钥列表参考 Stripe、OpenAI、Vercel 的 API Keys：名称与权限、遮蔽后的密钥、创建和最近使用分列对齐，操作收进行尾图标
             <div className="ai-tokens" role="table">
@@ -330,7 +431,7 @@ export function Ai({ state }: { state: AppState }) {
                   </code>
                   <span className="ai-token-when created" role="cell">
                     <small>{t('ai.col.created')}</small>
-                    {localTime(tk.createdAt, state.settings.timezone, true)}
+                    {localTime(tk.createdAt, state.settings.timezone, { part: 'date' })}
                   </span>
                   <span className={`ai-token-when used ${tk.lastUsedAt ? '' : 'never'}`} role="cell">
                     <small>{t('ai.col.lastUsed')}</small>
@@ -338,12 +439,9 @@ export function Ai({ state }: { state: AppState }) {
                   </span>
                   <span className="ai-token-act" role="cell">
                     {!ro && (
-                      <IconButton
-                        className="ai-revoke"
-                        aria-label={t('ai.revoke')}
-                        title={t('ai.revoke')}
-                        onClick={async () =>
-                          (await ask(t('ai.confirmRevoke', { name: tk.name }))) &&
+                      <ConfirmButton
+                        hint={t('ai.confirmRevoke', { name: tk.name })}
+                        onConfirm={() =>
                           run(async () => {
                             await api(`/api/mcp/tokens/${tk.id}`, { method: 'DELETE' });
                             if (fresh?.item.id === tk.id) setFresh(null);
@@ -351,8 +449,8 @@ export function Ai({ state }: { state: AppState }) {
                           }, t('ai.revoked'))
                         }
                       >
-                        <Trash2 size={15} />
-                      </IconButton>
+                        {t('ai.revoke')}
+                      </ConfirmButton>
                     )}
                   </span>
                 </div>
@@ -379,6 +477,7 @@ export function Ai({ state }: { state: AppState }) {
               <Icon name="down" size={16} />
             </span>
           </button>
+          {failed.tools && !tools.length && <LoadFailed onRetry={() => void loadTools()} />}
           {showTools && (
             <>
               <div className="ai-tools">

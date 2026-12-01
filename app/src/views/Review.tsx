@@ -1,15 +1,18 @@
+import { chargesTotal, formatTotal, scaleTotal, sumTotals, type FxTotal } from '../../../shared/fx-total.ts';
+import { paymentMethodGroups } from '../../../shared/payment-groups.ts';
 import { copyParts } from '../components/copy.tsx';
-import { useMemo, useState } from 'react';
-import { totals } from '../../../shared/billing.ts';
-import { money, monthLabel } from '../../../shared/format.ts';
+import { useMemo } from 'react';
+import { totals, chargeSources, myShareFactor } from '../../../shared/billing.ts';
+import { monthLabel, numericDate } from '../../../shared/format.ts';
 import { t } from '../../../shared/i18n.ts';
-import { chargeValue } from '../../../shared/fx.ts';
-import { cancelSavings, yearReview, type YearReview } from '../../../shared/metrics.ts';
+import { chargeBaseOrNaN } from '../../../shared/fx.ts';
+import { yearReview, type YearReview } from '../../../shared/metrics.ts';
 import type { AppState } from '../../../shared/types.ts';
 import { packCircles } from '../components/charts.tsx';
 import { ShareSheet } from '../components/ShareSheet.tsx';
-import { MetricCards, Metric, Seg, SubIcon } from '../components/ui.tsx';
-import { allCharges, catColor } from '../derive.ts';
+import { MetricCards, Metric } from '../components/ui.tsx';
+import { SubIcon } from '../components/marks.tsx';
+import { allCharges, catColor, firstStart, sortValue } from '../derive.ts';
 
 type Style = 'receipt' | 'poster' | 'card' | 'stars';
 const STYLES = (): Array<[Style, string]> => [
@@ -21,66 +24,80 @@ const STYLES = (): Array<[Style, string]> => [
 
 interface Ctx {
   r: YearReview;
+  /** 显示用：「2026」，全部时为「2021–2026」 */
   year: string;
+  /** 全部：从第一笔到今天的累计回顾 */
+  all: boolean;
   /** 所有格：「张三」/「Alex's」；没填名字时是「我」/「My」 */
   whose: string;
   ongoing: boolean;
-  m: (v: number) => string;
+  m: (v: number, part?: FxTotal, average?: boolean) => string;
   /** 不显示金额：用占比、笔数、时长代替 */
   hide: boolean;
   /** 占这一年总花费的百分比 */
   pct: (v: number) => string;
   mrr: number;
-  saved: string;
+  mrrPartial?: FxTotal;
   /** 这一年按支付方式分的花费 */
-  byMethod: Array<{ name: string; sum: number }>;
+  byMethod: Array<{ id: string; name: string; sum: number; partial: FxTotal }>;
   today: string;
 }
 
 /** 年度回顾分享：选一种样式，生成图片后复制或下载 */
-export function Review({ state, today, onClose }: { state: AppState; today: string; onClose: () => void }) {
-  const years: string[] = [];
-  const first = state.subscriptions.reduce((m, s) => (s.start < m ? s.start : m), today).slice(0, 4);
-  for (let y = Number(today.slice(0, 4)); y >= Number(first) && years.length < 4; y--) years.push(String(y));
-  const [year, setYear] = useState(years[0]);
+/** 年份在报告页工具栏选定，弹窗里不再切换；year 为 'all' 时是累计回顾 */
+export function Review({ state, today, year, onClose }: { state: AppState; today: string; year: string; onClose: () => void }) {
   const r = useMemo(() => yearReview(state, today, year), [state, today, year]);
+  const all = year === 'all';
+  const from = all ? firstStart({ ...state, subscriptions: state.subscriptions.filter((s) => !s.proxy) }, today) : `${year}-01-01`;
+  const to = all || `${year}-12-31` >= today ? today : `${year}-12-31`;
+  const label = all ? (from.slice(0, 4) === today.slice(0, 4) ? today.slice(0, 4) : `${from.slice(0, 4)}–${today.slice(0, 4)}`) : year;
   const tot = totals(state, today);
-  const saved = cancelSavings(state, today)
-    .items.filter((x) => x.since.startsWith(year))
-    .reduce((a, x) => a + x.saved, 0);
-  const pct = (v: number) => `${r.total > 0 ? Math.round((v / r.total) * 100) : 0}%`;
+  const pct = (v: number) =>
+    !r.partial.total.incomplete && Number.isFinite(v) && Number.isFinite(r.total) ? `${r.total > 0 ? Math.round((v / r.total) * 100) : 0}%` : '—';
   const base = state.settings.baseCurrency;
   const byMethod = useMemo(() => {
-    const from = `${year}-01-01`;
-    const to = `${year}-12-31` < today ? `${year}-12-31` : today;
-    const sums = new Map<string, number>();
-    for (const c of allCharges(state, from, to, today)) {
-      const name = state.methods.find((x) => x.id === c.sub.methodId)?.name ?? t('review.unassigned');
-      sums.set(name, (sums.get(name) ?? 0) + chargeValue(state, c));
-    }
-    return [...sums].map(([name, sum]) => ({ name, sum })).sort((a, b) => b.sum - a.sum);
-  }, [state, today, year]);
+    return paymentMethodGroups(
+      state.methods,
+      allCharges(state, from, to, today).flatMap((c) =>
+        chargeSources(c).map((x) => ({ methodId: x.methodId, value: chargeBaseOrNaN(state, c) * myShareFactor(c.sub, c.date) * x.share, item: c })),
+      ),
+      t('review.unassigned'),
+    )
+      .map(({ id, name, sum }) => ({
+        id,
+        name,
+        sum,
+        partial: sumTotals(
+          allCharges(state, from, to, today).flatMap((c) =>
+            chargeSources(c)
+              .filter((x) => x.methodId === id)
+              .map((x) => scaleTotal(chargesTotal(state, [c]), myShareFactor(c.sub, c.date) * x.share)),
+          ),
+        ),
+      }))
+      .sort((a, b) => sortValue(b.sum) - sortValue(a.sum));
+  }, [state, today, from, to]);
   return (
     <ShareSheet
-      title={t('review.title')}
+      title={t(all ? 'review.titleAll' : 'review.title')}
       styles={STYLES()}
       prefKey="share-style"
       base={state.settings.baseCurrency}
-      fileName={(l) => t('review.fileName', { year, style: l })}
-      top={years.length > 1 && <Seg value={year} onChange={setYear} options={years.map((y) => [y, y] as [string, string])} />}
+      fileName={(l) => (all ? t('review.fileNameAll', { style: l }) : t('review.fileName', { year, style: l }))}
       onClose={onClose}
       render={(style, { hide, m }) => {
         const dn = state.settings.displayName;
         const ctx: Ctx = {
           r,
-          year,
+          year: label,
+          all,
           whose: dn ? t('review.whose', { name: dn }) : t('review.whoseSelf'),
-          ongoing: year === today.slice(0, 4),
-          m,
+          ongoing: all || year === today.slice(0, 4),
+          m: (v, part, average) => (!hide && part?.incomplete ? formatTotal(part, base, { direction: 1, average }) : m(v)),
           hide,
           pct,
           mrr: tot.mrr,
-          saved: saved ? money(saved, base, { compact: true }) : '',
+          mrrPartial: tot.partial.mrr,
           byMethod,
           today,
         };
@@ -98,9 +115,9 @@ export function Review({ state, today, onClose }: { state: AppState; today: stri
   );
 }
 
-function ReviewLoss({ r, hide, m }: Pick<Ctx, 'r' | 'hide' | 'm'>) {
+function ReviewLoss({ r, all, hide, m }: Pick<Ctx, 'r' | 'all' | 'hide' | 'm'>) {
   return !hide && r.stopLoss !== 0 ? (
-    <div className="review-loss">{Number.isFinite(r.stopLoss) ? t('review.stopLoss', { amount: m(-r.stopLoss) }) : t('core.stop.fxMissing')}</div>
+    <div className="review-loss">{t(all ? 'review.stopLossAll' : 'review.stopLoss', { amount: m(-r.stopLoss, scaleTotal(r.partial.stopLoss, -1)) })}</div>
   ) : null;
 }
 
@@ -115,33 +132,41 @@ function Line({ l, r, b }: { l: string; r: string; b?: boolean }) {
 }
 
 /** 小票：热敏纸机打风格。店名、机号、流水，逐项明细、按支付方式合计，底部条码和一句从数据里挑的话 */
-function Receipt({ r, year, whose, ongoing, m, hide, pct, byMethod, today }: Ctx) {
+function Receipt({ r, year, all, whose, ongoing, m, hide, pct, byMethod, today }: Ctx) {
   const items = r.items.slice(0, 12);
   const rest = r.items.slice(12);
   const restSum = rest.reduce((a, x) => a + x.sum, 0);
-  const bars = Array.from({ length: 52 }, (_, i) => 1 + ((Math.round(r.total) * 7 + r.charges * 13 + i * 31) % 4));
-  const amt = (v: number) => (hide ? pct(v) : m(-v));
-  const no = `${year}${String(r.charges).padStart(4, '0')}`;
+  const bars = Array.from({ length: 52 }, (_, i) => 1 + ((Math.abs(Math.round(Number.isFinite(r.total) ? r.total : 0)) * 7 + r.charges * 13 + i * 31) % 4));
+  const amt = (v: number, part?: FxTotal) => (hide ? pct(v) : m(-v, part ? scaleTotal(part, -1) : undefined));
+  const no = `${year.slice(-4)}${String(r.charges).padStart(4, '0')}`;
   return (
     <div className="rp">
       <div className="rp-c rp-shop">{copyParts(t('review.receipt.shop', { whose }).trim())}</div>
-      <div className="rp-c rp-small">{copyParts(ongoing ? t('review.receipt.asOf', { date: today }) : t('review.receipt.fullYear', { year }))}</div>
+      <div className="rp-c rp-small">
+        {copyParts(
+          all
+            ? t('review.receipt.all', { date: numericDate(today, { year: true }) })
+            : ongoing
+              ? t('review.receipt.asOf', { date: numericDate(today, { year: true }) })
+              : t('review.receipt.fullYear', { year }),
+        )}
+      </div>
       <div className="rp-rule">{'='.repeat(60)}</div>
       <div className="rp-rule">{'-'.repeat(60)}</div>
       <Line l={t('review.receipt.item')} r={hide ? t('review.receipt.share') : t('review.receipt.amount')} />
       <div className="rp-rule">{'-'.repeat(60)}</div>
       {items.map((x) => (
-        <Line key={x.sub.id} l={x.sub.name} r={amt(x.sum)} />
+        <Line key={x.sub.id} l={x.sub.name} r={amt(x.sum, r.partial.bySub[x.sub.id])} />
       ))}
-      {rest.length > 0 && <Line l={t('review.receipt.rest', { count: rest.length })} r={amt(restSum)} />}
+      {rest.length > 0 && <Line l={t('review.receipt.rest', { count: rest.length })} r={amt(restSum, sumTotals(rest.map((x) => r.partial.bySub[x.sub.id])))} />}
       <div className="rp-rule">{'-'.repeat(60)}</div>
       <Line l={t('review.receipt.count', { items: r.items.length, charges: r.charges })} r="" />
-      {!hide && <Line l={t('review.receipt.total')} r={m(-r.total)} b />}
+      {!hide && <Line l={t('review.receipt.total')} r={m(-r.total, scaleTotal(r.partial.total, -1))} b />}
       {!hide && <div style={{ fontSize: 'var(--fs-1)' }}>{t('review.spendBasis')}</div>}
-      <ReviewLoss r={r} hide={hide} m={m} />
+      <ReviewLoss r={r} all={all} hide={hide} m={m} />
       <div className="rp-rule">{'-'.repeat(60)}</div>
       {byMethod.slice(0, 5).map((x) => (
-        <Line key={x.name} l={x.name} r={amt(x.sum)} />
+        <Line key={x.id} l={x.name} r={amt(x.sum, x.partial)} />
       ))}
       <div className="rp-rule">{'='.repeat(60)}</div>
       <div className="rp-bars">
@@ -156,17 +181,17 @@ function Receipt({ r, year, whose, ongoing, m, hide, pct, byMethod, today }: Ctx
 }
 
 /** 海报：大字年份 + 总额，下面是这一年所有订阅的图标，按花费分大中小三档，整齐地铺满 */
-function Poster({ r, year, whose, ongoing, m, hide, pct }: Ctx) {
+function Poster({ r, year, all, whose, ongoing, m, hide, pct }: Ctx) {
   const glow = r.items.slice(0, 3).map((x) => catColor(x.sub.category));
   // 第一名占 3×3，接下来四个占 2×2，其余 1×1；dense 排布让格子自动补齐
   const span = (i: number) => (i === 0 ? 3 : i < 5 ? 2 : 1);
   return (
     <div className="ps" style={{ '--g1': glow[0] ?? 'var(--c1)', '--g2': glow[1] ?? 'var(--c7)', '--g3': glow[2] ?? 'var(--c10)' } as Record<string, string>}>
       <div className="ps-year">{year}</div>
-      <div className="ps-kicker">{copyParts(t('review.poster.kicker', { whose }).trim())}</div>
-      <div className="ps-total">{hide ? t('review.n.subs', { count: r.items.length }) : m(-r.total)}</div>
+      <div className="ps-kicker">{copyParts(t(all ? 'review.poster.kickerAll' : 'review.poster.kicker', { whose }).trim())}</div>
+      <div className="ps-total">{hide ? t('review.n.subs', { count: r.items.length }) : m(-r.total, scaleTotal(r.partial.total, -1))}</div>
       {!hide && <div style={{ fontSize: 'var(--fs-1)' }}>{t('review.spendBasis')}</div>}
-      <ReviewLoss r={r} hide={hide} m={m} />
+      <ReviewLoss r={r} all={all} hide={hide} m={m} />
       <div className="ps-line">
         {copyParts(
           t(`review.poster.${ongoing ? 'ongoing' : 'year'}${hide ? 'Hidden' : ''}`, {
@@ -190,8 +215,8 @@ function Poster({ r, year, whose, ongoing, m, hide, pct }: Ctx) {
           {copyParts(
             r.items[0]
               ? hide
-                ? t('review.ofYear', { pct: pct(r.items[0].sum) })
-                : `${m(-r.items[0].sum)}\n${t('review.ofYear', { pct: pct(r.items[0].sum) })}`
+                ? t(all ? 'review.ofAll' : 'review.ofYear', { pct: pct(r.items[0].sum) })
+                : `${m(-r.items[0].sum, scaleTotal(r.partial.bySub[r.items[0].sub.id], -1))}\n${t(all ? 'review.ofAll' : 'review.ofYear', { pct: pct(r.items[0].sum) })}`
               : '',
           )}
         </span>
@@ -199,7 +224,9 @@ function Poster({ r, year, whose, ongoing, m, hide, pct }: Ctx) {
       <div className="ps-foot">
         <span>
           {copyParts(
-            hide ? t('review.poster.newEnded', { added: r.newSubs.length, ended: r.ended.length }) : t('review.poster.perDay', { amount: m(-r.perDay) }),
+            hide
+              ? t('review.poster.newEnded', { added: r.newSubs.length, ended: r.ended.length })
+              : t('review.poster.perDay', { amount: m(-r.perDay, scaleTotal(r.partial.perDay, -1), true) }),
           )}
         </span>
         <span>{location.host}</span>
@@ -209,8 +236,8 @@ function Poster({ r, year, whose, ongoing, m, hide, pct }: Ctx) {
 }
 
 /** 卡片：原来的深色年度回顾卡 */
-function Card({ r, year, whose, ongoing, m, mrr, saved, hide, pct }: Ctx) {
-  const top = r.top[0]?.sum ?? 1;
+function Card({ r, year, all, whose, ongoing, m, mrr, mrrPartial, hide, pct }: Ctx) {
+  const top = Math.max(1, ...r.top.map((x) => r.partial.bySub[x.sub.id].value));
   return (
     <div className="review">
       <div className="rv-head">
@@ -218,15 +245,15 @@ function Card({ r, year, whose, ongoing, m, mrr, saved, hide, pct }: Ctx) {
         <span>{copyParts(t('review.card.head', { whose }).trim())}</span>
       </div>
       <div className="rv-big">
-        <small>{t(`review.card.intro.${ongoing ? 'ongoing' : 'year'}${hide ? 'Hidden' : ''}`)}</small>
-        <span className="rv-total">{hide ? t('review.n.subs', { count: r.items.length }) : m(-r.total)}</span>
+        <small>{t(`review.card.intro.${all ? 'all' : ongoing ? 'ongoing' : 'year'}${hide ? 'Hidden' : ''}`)}</small>
+        <span className="rv-total">{hide ? t('review.n.subs', { count: r.items.length }) : m(-r.total, scaleTotal(r.partial.total, -1))}</span>
         {!hide && <small>{t('review.spendBasis')}</small>}
-        <ReviewLoss r={r} hide={hide} m={m} />
+        <ReviewLoss r={r} all={all} hide={hide} m={m} />
         <span>
           {copyParts(
             hide
               ? `${t('review.n.charges', { count: r.charges })}\n${t('review.n.currencies', { count: r.currencies })}`
-              : `${t('review.n.charges', { count: r.charges })}\n${t('review.card.perDay', { amount: m(-r.perDay) })}`,
+              : `${t('review.n.charges', { count: r.charges })}\n${t('review.card.perDay', { amount: m(-r.perDay, scaleTotal(r.partial.perDay, -1), true) })}`,
           )}
         </span>
       </div>
@@ -239,10 +266,10 @@ function Card({ r, year, whose, ongoing, m, mrr, saved, hide, pct }: Ctx) {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="rv-name">
                 <span>{x.sub.name}</span>
-                <b>{hide ? pct(x.sum) : m(-x.sum)}</b>
+                <b>{hide ? pct(x.sum) : m(-x.sum, scaleTotal(r.partial.bySub[x.sub.id], -1))}</b>
               </div>
               <div className="rv-track">
-                <i style={{ width: `${(x.sum / top) * 100}%` }} />
+                <i style={{ width: `${(r.partial.bySub[x.sub.id].value / top) * 100}%` }} />
               </div>
             </div>
           </div>
@@ -259,11 +286,20 @@ function Card({ r, year, whose, ongoing, m, mrr, saved, hide, pct }: Ctx) {
         {r.busiestMonth && (
           <Metric
             label={t('review.card.busiest')}
-            value={t('review.card.month', {
-              n: Number(r.busiestMonth.month.slice(5)),
-              month: monthLabel(r.busiestMonth.month.slice(0, 7), { year: false, long: true }),
-            })}
-            note={hide ? t('review.ofYear', { pct: pct(r.busiestMonth.sum) }) : m(-r.busiestMonth.sum)}
+            // 跨年时月份带上年份
+            value={
+              all
+                ? monthLabel(r.busiestMonth.month.slice(0, 7))
+                : t('review.card.month', {
+                    n: Number(r.busiestMonth.month.slice(5)),
+                    month: monthLabel(r.busiestMonth.month.slice(0, 7), { year: false, long: true }),
+                  })
+            }
+            note={
+              hide
+                ? t(all ? 'review.ofAll' : 'review.ofYear', { pct: pct(r.busiestMonth.sum) })
+                : m(-r.busiestMonth.sum, scaleTotal(r.partial.byMonth[r.busiestMonth.month], -1))
+            }
           />
         )}
         <Metric
@@ -273,18 +309,16 @@ function Card({ r, year, whose, ongoing, m, mrr, saved, hide, pct }: Ctx) {
               {r.newSubs.length} / {r.ended.length}
             </>
           }
-          note={
-            saved && !hide
-              ? t('review.card.saved', { amount: saved })
-              : r.ended.length
-                ? t('review.card.ended', { count: r.ended.length })
-                : t('review.card.noneEnded')
-          }
+          note={r.ended.length ? t('review.card.ended', { count: r.ended.length }) : t('review.card.noneEnded')}
         />
         <Metric
           label={t('review.card.currencies')}
           value={t('review.card.currencyCount', { count: r.currencies })}
-          note={hide ? t('review.n.charges', { count: r.charges }) : t('review.card.nowMonthly', { amount: m(-mrr) })}
+          note={
+            hide
+              ? t('review.n.charges', { count: r.charges })
+              : t('review.card.nowMonthly', { amount: m(-mrr, mrrPartial ? scaleTotal(mrrPartial, -1) : undefined) })
+          }
         />
       </MetricCards>
       <div className="rv-foot">{location.host}</div>
@@ -293,11 +327,11 @@ function Card({ r, year, whose, ongoing, m, mrr, saved, hide, pct }: Ctx) {
 }
 
 /** 星图：每个订阅一个圆，面积按这一年花的钱 */
-function Stars({ r, year, whose, m, hide, pct }: Ctx) {
+function Stars({ r, year, all, whose, m, hide, pct }: Ctx) {
   const items = r.items.slice(0, 24);
   // 接近正方形地排布；坐标按宽度归一，高度 = h × 宽
   const bubbles = packCircles(
-    items.map((x) => x.sum),
+    items.map((x) => r.partial.bySub[x.sub.id].value),
     1.1,
   ) as Array<{ x: number; y: number; r: number; i: number; h: number }>;
   const W = 312;
@@ -305,10 +339,10 @@ function Stars({ r, year, whose, m, hide, pct }: Ctx) {
     <div className="st">
       <div className="st-head">
         <span>{copyParts(t('review.stars.head', { year, whose }).trim())}</span>
-        <b>{hide ? t('review.n.subs', { count: r.items.length }) : m(-r.total)}</b>
+        <b>{hide ? t('review.n.subs', { count: r.items.length }) : m(-r.total, scaleTotal(r.partial.total, -1))}</b>
       </div>
       {!hide && <div style={{ fontSize: 'var(--fs-1)' }}>{t('review.spendBasis')}</div>}
-      <ReviewLoss r={r} hide={hide} m={m} />
+      <ReviewLoss r={r} all={all} hide={hide} m={m} />
       <div className="st-map" style={{ height: (bubbles[0]?.h ?? 1) * W }}>
         {bubbles.map((b) => {
           const x = items[b.i];
@@ -316,7 +350,7 @@ function Stars({ r, year, whose, m, hide, pct }: Ctx) {
           return (
             <span key={x.sub.id} className="st-b" style={{ left: (b.x - b.r) * W, top: (b.y - b.r) * W, width: d, height: d }}>
               <SubIcon sub={x.sub} size={Math.max(12, Math.round(d * 0.48))} proxied />
-              {d > 70 && <small>{hide ? pct(x.sum) : m(-x.sum)}</small>}
+              {d > 70 && <small>{hide ? pct(x.sum) : m(-x.sum, scaleTotal(r.partial.bySub[x.sub.id], -1))}</small>}
             </span>
           );
         })}

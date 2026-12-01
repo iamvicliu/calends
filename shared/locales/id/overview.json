@@ -30,11 +30,25 @@
     "year": "{year}",
     "projected": "\nPerkiraan",
     "inProgress": "\nBerjalan",
-    "paid": "\n{amount} dibayar",
-    "empty": "Tidak ada tagihan dalam periode ini"
+    "paid": "\n{amount} sudah ditagih",
+    "empty": "Tidak ada tagihan dalam periode ini",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "Periode",
+      "extended": "18 bulan",
+      "year": "Tahun ini",
+      "past12": "12 bulan terakhir",
+      "next12": "12 bulan ke depan",
+      "lastYear": "Tahun lalu",
+      "nextYear": "Tahun depan"
+    },
+    "view": {
+      "bars": "Diagram batang",
+      "stream": "Diagram aliran"
+    }
   },
   "due": {
-    "title": "30 hari ke depan",
+    "title": "Tagihan mendatang",
     "empty": "Tidak ada tagihan dalam 30 hari ke depan",
     "thisWeek": "Minggu ini",
     "later": "Nanti",
@@ -58,15 +72,11 @@
     "good": "Fakta menarik"
   },
   "stmt": {
-    "kicker": "Pengeluaran langganan bulanan",
-    "vsLastMonth": "dibanding akhir bulan lalu",
-    "annual": "Per tahun",
-    "ytd": "Dibayar pada {year}",
+    "kicker": "Pengeluaran langganan bulan ini",
+    "hint": "Tagihan dari tanggal 1 hingga akhir bulan ini, yang sudah dan akan ditagih; dibandingkan dengan seluruh bulan lalu.",
     "perDay": "Per hari",
     "active": "Aktif",
     "share": "{amount}/bln\n{pct}%",
-    "caption": "Bintang langganan\nukuran gelembung menunjukkan biaya bulanan",
-    "aria": "{name}, {amount} per bulan",
-    "loss": "Termasuk kerugian tanpa pengembalian dana"
+    "aria": "{name}, {amount} per bulan"
   }
 }

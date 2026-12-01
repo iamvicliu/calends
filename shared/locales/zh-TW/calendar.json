@@ -14,12 +14,12 @@
   "charged": "已扣",
   "monthTotal": "{month}扣款",
   "count": "{count} 筆",
-  "pending": "待扣",
   "monthAll": "{month}全部扣款",
   "noneMonth": "本月沒有扣款",
   "day": "{day}日",
   "heatCount": "{count} 筆\n",
   "pickDay": "點日期查看當天扣款",
   "nextCharge": "下次扣款\n{date}",
-  "expandReport": "展開完整報告"
+  "expandReport": "展開完整報告",
+  "nextBill": "下張帳單\n{date}"
 }

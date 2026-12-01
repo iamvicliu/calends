@@ -57,6 +57,7 @@
     "goTopup": "Aufladen",
     "site": "Website",
     "projection": "Anstehende Abbuchungen",
+    "forfeit": "Verfällt bei Ablauf",
     "linked": "Verknüpfte Abos\n{count}",
     "none": "Keine",
     "notes": "Notizen"
@@ -69,7 +70,7 @@
     "save": "Sichern",
     "modeAdd": "Aufladen",
     "modeSet": "Tatsächliches Guthaben festlegen",
-    "amount": "Betrag ({ccy})",
+    "amount": "Betrag",
     "actual": "Tatsächliches Guthaben",
     "estimate": "Aktuelle Schätzung",
     "after": "Nach dem Sichern",
@@ -89,12 +90,10 @@
   "editor": {
     "titleNew": "Zahlungsmethode hinzufügen",
     "titleEdit": "Zahlungsmethode bearbeiten",
-    "confirmDelete": "„{name}“ löschen? Verknüpfte Abos haben dann keine Zahlungsmethode mehr.",
     "deleted": "Gelöscht",
     "delete": "Löschen",
     "cancel": "Abbrechen",
     "saved": "Gesichert",
-    "done": "Fertig",
     "newName": "Neue Zahlungsmethode",
     "name": "Name",
     "namePh": "DKB, App Store Türkiye …",
@@ -120,6 +119,11 @@
     "balance": "Aktuelles Guthaben",
     "optional": "Optional",
     "asOf": "Stand",
+    "expires": "Guthaben verfällt am",
+    "spentSince": "Seit dem Festlegen {spent} abgebucht, aktuell etwa {current}.",
+    "spentForfeit": "Seit dem Festlegen {spent} abgebucht und am {date} {forfeit} verfallen, aktuell etwa {current}.",
+    "nextCharge": "{name} ({amount}) am {date} wird noch von diesem Guthaben abgebucht, danach bleiben {after}. Falls bereits abgebucht, zuerst erfassen.",
+    "todayIncluded": "Das heutige {name} ({amount}) gilt als in diesem Guthaben enthalten. Falls noch nicht abgebucht, morgen aktualisieren.",
     "lowAlert": "Warnung bei niedrigem Guthaben",
     "lowAlertOpt": {
       "one": "{count} Tag vorher",
@@ -135,8 +139,16 @@
     "bank": "Bank-Symbol",
     "none": "Nicht festgelegt – zeigt den Anfangsbuchstaben",
     "upload": "Hochladen",
-    "linkBtn": "URL",
     "clear": "Entfernen",
     "wide": "Breites Logo"
+  },
+  "delete": {
+    "title": "„{name}“ löschen",
+    "usedBy": { "one": "{count} Abo nutzt diese Zahlungsmethode.", "other": "{count} Abos nutzen diese Zahlungsmethode." },
+    "usedInHistory": { "one": "{count} weiteres Abo hat sie früher genutzt.", "other": "{count} weitere Abos haben sie früher genutzt." },
+    "isDefault": "Sie ist die Standard-Zahlungsmethode für neue Abos.",
+    "moveTo": "Verweise verschieben nach",
+    "clear": "Leeren (keine Zahlungsmethode)",
+    "clearHint": "Tarife damit haben keine Zahlungsmethode mehr; darauf erfasste Abbuchungen folgen ihrem Tarif. Aufgeteilte Zahlungen damit sind nicht mehr aufgeteilt."
   }
 }

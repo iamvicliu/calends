@@ -9,7 +9,10 @@
     "anyRegion": "Cualquier región",
     "total": "Total",
     "createCategory": "Se creará la categoría: {name}",
-    "createdCategory": "Categoría creada: {name}"
+    "createdCategory": "Categoría creada: {name}",
+    "createPerson": "Se añadirá a personas: {name}",
+    "createdPerson": "Añadido a personas: {name}",
+    "transfer": "Traspaso"
   },
   "error": {
     "shareFull": "«{name}» está completo ({seats} plazas)",
@@ -23,6 +26,7 @@
     "needSub": "subscription es obligatorio (id o nombre de la suscripción)",
     "subNotFound": "Ninguna suscripción coincide con «{q}». Prueba a buscar primero con list_subscriptions.",
     "subAmbiguous": "«{q}» coincide con {count} suscripciones. Indica una por id: {list}",
+    "subNotExact": "«{q}» no es un id ni el nombre completo de una suscripción; esta acción borra datos, así que no se aceptan nombres parciales. Candidatas: {list}",
     "customRange": "period=custom requiere from y to (YYYY-MM-DD)",
     "unknownPeriod": "Periodo desconocido: {period}",
     "unsupportedCurrency": "Moneda no admitida: {code}",
@@ -50,7 +54,8 @@
     "refundExceedsPaid": "Los reembolsos no pueden superar lo pagado en este período.",
     "refundCurrency": "La moneda del reembolso debe ser la de la suscripción. Usa settled para la tarjeta.",
     "subscriptionEnded": "La suscripción ya terminó. Añade una nueva fase para volver a suscribirte.",
-    "terminatedReactivate": "Una suscripción desactivada por el proveedor no se puede reactivar. Usa change_plan (resume / nueva fase).",
+    "lifetimeNoRenewal": "Las compras de por vida no tienen renovación que pausar o cancelar; usa terminate o una cancelación inmediata con fecha",
+    "terminatedReactivate": "Una desactivación del proveedor solo se puede deshacer por completo, no cambiar a otro tipo de baja. Usa change_plan (resume / nueva fase) si el servicio se reanudó.",
     "needStop": "La suscripción desactivada requiere información de cese.",
     "invalidPaidThrough": "La fecha pagada debe coincidir con el período de facturación original.",
     "invalidStop": "El cese debe coincidir con el último día de servicio; solo la desactivación del proveedor admite motivo.",
@@ -58,11 +63,33 @@
     "refundBeforeStop": "El reembolso no puede ser anterior al cese.",
     "paymentOutOfRange": "La fecha de pago {date} debe estar entre la fecha de inicio y hoy",
     "invalidFirstPeriod": "first_period debe ser prorate, full o free.",
+    "invalidCollectDay": "collect_day debe ser plan o joined.",
     "invalidInput": "Invalid tool input: {field}",
     "invalidTarget": "Target is missing, ambiguous, duplicated or invalid. Read the current records and specify an exact id/index.",
     "references": "This item is still referenced. Supply migrate_to or remove these references first: {references}",
     "staleRecord": "This record changed since the preview. Read and preview again.",
-    "noCategory": "Categoría no encontrada o ambigua: {q}. Opciones: {list}"
+    "noCategory": "Categoría no encontrada o ambigua: {q}. Opciones: {list}",
+    "noPeriods": "Elige al menos un pago, cada uno una sola vez",
+    "periodUnknown": "{period} no es un pago de esta deuda",
+    "periodTaken": "El pago {period} ya tiene un cobro o una condonación",
+    "periodsShort": {
+      "one": "Solo queda {count} pago sin saldar, menos de los que cubre este cobro",
+      "other": "Solo quedan {count} pagos sin saldar, menos de los que cubre este cobro"
+    },
+    "stopDateRequired": "Esta suscripción empezó o se cobró antes de hoy, así que la fecha de baja no puede ser hoy por defecto. Indica la fecha real en at, o at=null si se desconoce.",
+    "unknownStopDetails": "Una baja con fecha desconocida no puede llevar reembolso ni motivo; indica la fecha en at para registrarlos.",
+    "transferProxy": "Las suscripciones pagadas por otros no admiten traspasos",
+    "transferNotFound": "No hay ningún traspaso el {date}",
+    "notStopped": "Esta suscripción no está detenida, así que no hay una baja que editar. Para detenerla usa set_status cancel / terminate sin edit.",
+    "editStopDate": "Para editar una baja, indica su fecha real en at (omite at para conservar la fecha registrada). Una baja con fecha desconocida necesita su fecha real.",
+    "invalidIcon": "Icono «{value}» no válido: usa una URL de imagen http(s), una ruta del sitio como /ai/claude.svg o un emoji o símbolo corto.",
+    "badMonth": "El mes debe tener el formato YYYY-MM: {month}",
+    "meterNotFound": "Ningún medidor coincide con «{q}». Medidores: {list}",
+    "readingNotFound": "No hay ningún registro de uso con el id «{q}»",
+    "meterLinked": "«{name}» está vinculado desde «{owner}»: registra los valores y cambia su nombre allí",
+    "noMeters": "Esta suscripción aún no tiene medidores; defínelos primero con set_meters",
+    "fileSource": "Indica exactamente una fuente de archivo: content_base64, url o upload_link.",
+    "fileFetch": "No se pudo descargar {url}"
   },
   "tool": {
     "get_overview": "Resumen del registro",
@@ -77,6 +104,7 @@
     "get_insights": "Análisis e informes",
     "list_events": "Registro de cambios",
     "search_app_store": "Buscar app",
+    "search_services": "Buscar servicio",
     "get_carpool": "Planes compartidos",
     "delete_subscription": "Eliminar suscripción",
     "set_share": "Gestionar planes compartidos",
@@ -96,6 +124,14 @@
     "save_person": "Gestionar persona",
     "get_settings": "Ajustes y preferencias del registro",
     "update_settings": "Actualizar ajustes y preferencias del registro",
-    "set_proxy": "Gestionar pagos por terceros"
+    "set_proxy": "Gestionar pagos por terceros",
+    "save_subscription": "Guardar suscripción completa",
+    "record_transfer": "Registrar o editar traspasos",
+    "set_meters": "Definir medidores de uso",
+    "add_readings": "Registrar datos de uso",
+    "list_files": "Listar archivos",
+    "get_file": "Leer archivo",
+    "upload_file": "Subir archivo",
+    "update_file": "Editar archivo"
   }
 }

@@ -1,6 +1,9 @@
 {
   "title": "Ajustes",
-  "days": { "one": "{count} día", "other": "{count} días" },
+  "days": {
+    "one": "{count} día",
+    "other": "{count} días"
+  },
   "logout": "Cerrar sesión",
   "toast": {
     "saved": "Guardado",
@@ -20,12 +23,17 @@
     "startPageAria": "Página de inicio",
     "baseCurrency": "Moneda base",
     "signedAmounts": "Signos de ingresos y gastos",
-    "signedAmountsSub": "Mostrar − en gastos y + en reembolsos y cobros",
+    "gainColor": "Colores de ganancia/pérdida",
+    "gainGreen": "Verde ganancia, rojo pérdida",
+    "gainRed": "Rojo ganancia, verde pérdida",
     "timezone": "Zona horaria",
     "weekStart": "La semana empieza el",
     "weekStartAria": "Primer día de la semana",
     "monday": "Lunes",
-    "sunday": "Domingo"
+    "sunday": "Domingo",
+    "telemetry": "Estadísticas de uso anónimas",
+    "telemetryForcedOff": "Desactivadas en esta instalación",
+    "telemetryNote": "Solo se cuentan el uso y la versión. Nunca se recopilan tus suscripciones, importes ni datos del registro."
   },
   "sidebar": {
     "thisMonth": "Este mes",
@@ -39,6 +47,7 @@
     "title": "Recordatorios",
     "lead": "Recordarme",
     "sameDay": "El mismo día",
+    "never": "Nunca",
     "hour": "Enviar a las",
     "monthly": "Avance mensual el día 1",
     "test": "Enviar un recordatorio de prueba a todos los canales",
@@ -46,17 +55,24 @@
     "channelError": "{channel}: {error}",
     "errorSep": "; ",
     "testSent": "Recordatorio de prueba enviado",
-    "preview": "Vista previa de los recordatorios de hoy"
+    "preview": "Vista previa de los recordatorios de hoy",
+    "log": "Registro de envíos"
   },
   "today": {
     "recent": "Envíos recientes",
     "title": "Hoy ({day})",
-    "items": { "one": "{count} elemento", "other": "{count} elementos" }
+    "items": {
+      "one": "{count} elemento",
+      "other": "{count} elementos"
+    }
   },
   "books": {
     "title": "Contabilidad",
     "defaultMethod": "Método de pago predeterminado",
-    "unassigned": { "one": "{count} suscripción no tiene método de pago", "other": "{count} suscripciones no tienen método de pago" },
+    "unassigned": {
+      "one": "{count} suscripción no tiene método de pago",
+      "other": "{count} suscripciones no tienen método de pago"
+    },
     "assignAllDone": {
       "one": "Se asignó el método de pago predeterminado a {count} suscripción",
       "other": "Se asignó el método de pago predeterminado a {count} suscripciones"
@@ -71,7 +87,10 @@
     "updated": "Tipos de cambio actualizados",
     "history": "Tipos históricos",
     "earliest": "Desde {date}",
-    "coverage": { "one": "{covered} / {count} día", "other": "{covered} / {count} días" },
+    "coverage": {
+      "one": "{covered} / {count} día",
+      "other": "{covered} / {count} días"
+    },
     "fill": "Completar los tipos que faltan",
     "historyUpdated": "Tipos históricos actualizados"
   },
@@ -101,7 +120,7 @@
   },
   "data": {
     "title": "Datos",
-    "importCsv": "Importar CSV",
+    "importCsv": "Importar datos",
     "restore": "Restaurar desde copia de seguridad",
     "exportCsv": "Exportar CSV",
     "backup": "Exportar copia de seguridad completa"
@@ -113,30 +132,50 @@
     "warning": "Tu registro actual se reemplazará por completo con la copia de seguridad. No se puede deshacer; te recomendamos exportar antes una copia.",
     "subs": "Suscripciones",
     "methods": "Métodos de pago",
-    "count": { "one": "{count}", "other": "{count}" },
+    "count": {
+      "one": "{count}",
+      "other": "{count}"
+    },
     "time": "Copia realizada",
     "format": "Formato",
-    "legacy": "Copia antigua: solo suscripciones y métodos de pago"
+    "legacy": "Copia antigua: solo suscripciones y métodos de pago",
+    "unlock": "Desbloquear",
+    "wrongPassphrase": "Frase incorrecta"
   },
   "import": {
-    "title": { "one": "Importar {count} suscripción", "other": "Importar {count} suscripciones" },
+    "title": {
+      "one": "Importar {count} suscripción",
+      "other": "Importar {count} suscripciones"
+    },
     "confirmReplace": "Al reemplazar se borrarán todas las suscripciones y métodos de pago existentes. ¿Continuar?",
     "replaceDone": "Importado (reemplazado)",
     "replaceAll": "Reemplazar todo",
     "mergeDone": "Importado (combinado)",
     "merge": "Añadir a lo existente",
     "newMethods": "Se crearán nuevos métodos de pago: {names}",
-    "sep": ", "
+    "sep": ", ",
+    "history": "Solo se estiman cobros desde la importación. No se reconstruye el historial anterior.",
+    "owner": "Cuenta en la copia",
+    "choose": "Elegir…",
+    "independent": "Las suscripciones con el mismo nombre se mantienen separadas.",
+    "include": "Incluir",
+    "every": "Cada",
+    "next": "Próximo pago",
+    "paused": "Se importa en pausa; revisa antes de reanudar.",
+    "reading": "Leyendo archivo…",
+    "formats": "CSV, copia ZIP o base SQLite"
   },
   "channels": {
-    "title": { "one": "Canales de notificación\n{count} activo", "other": "Canales de notificación\n{count} activos" },
+    "title": {
+      "one": "Canales de notificación\n{count} activo",
+      "other": "Canales de notificación\n{count} activos"
+    },
     "empty": "Aún no hay canales: no se enviarán recordatorios.",
     "test": "Probar",
     "testFailed": "No se pudo enviar",
     "testSent": "Mensaje de prueba enviado",
     "add": "Añadir canal",
     "addKind": "Añadir {name}",
-    "confirmDelete": "¿Eliminar el canal «{name}»?",
     "delete": "Eliminar",
     "save": "Guardar",
     "fillField": "Introduce {field}",
@@ -202,31 +241,46 @@
     "unknownBrowser": "Navegador desconocido",
     "ago": {
       "justNow": "Activo ahora mismo",
-      "minutes": { "one": "Hace {count} minuto", "other": "Hace {count} minutos" },
-      "hours": { "one": "Hace {count} hora", "other": "Hace {count} horas" },
-      "days": { "one": "Hace {count} día", "other": "Hace {count} días" }
+      "minutes": {
+        "one": "Hace {count} minuto",
+        "other": "Hace {count} minutos"
+      },
+      "hours": {
+        "one": "Hace {count} hora",
+        "other": "Hace {count} horas"
+      },
+      "days": {
+        "one": "Hace {count} día",
+        "other": "Hace {count} días"
+      }
     },
     "thisDevice": "Este dispositivo",
     "signedInPasskey": "Inició sesión con llave de acceso: {time}",
     "signedInPassword": "Inició sesión con contraseña: {time}",
     "revoke": "Cerrar sesión",
     "revoked": "Sesión cerrada",
-    "passkeyFoot": "Con una llave de acceso puedes iniciar sesión con Face ID, Touch ID o el código de tu dispositivo, sin contraseña.",
-    "passkeyUnsupported": "Este navegador no admite llaves de acceso.",
     "lastUsed": "Último uso: {time}",
     "addedAt": "Añadida: {time}",
-    "confirmRemovePasskey": "¿Quitar la llave de acceso «{name}»?",
     "remove": "Quitar",
+    "rename": "Cambiar nombre",
     "removed": "Quitada",
     "addPasskey": "Añadir llave de acceso",
     "alreadyBound": "Este dispositivo ya tiene una llave de acceso",
     "changePassword": "Cambiar contraseña",
     "devices": "Dispositivos con sesión iniciada",
-    "devicesCount": { "one": "Dispositivos con sesión iniciada\n{count}", "other": "Dispositivos con sesión iniciada\n{count}" },
-    "devicesFoot": "Al alcanzar el límite, se cierra automáticamente la sesión del dispositivo inactivo durante más tiempo. Las ubicaciones se estiman a partir de la IP y pueden no ser exactas.",
+    "devicesCount": {
+      "one": "Dispositivos con sesión iniciada\n{count}",
+      "other": "Dispositivos con sesión iniciada\n{count}"
+    },
     "maxSessions": "Máximo de dispositivos con sesión",
-    "maxSessionsSaved": { "one": "Hasta {count} dispositivo", "other": "Hasta {count} dispositivos" },
-    "deviceCount": { "one": "{count} dispositivo", "other": "{count} dispositivos" },
+    "maxSessionsSaved": {
+      "one": "Hasta {count} dispositivo",
+      "other": "Hasta {count} dispositivos"
+    },
+    "deviceCount": {
+      "one": "{count} dispositivo",
+      "other": "{count} dispositivos"
+    },
     "confirmLogoutOthers": "¿Cerrar sesión en todos los demás dispositivos?",
     "loggedOutOthers": "Sesión cerrada en los demás dispositivos",
     "logoutOthers": "Cerrar sesión en los demás dispositivos",
@@ -236,7 +290,6 @@
     "passwordFoot": "Mínimo 8 caracteres. Al cambiarla se cierra la sesión en todos los dispositivos excepto en este.",
     "currentPassword": "Contraseña actual",
     "newPassword": "Nueva contraseña",
-    "minLength": "Mínimo 8 caracteres",
     "confirmPassword": "Confirmar nueva contraseña"
   },
   "cat": {
@@ -265,7 +318,6 @@
       "one": "Mover su {count} suscripción a",
       "other": "Mover sus {count} suscripciones a"
     },
-    "confirmDelete": "¿Eliminar «{name}»?",
     "dragHandle": "Arrastra para reordenar",
     "toast": {
       "created": "Categoría añadida",
@@ -293,5 +345,182 @@
       "travel": "Viajes",
       "people": "Personas y estudio"
     }
+  },
+  "publicPage": {
+    "title": "Editar página pública",
+    "access": "Acceso público",
+    "back": "Volver a ajustes",
+    "reset": "Restaurar valores",
+    "leave": "Hay cambios sin guardar. ¿Salir de todos modos?",
+    "leaveOk": "Salir",
+    "head": "Encabezado",
+    "browserTitle": "Título del navegador",
+    "avatarFollow": "Usar el avatar global",
+    "avatarLinkHint": "Los navegadores de los visitantes solicitan esta dirección directamente, así que su servidor puede ver su IP.",
+    "bio": "Texto",
+    "bioPlaceholder": "Aparece bajo el título. Conserva los saltos de línea; no se traduce.",
+    "sections": "Secciones",
+    "remove": "Quitar",
+    "emptyCard": "Aún no hay datos. Los visitantes no verán esta tarjeta.",
+    "editTab": "Ajustes",
+    "previewTab": "Vista previa",
+    "desktop": "Escritorio",
+    "phone": "Móvil",
+    "library": {
+      "metrics": "Números",
+      "charts": "Gráficos",
+      "lists": "Listas y tiempo",
+      "bottom": "Final de la página"
+    },
+    "hintDrag": "Arrastra un componente a la página o haz clic para añadirlo al final.",
+    "hintTap": "Toca para añadirlo al final de la página.",
+    "backToLibrary": "Volver a los componentes",
+    "headHint": "Haz clic en el título, el texto o el avatar de la página para editarlos. Haz clic en el botón de tema para ocultarlo o mostrarlo.",
+    "autoSnap": "Ajuste automático",
+    "freePlace": "Colocación libre",
+    "themeButton": "Botón de tema",
+    "themeHide": "Ocultar botón de tema",
+    "themeShow": "Mostrar botón de tema (oculto para visitantes)",
+    "metricCard": "Tarjeta de métrica",
+    "template": "Estilo",
+    "metricData": "Datos mostrados",
+    "addMetric": "Añadir otro valor",
+    "widget": {
+      "stats": {
+        "name": "Resumen",
+        "desc": "Gasto mensual y cifras clave"
+      },
+      "number": {
+        "name": "Número",
+        "desc": "Un número en tamaño grande"
+      },
+      "trend": {
+        "name": "Tendencia",
+        "desc": "Un número con minigráfico"
+      },
+      "compare": {
+        "name": "Comparar",
+        "desc": "Frente al mismo periodo del año pasado"
+      },
+      "share": {
+        "name": "Proporción",
+        "desc": "Proporción del gasto mensual"
+      },
+      "rows": {
+        "name": "Filas",
+        "desc": "Hasta 4 números juntos"
+      },
+      "chart": {
+        "name": "Gráfico de barras",
+        "desc": "Cobros mensuales y tendencia del gasto"
+      },
+      "composition": {
+        "name": "Composición",
+        "desc": "Gasto por categoría"
+      },
+      "treemap": {
+        "name": "Mapa de árbol",
+        "desc": "El área muestra cuánto gastas"
+      },
+      "waterfall": {
+        "name": "Cambio mensual",
+        "desc": "Qué se añadió, subió o canceló"
+      },
+      "fx": {
+        "name": "Divisas",
+        "desc": "Peso de cada divisa y variación de tipos"
+      },
+      "timeline": {
+        "name": "Cronología",
+        "desc": "Cobros día a día"
+      },
+      "calendar": {
+        "name": "Calendario",
+        "desc": "Qué días se cobra"
+      },
+      "years": {
+        "name": "Cronología de suscripciones",
+        "desc": "Cuándo estuvo activa cada suscripción"
+      },
+      "list": {
+        "name": "Lista de suscripciones",
+        "desc": "Todo lo que está en uso"
+      },
+      "tenure": {
+        "name": "Tiempo suscrito",
+        "desc": "Promedio y suscripción más longeva"
+      },
+      "changes": {
+        "name": "Cambios",
+        "desc": "Altas, cambios de precio y bajas"
+      },
+      "ended": {
+        "name": "Canceladas",
+        "desc": "Qué se canceló y su precio"
+      },
+      "lifetime": {
+        "name": "Pago único",
+        "desc": "Compras de pago único"
+      },
+      "footer": {
+        "name": "Pie de página",
+        "desc": "Nombre del proyecto y versión"
+      },
+      "pile": {
+        "name": "Montón de iconos",
+        "desc": "Iconos que caen al final de la página"
+      },
+      "globe": {
+        "name": "Globo",
+        "desc": "Regiones de las suscripciones activas"
+      }
+    }
+  },
+  "update": {
+    "current": "Versión",
+    "available": "Actualización disponible",
+    "check": "Buscar actualizaciones",
+    "failed": "No se pudo comprobar",
+    "upToDate": "Última",
+    "title": "Actualizar a v{version}",
+    "copy": "Copiar comando",
+    "copied": "Comando copiado",
+    "guide": "Guía de actualización",
+    "notes": "Notas de la versión",
+    "howCloudflare": "Actualiza desde tu repositorio: fusiona la nueva versión y haz push; se volverá a desplegar automáticamente. Si despliegas desde el código fuente, vuelve a ejecutar el comando de despliegue.",
+    "howNode": "Actualiza en tu servidor: descarga la nueva imagen o versión y reinicia.",
+    "howInstaller": "Actualiza en tu servidor: vuelve a ejecutar este comando.",
+    "howOther": "Actualiza donde está desplegado Calends; no se puede actualizar desde aquí.",
+    "backup": "Exporta una copia de seguridad antes.",
+    "fullNotes": "Notas completas",
+    "allReleases": "Todas las versiones"
+  },
+  "autobackup": {
+    "title": "Copia automática",
+    "off": "Desactivada",
+    "failed": "Copia fallida",
+    "last": "Última copia",
+    "never": "Aún no hay copias",
+    "runNow": "Copiar ahora",
+    "storage": "Almacenamiento",
+    "kind": "Copiar en",
+    "endpoint": "Endpoint",
+    "bucket": "Bucket",
+    "folder": "Carpeta",
+    "kept": "Guardado",
+    "encryption": "Cifrado",
+    "passphrase": "Frase de contraseña",
+    "confirm": "Confirmar frase",
+    "mismatch": "Las frases no coinciden",
+    "keep": "Conservar",
+    "copies": {
+      "one": "copia",
+      "other": "copias"
+    },
+    "save": "Guardar",
+    "switchTo": "Cambiar a {kind}",
+    "remove": "Quitar",
+    "removed": "Copia automática quitada",
+    "done": "Copia hecha"
   }
 }

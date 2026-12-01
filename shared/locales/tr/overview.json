@@ -33,11 +33,25 @@
     "year": "{year}",
     "projected": "\nTahmini",
     "inProgress": "\nDevam ediyor",
-    "paid": "\n{amount} ödendi",
-    "empty": "Bu dönemde ödeme yok"
+    "paid": "\n{amount} çekildi",
+    "empty": "Bu dönemde ödeme yok",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "Dönem",
+      "extended": "18 ay",
+      "year": "Bu yıl",
+      "past12": "Son 12 ay",
+      "next12": "Sonraki 12 ay",
+      "lastYear": "Geçen yıl",
+      "nextYear": "Gelecek yıl"
+    },
+    "view": {
+      "bars": "Sütun grafik",
+      "stream": "Akış grafiği"
+    }
   },
   "due": {
-    "title": "Önümüzdeki 30 gün",
+    "title": "Yaklaşan ödemeler",
     "empty": "Önümüzdeki 30 günde ödeme yok",
     "thisWeek": "Bu hafta",
     "later": "Daha sonra",
@@ -62,15 +76,11 @@
     "good": "İlginç bilgi"
   },
   "stmt": {
-    "kicker": "Aylık abonelik harcaması",
-    "vsLastMonth": "geçen ay sonuna göre",
-    "annual": "Yıllık",
-    "ytd": "{year} yılında ödenen",
+    "kicker": "Bu ayki abonelik harcaması",
+    "hint": "Bu ayın 1'inden ay sonuna kadar olan ödemeler, alınan ve yaklaşanlar dahil; geçen ayın tamamıyla karşılaştırılır.",
     "perDay": "Günlük",
     "active": "Etkin",
     "share": "{amount}/ay\n%{pct}",
-    "caption": "Abonelik yıldızları\nbalon boyutu aylık maliyeti gösterir",
-    "aria": "{name}, ayda {amount}",
-    "loss": "İade edilmeyen kayıp dahil"
+    "aria": "{name}, ayda {amount}"
   }
 }

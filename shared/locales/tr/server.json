@@ -4,6 +4,7 @@
   "invalidItem": "{name}: {error}",
   "notPublic": "Bu defter herkese açık değil",
   "idMismatch": "ID uyuşmuyor",
+  "invalidJson": "İstek gövdesi geçerli bir JSON değil.",
   "invalidMethod": "Geçersiz ödeme yöntemi",
   "invalidBackup": "Geçersiz yedek dosyası",
   "refreshFailed": "Yenilenemedi",
@@ -28,15 +29,19 @@
       "other": "Yeni parola en az {min} karakter olmalı"
     },
     "invalidDevice": "Geçersiz cihaz",
+    "nameRequired": "Ad boş olamaz",
     "cannotRemoveCurrent": "Bu cihazı kaldıramazsınız. Bunun yerine Çıkış Yap'ı kullanın.",
     "expired": "İsteğin süresi doldu. Lütfen tekrar deneyin.",
-    "passkeyFailed": "Geçiş anahtarı doğrulanamadı",
-    "passkeyNotBound": "Bu geçiş anahtarı bu sitede kayıtlı değil"
+    "passkeyFailed": "Geçiş anahtarı doğrulanamadı. Parolanızla giriş yapın, ardından Ayarlar → Güvenlik bölümünden yeniden ekleyin",
+    "passkeyRegisterFailed": "Geçiş anahtarı doğrulanamadı",
+    "passkeyNotBound": "Bu geçiş anahtarı bu sitede kayıtlı değil. Parolanızla giriş yapın, ardından Ayarlar → Güvenlik bölümünden yeniden ekleyin"
   },
   "ics": {
     "calName": "Abonelik ödemeleri",
     "method": "Ödeme: {name}",
-    "alarm": "{name} yakında yenileniyor"
+    "alarm": "{name} yakında yenileniyor",
+    "contract": "{name} sözleşmesi yenilenir",
+    "contractEnd": "{name} sözleşmesi sona erer"
   },
   "invalidPerson": "Ad gerekli",
   "personNotFound": "Kişi bulunamadı",
@@ -54,5 +59,19 @@
   },
   "invalidAvatar": "Geçersiz görsel",
   "avatarInvalid": "Meta veri içermeyen, kare PNG/WebP kullanın: en fazla 128×128 ve 64 KB. Yükleme: PNG/JPEG/WebP, en fazla 8 MB ve 40 megapiksel.",
-  "avatarRosterFull": "Kişi listesi dolu. Önce bir avatarı kaldırın."
+  "avatarRosterFull": "Kişi listesi dolu. Önce bir avatarı kaldırın.",
+  "methodInUse": "Bu ödeme yöntemi hâlâ kullanılıyor. Önce referanslarını başka bir yönteme taşıyın veya temizleyin.",
+  "autobackup": {
+    "badEndpoint": "Geçersiz uç nokta; https:// veya http:// ile başlamalı",
+    "badBucket": "Geçersiz bucket adı",
+    "noCredentials": "Access Key ID ve Secret Access Key girin",
+    "noLogin": "Kullanıcı adını ve parolayı girin",
+    "noPassphrase": "Bir şifreleme parola ifadesi belirleyin",
+    "badKeep": "Sakla 1 ile 365 arasında olmalı",
+    "notConfigured": "Otomatik yedekleme ayarlanmamış",
+    "interrupted": "Son yedekleme tamamlanmadı",
+    "beforeRestoreFailed": "Geri yükleme öncesi yedek başarısız oldu; defter değişmedi: {error}"
+  },
+  "conflict": "Defter az önce başka bir yerde değiştirildi. Yenileyip tekrar deneyin.",
+  "duplicateId": "İçe aktarmada yinelenen abonelik kimliği: {id}"
 }

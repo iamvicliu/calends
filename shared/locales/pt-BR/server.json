@@ -4,6 +4,7 @@
   "invalidItem": "{name}: {error}",
   "notPublic": "Este controle não é público",
   "idMismatch": "Os IDs não correspondem",
+  "invalidJson": "O corpo da requisição não é um JSON válido.",
   "invalidMethod": "Forma de pagamento inválida",
   "invalidBackup": "Arquivo de backup inválido",
   "refreshFailed": "Falha ao atualizar",
@@ -28,15 +29,19 @@
       "other": "A nova senha deve ter pelo menos {min} caracteres"
     },
     "invalidDevice": "Dispositivo inválido",
+    "nameRequired": "O nome não pode ficar vazio",
     "cannotRemoveCurrent": "Não é possível remover este dispositivo. Use Sair.",
     "expired": "A solicitação expirou. Tente de novo.",
-    "passkeyFailed": "Falha na verificação da chave de acesso",
-    "passkeyNotBound": "Esta chave de acesso não está registrada neste site"
+    "passkeyFailed": "Falha na verificação da chave de acesso. Entre com sua senha e adicione-a novamente em Ajustes → Segurança",
+    "passkeyRegisterFailed": "Falha na verificação da chave de acesso",
+    "passkeyNotBound": "Esta chave de acesso não está registrada neste site. Entre com sua senha e adicione-a novamente em Ajustes → Segurança"
   },
   "ics": {
     "calName": "Cobranças de assinaturas",
     "method": "Pagamento: {name}",
-    "alarm": "{name} renova em breve"
+    "alarm": "{name} renova em breve",
+    "contract": "Contrato de {name} renova",
+    "contractEnd": "Contrato de {name} termina"
   },
   "invalidPerson": "O nome é obrigatório",
   "personNotFound": "Pessoa não encontrada",
@@ -54,5 +59,19 @@
   },
   "invalidAvatar": "Imagem inválida",
   "avatarInvalid": "Use PNG/WebP quadrado sem metadados, até 128×128 e 64 KB. Envios: PNG/JPEG/WebP até 8 MB e 40 megapixels.",
-  "avatarRosterFull": "A lista de pessoas está cheia. Remova um avatar antes de adicionar outro."
+  "avatarRosterFull": "A lista de pessoas está cheia. Remova um avatar antes de adicionar outro.",
+  "methodInUse": "Esta forma de pagamento ainda está em uso. Mova as referências para outra forma ou limpe-as primeiro.",
+  "autobackup": {
+    "badEndpoint": "Endpoint inválido; deve começar com https:// ou http://",
+    "badBucket": "Nome de bucket inválido",
+    "noCredentials": "Informe o Access Key ID e o Secret Access Key",
+    "noLogin": "Informe o usuário e a senha",
+    "noPassphrase": "Defina uma frase secreta de criptografia",
+    "badKeep": "Manter deve ficar entre 1 e 365",
+    "notConfigured": "O backup automático não está configurado",
+    "interrupted": "O último backup não terminou",
+    "beforeRestoreFailed": "O backup antes da restauração falhou; o registro não foi alterado: {error}"
+  },
+  "conflict": "O registro acabou de ser alterado em outro lugar. Atualize e tente novamente.",
+  "duplicateId": "ID de assinatura duplicado na importação: {id}"
 }

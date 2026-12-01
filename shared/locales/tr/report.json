@@ -1,6 +1,14 @@
 {
   "title": "Rapor",
   "shareReview": "{year} yıl özetini paylaş",
+  "shareAll": "Tüm zamanlar özetini paylaş",
+  "pick": {
+    "label": "Yıl seç",
+    "all": "Tümü",
+    "year": "{year}",
+    "prev": "Önceki",
+    "next": "Sonraki"
+  },
   "perMonth": "{amount}/ay",
   "per": {
     "day": "gün",
@@ -22,18 +30,30 @@
     "year": "{year}"
   },
   "hero": {
-    "label": "Aylık abonelik harcaması",
-    "vsLastMonth": "geçen ay sonuna göre",
-    "yearAgo": "bir yıl önce {amount}",
-    "annual": "Yıllık",
-    "perDay": "Günlük",
-    "active": "Etkin",
-    "recover": "Ortak planlardan geri gelen/ay",
-    "fxHist": "O günkü kurlar",
-    "fxNow": "Bugünkü kurlar",
-    "range1": "1Y",
-    "range3": "3Y",
-    "rangeAll": "Tümü"
+    "label": "Yıllık abonelik harcaması",
+    "tip": "Ay {month}\nToplam {total}",
+    "tipNow": "Ay {month}, Bekleyen ödemeler {pending}\nToplam {total}",
+    "avg": "Aylık ortalama",
+    "peak": "En yüksek ay",
+    "peakAt": "En yüksek {when}"
+  },
+  "all": {
+    "label": "Toplam abonelik harcaması",
+    "since": "{date} itibarıyla",
+    "last12": "Son 12 ay",
+    "avg": "Yıllık ortalama",
+    "peak": "En yüksek yıl",
+    "subs": "Abonelikler",
+    "detail": "Tüm zamanlar dökümü"
+  },
+  "tenure": {
+    "title": "Abonelikler ne kadar sürüyor",
+    "active": "Aktif, ortalama süre",
+    "stopped": "Durdurulan, ortalama",
+    "quick": "Hemen bırakılan",
+    "peak": "Aynı anda en fazla",
+    "longest": "En uzun süren",
+    "count": "Aktif abonelik"
   },
   "wf": {
     "vsFrom": "geçen ay sonu {amount} karşısında",
@@ -46,7 +66,7 @@
     "added": "Yeni",
     "expansion": "Zam",
     "contraction": "İndirim",
-    "churned": "İptal",
+    "churned": "Durdurulan",
     "now": "Şimdi",
     "monthEnd": "Ay sonu",
     "empty": "Bu ay yeni, iptal edilen veya fiyatı değişen abonelik yok.",
@@ -68,14 +88,12 @@
     "legendAccrual": "Aylara yayılan maliyet",
     "forecast": "\nTahmin",
     "tip": "Ödenen {cash}\nMaliyet {cost}",
+    "open": "\nBu ayı takvimde aç",
+    "openYear": "\nBu yılı takvimde aç",
     "prepaidItem": "{name}\n{amount}\n{until} tarihine kadar",
     "prepaid": "Ön ödemeli değer",
     "prepaidSub": "{count} ödendi, henüz tüketilmedi",
-    "savedItem": "{name}\n{amount}\n{since} tarihinden beri",
-    "saved": "İptallerle aylık tasarruf",
-    "savedSub": "{count} iptal edildi",
     "next90": "Önümüzdeki 90 günde ödenecek",
-    "peak": "Zirve: {month}\n{amount}",
     "fullPaidHint": "Üyeler adına yapılan avanslar dahil ödenen toplam tutar"
   },
   "comp": {
@@ -92,6 +110,10 @@
     "groupTip": {
       "one": "{name}\n{count} öğe\n{amount}/ay",
       "other": "{name}\n{count} öğe\n{amount}/ay"
+    },
+    "groupTipAll": {
+      "one": "{name}\n{count} öğe\n{amount}",
+      "other": "{name}\n{count} öğe\n{amount}"
     }
   },
   "topup": {
@@ -134,13 +156,44 @@
   },
   "stops": {
     "title": "İptaller ve sonlandırmalar",
-    "saved": "Tasarruf",
     "loss": "İade edilmeyen kayıp",
-    "savedHint": "İptalden bugüne kadar önlenen yenileme ücretlerinin tahmini",
-    "lossHint": "Erken sona eren hizmet için ödenen ve iade edilmeyen tutar",
-    "basis": "Tüm geçmiş\nBenim payım; tasarruf güncel kurla, iade edilmeyen kayıp sonlandırma tarihindeki kurla hesaplanır.",
-    "details": "İade edilmeyen kayıp ayrıntıları",
-    "empty": "İade edilmeyen kayıp yok.",
     "cancel": "İsteğe bağlı erken iptal"
+  },
+  "year": {
+    "title": "Yıl dökümü",
+    "vsLast": "geçen yılın aynı dönemine göre",
+    "vsPrev": "önceki yıla göre",
+    "count": "{count} öğe",
+    "added": "Yeni",
+    "stopped": "Durduruldu",
+    "up": "Daha fazla",
+    "down": "Daha az",
+    "carpoolGain": "Ortak planlar kârı",
+    "carpoolLoss": "Ortak planlar zararı",
+    "carpoolEven": "Ortak planlar başa baş",
+    "carpoolNet": "Ortak planlar net",
+    "proxyGain": "Başkaları için kâr",
+    "proxyLoss": "Başkaları için zarar",
+    "proxyEven": "Başkaları için başa baş",
+    "proxyNet": "Başkaları için net",
+    "empty": "Geçen yılın aynı dönemiyle aynı."
+  },
+  "daily": {
+    "title": "Gün gün",
+    "flat": "Izgara",
+    "bars": "3D"
+  },
+  "region": {
+    "title": "Abonelik bölgeleri"
+  },
+  "flow": {
+    "title": "Para akışı",
+    "showPercent": "Yüzdeleri göster",
+    "showAmount": "Tutarları göster"
+  },
+  "profile": {
+    "title": "Harcama dağılımı",
+    "recent": "Son 12 ay",
+    "before": "Önceki 12 ay"
   }
 }

@@ -5,8 +5,10 @@
   "annual": "Gasto anualizado",
   "active": "Assinaturas em cobrança",
   "yearPaid": "Pago neste ano",
+  "yearTotal": "Este ano",
+  "paidAmount": "Pago {amount}",
   "includedLoss": "Inclui perdas sem reembolso",
-  "monthTotal": "Cobranças do mês",
+  "monthTotal": "Gasto líquido do mês",
   "previousMonth": "Em relação ao mês anterior",
   "previousYear": "Em relação ao mesmo mês do ano passado",
   "paid": "Cobrado",
@@ -17,11 +19,11 @@
   "cashWindow": "12 meses incluindo o atual, mais 3 meses previstos. O mês atual inclui as cobranças restantes previstas.",
   "forecast": "Previsão",
   "chartData": "Ver dados do gráfico",
-  "added": "Novas assinaturas",
+  "added": "Novas",
   "expansion": "Aumentos de preço",
   "contraction": "Reduções de preço",
-  "churned": "Assinaturas encerradas",
-  "fx": "Efeito do câmbio",
+  "churned": "Encerradas",
+  "fx": "Câmbio",
   "movement": "Variações em {month}",
   "composition": "Composição dos gastos",
   "categories": "Por categoria",
@@ -56,7 +58,7 @@
     "resume": "Retomada"
   },
   "generate": "Gerar relatório",
-  "search": "Busca por “{query}”",
+  "search": "Assinaturas de {query}",
   "selectionTitle": {
     "one": "{scope}\n{count} assinatura",
     "other": "{scope}\n{count} assinaturas",
@@ -72,5 +74,15 @@
   "totalSince": "Desde {date}",
   "subsCount": "Assinaturas",
   "average": "Média por assinatura",
-  "topTotal": "Os {count} maiores gastos totais"
+  "topTotal": "Os {count} maiores gastos totais",
+  "lifecycle": {
+    "times": "{count} vezes",
+    "allStopped": "Todas as assinaturas encerradas",
+    "noActive": "Nenhuma assinatura ativa",
+    "stopped": "Encerradas",
+    "averageDuration": "Duração média",
+    "omitted": "As 12 com maior gasto total; mais {count}",
+    "cashWindow": "12 meses até este mês; gastos até hoje, descontados os reembolsos.",
+    "stoppedMonthly": "Mensal antes de encerrar"
+  }
 }

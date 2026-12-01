@@ -1,6 +1,14 @@
 {
   "title": "レポート",
   "shareReview": "{year}年のまとめを共有",
+  "shareAll": "累計レポートを共有",
+  "pick": {
+    "label": "年を選択",
+    "all": "すべて",
+    "year": "{year}年",
+    "prev": "前へ",
+    "next": "次へ"
+  },
   "perMonth": "{amount}/月",
   "per": {
     "day": "日",
@@ -22,18 +30,30 @@
     "year": "{year}年"
   },
   "hero": {
-    "label": "毎月のサブスク支出",
-    "vsLastMonth": "先月末比",
-    "yearAgo": "1年前は{amount}",
-    "annual": "年額",
-    "perDay": "1日あたり",
-    "active": "利用中",
-    "recover": "共有で回収/月",
-    "fxHist": "当時のレート",
-    "fxNow": "今日のレート",
-    "range1": "1年",
-    "range3": "3年",
-    "rangeAll": "全期間"
+    "label": "年間サブスク支出",
+    "tip": "当月 {month}\n累計 {total}",
+    "tipNow": "当月 {month}、請求予定 {pending}\n累計 {total}",
+    "avg": "月平均",
+    "peak": "最多月",
+    "peakAt": "最多 {when}"
+  },
+  "all": {
+    "label": "累計サブスク支出",
+    "since": "{date}から",
+    "last12": "直近 12 か月",
+    "avg": "年平均",
+    "peak": "最多年",
+    "subs": "契約数",
+    "detail": "累計の内訳"
+  },
+  "tenure": {
+    "title": "契約の続き方",
+    "active": "契約中の平均期間",
+    "stopped": "解約分の平均期間",
+    "quick": "すぐ解約",
+    "peak": "同時契約の最多",
+    "longest": "長く続いている",
+    "count": "契約中の数"
   },
   "wf": {
     "vsFrom": "先月末 {amount} から",
@@ -46,7 +66,7 @@
     "added": "新規",
     "expansion": "値上げ",
     "contraction": "値下げ",
-    "churned": "解約",
+    "churned": "停止",
     "now": "現在",
     "monthEnd": "月末",
     "empty": "今月は新規・解約・価格変更のあったサブスクはありません。",
@@ -67,14 +87,12 @@
     "legendAccrual": "月割りのコスト",
     "forecast": "\n予測",
     "tip": "請求 {cash}\nコスト {cost}",
+    "open": "\nこの月をカレンダーで開く",
+    "openYear": "\nこの年をカレンダーで開く",
     "prepaidItem": "{name}\n{amount}\n{until}まで",
     "prepaid": "前払いの残存価値",
     "prepaidSub": "{count}件が支払い済み・未消化",
-    "savedItem": "{name}\n{amount}\n{since}から",
-    "saved": "解約で毎月減った額",
-    "savedSub": "{count}件を解約",
     "next90": "今後90日間の請求",
-    "peak": "ピークは{month}\n{amount}",
     "fullPaidHint": "支払総額（メンバーへの立て替えを含む）"
   },
   "comp": {
@@ -90,6 +108,9 @@
     "monthly": "月払い",
     "groupTip": {
       "other": "{name}\n{count}件\n{amount}/月"
+    },
+    "groupTipAll": {
+      "other": "{name}\n{count}件\n{amount}"
     }
   },
   "topup": {
@@ -131,13 +152,44 @@
   },
   "stops": {
     "title": "解約と利用停止",
-    "saved": "節約額",
     "loss": "未返金損失",
-    "savedHint": "解約後から今日までに回避できた更新料の推計",
-    "lossHint": "サービスの早期終了により返金されなかった料金",
-    "basis": "全履歴\n自分の負担分。節約額は現在の為替、未返金損失は停止日の為替で換算。",
-    "details": "未返金損失の明細",
-    "empty": "未返金損失はありません。",
     "cancel": "自分で早期解約"
+  },
+  "year": {
+    "title": "年間の内訳",
+    "vsLast": "前年同期比",
+    "vsPrev": "前年比",
+    "count": "{count} 件",
+    "added": "新規",
+    "stopped": "停止",
+    "up": "増加",
+    "down": "減少",
+    "carpoolGain": "共有プランの利益",
+    "carpoolLoss": "共有プランの損失",
+    "carpoolEven": "共有プランは収支ゼロ",
+    "carpoolNet": "共有プランの損益",
+    "proxyGain": "立て替えの利益",
+    "proxyLoss": "立て替えの損失",
+    "proxyEven": "立て替えは収支ゼロ",
+    "proxyNet": "立て替えの損益",
+    "empty": "前年同期と同水準です。"
+  },
+  "daily": {
+    "title": "日別",
+    "flat": "平面",
+    "bars": "立体"
+  },
+  "region": {
+    "title": "サブスクの地域"
+  },
+  "flow": {
+    "title": "お金の流れ",
+    "showPercent": "割合で表示",
+    "showAmount": "金額で表示"
+  },
+  "profile": {
+    "title": "支出構成の比較",
+    "recent": "直近 12 か月",
+    "before": "その前の 12 か月"
   }
 }

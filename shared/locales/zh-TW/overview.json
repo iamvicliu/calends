@@ -24,11 +24,25 @@
     "year": "{year}年",
     "projected": "\n預計",
     "inProgress": "\n進行中",
-    "paid": "\n已付 {amount}",
-    "empty": "這段時間沒有扣款"
+    "paid": "\n已扣款 {amount}",
+    "empty": "這段時間沒有扣款",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "時間範圍",
+      "extended": "近期 18 個月",
+      "year": "今年",
+      "past12": "過去 12 個月",
+      "next12": "未來 12 個月",
+      "lastYear": "去年",
+      "nextYear": "明年"
+    },
+    "view": {
+      "bars": "長條圖",
+      "stream": "河流圖"
+    }
   },
   "due": {
-    "title": "接下來 30 天",
+    "title": "即將扣款",
     "empty": "30 天內沒有扣款",
     "thisWeek": "這週",
     "later": "之後",
@@ -39,7 +53,7 @@
     "manage": "管理",
     "balance": "餘額 {amount}\n{status}",
     "covered": "還能扣 {count} 期，{date} 前要儲值",
-    "mustTopUp": "{date} 前必須儲值",
+    "mustTopUp": "{date} 前要儲值",
     "enough": "3 年內夠用",
     "noBalance": "還沒填餘額，填了才能算出還能撐多久",
     "others": "另有 {list}"
@@ -50,15 +64,11 @@
     "good": "一個事實"
   },
   "stmt": {
-    "kicker": "每月訂閱支出",
-    "vsLastMonth": "較上月末",
-    "annual": "年化",
-    "ytd": "{year} 已付",
+    "kicker": "當月訂閱支出",
+    "hint": "本月 1 日到月底的扣款合計，含已扣和待扣；與上月整月比較。",
     "perDay": "每天",
     "active": "計費中",
     "share": "{amount}/月\n佔 {pct}%",
-    "caption": "訂閱星圖\n圓的大小依每月金額比例",
-    "aria": "{name} 每月 {amount}",
-    "loss": "含未退款損失"
+    "aria": "{name} 每月 {amount}"
   }
 }

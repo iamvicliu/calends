@@ -1,13 +1,36 @@
+import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { useState } from 'react';
-import { activePhases, currentPhase, cycleLabel, phaseSubs } from '../../../shared/billing.ts';
-import { money } from '../../../shared/format.ts';
+import {
+  activePhases,
+  addDays,
+  addMonths,
+  chargeServicePeriod,
+  chargesBetween,
+  currentPhase,
+  cycleLabel,
+  isSeparate,
+  phaseSubs,
+  setSettlement,
+  settleBills,
+  uid,
+} from '../../../shared/billing.ts';
+import { bundleView } from '../../../shared/bundle.ts';
+import { cnDateAuto, currencyDecimals, money } from '../../../shared/format.ts';
+import { settlementCurrencyOf, toBaseOrNaN } from '../../../shared/fx.ts';
 import { t } from '../../../shared/i18n.ts';
-import { deletePayment, savePayment } from '../../../shared/phases.ts';
-import type { Payment, Subscription } from '../../../shared/types.ts';
+import { meterRows, periodReading, periodReadingCount, setPeriodValues, usageWithin } from '../../../shared/meters.ts';
+import { deletePayment, earlyRenewalEffect, multiPrepayStart, savePayment, setPhaseMethod } from '../../../shared/phases.ts';
+import type { Meter, Payment, Subscription } from '../../../shared/types.ts';
 import { DatePicker } from '../components/DatePicker.tsx';
-import { CurrencySelect, Picker } from '../components/Picker.tsx';
-import { MoneyInput, Cell, Group, Sheet } from '../components/ui.tsx';
-import { run, saveSub } from '../store.ts';
+import { CurrencySelect, CurrencyTag, Picker } from '../components/Picker.tsx';
+import { MethodPicker } from '../components/MethodPicker.tsx';
+import { Sheet } from '../components/overlays.tsx';
+import { MoneyInput, NumInput, Seg, useSubmit } from '../components/inputs.tsx';
+import { Cell, Group, IconButton } from '../components/ui.tsx';
+import { Icon } from '../components/icons.tsx';
+import { getState, saveSub } from '../store.ts';
+import { run } from '../toast.ts';
+import { useChargeFiles } from './detail/FilesCard.tsx';
 
 type Kind = 'charge' | NonNullable<Payment['kind']>;
 const KINDS: Kind[] = ['charge', 'refund', 'adjust', 'failed'];
@@ -17,7 +40,7 @@ const KINDS: Kind[] = ['charge', 'refund', 'adjust', 'failed'];
  * 另填「卡上实扣」，统计就按实扣算，汇差和手续费都算进真实成本。
  */
 export function PaymentSheet({
-  sub,
+  sub: given,
   today,
   edit,
   onClose,
@@ -27,44 +50,171 @@ export function PaymentSheet({
   edit?: { pay: Payment; index: number; phase?: string };
   onClose: () => void;
 }) {
-  const [date, setDate] = useState(edit?.pay.date ?? today);
-  const [kind, setKind] = useState<Kind>(edit?.pay.kind ?? 'charge');
+  // 一起记的订阅一次续了多期：在这里改成分开记，追踪起点取这笔原本结清的那期（之前的照旧算已缴），保存时连同设置一起写入
+  const [track, setTrack] = useState<string>();
+  const sub = track ? { ...given, ...setSettlement(given, true, today, track) } : given;
+  const existingPay = edit?.pay;
+  const originalDate = existingPay?.date;
+  const originalIndex = edit?.index;
+  const originalPhase = edit?.phase;
+  const [date, setDate] = useState(existingPay?.date ?? today);
+  const [kind, setKind] = useState<Kind>(existingPay?.kind ?? 'charge');
   // 换区后新旧两段并行的日子：要选这笔记在哪一段（缺省为最晚开始的那段，修改时为原记录所在的段）
   const lanes = sub.phases?.length ? (kind === 'refund' ? phaseSubs(sub).filter((v) => v.start <= date) : activePhases(sub, date)) : [];
   const [lane, setLane] = useState(edit?.phase);
-  const phase = (lanes.length > 1 && lanes.find((v) => v.start === lane)) || currentPhase(sub, date);
+  // 修改已有付款时以它实际所在的段为准：提前付款的日期可能落在上一段，按日期找会拿错段的支付方式、币种
+  const stored = edit?.phase ? phaseSubs(sub).find((v) => v.start === edit.phase) : undefined;
+  const phase = (lanes.length > 1 && lanes.find((v) => v.start === lane)) || stored || currentPhase(sub, date);
   const pick = lanes.length > 1 ? phase.start : edit?.phase;
   const ccy = phase.currency;
   const [amount, setAmount] = useState(edit ? String(Math.abs(edit.pay.amount)) : String(phase.price));
-  const [settled, setSettled] = useState(edit?.pay.settled ? String(Math.abs(edit.pay.settled.amount)) : '');
-  const [settledCcy, setSettledCcy] = useState(edit?.pay.settled?.currency ?? 'USD');
-  const [note, setNote] = useState(edit?.pay.note ?? '');
+  const [settled, setSettled] = useState(existingPay?.settled ? String(Math.abs(existingPay.settled.amount)) : '');
+  const [settledCcyOverride, setSettledCcy] = useState(existingPay?.settled?.currency);
+  const [note, setNote] = useState(existingPay?.note ?? '');
+  const files = useChargeFiles(sub, today, date, originalDate);
   const sign = kind === 'refund' ? -1 : 1;
+  // 支付方式：缺省为这一笔单独记的，否则是所属这一段的；换了卡时选只改这一笔，还是整段一起改
+  const [method, setMethod] = useState(existingPay?.methodId ?? phase.methodId);
+  const settledCcy = settledCcyOverride ?? settlementCurrencyOf(getState(), method);
+  const changed = method !== (existingPay?.methodId ?? phase.methodId);
+  const [scope, setScope] = useState<'one' | 'phase'>(phase.methodId ? 'one' : 'phase');
+  const viewPhase = (() => {
+    const view = bundleView(sub, getState().subscriptions ?? []);
+    return phaseSubs(view).find((v) => v.start === phase.start) ?? currentPhase(view, date);
+  })();
+  const phaseCount = chargesBetween(viewPhase, viewPhase.start, today, today).length;
+  // 资金拆分：一笔订单由几个来源合付；金额按订阅币种，合计等于本笔
+  const [split, setSplit] = useState<Array<{ methodId?: string; amount: string }> | null>(
+    existingPay?.funding?.length ? existingPay.funding.map((f) => ({ methodId: f.methodId, amount: String(Math.abs(f.amount)) })) : null,
+  );
+  const splitSum = (split ?? []).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  // 差额按这一段币种的小数位取整（日元等没有小数）
+  const unit = 10 ** currencyDecimals(ccy);
+  const left = Math.round((Number(amount) - splitSum) * unit) / unit;
+  const amountValid = amount.trim() !== '' && Number(amount) >= 0;
+  // 卡上换币种结算（USD 卡订日元套餐）：要填的是卡上扣了多少，订单金额是套餐价，只展示、点了才改（优惠、补差另说）
+  const cardCcy = getState().methods.find((m) => m.id === method)?.currency;
+  const showCard = !split && (kind === 'charge' || kind === 'refund');
+  const cross = kind === 'charge' && !split && ((!!cardCcy && cardCcy !== ccy) || (!!existingPay?.settled && existingPay.settled.currency !== ccy));
+  const [amountOpen, setAmountOpen] = useState(false);
+  // 没填时用订单金额按当日汇率折出的卡币种金额做占位
+  const cardGuess = (() => {
+    const n = toBaseOrNaN(getState(), Number(amount), ccy, date, settledCcy);
+    const unit = 10 ** currencyDecimals(settledCcy);
+    return amountValid && Number.isFinite(n) ? String(Math.round(n * unit) / unit) : undefined;
+  })();
+  const blanks = (split ?? []).filter((x) => x.amount === '').length;
+  // 用量跟计费周期走：填的数记在这笔扣款覆盖的那段时间里，周期内已有记录就改它；只写改过的指标
+  // 关联指标的数值存在来源订阅上，这里只填自己的
+  const meters = (sub.meters ?? []).filter((m) => !m.link);
+  // 改日期时原记录还在旧日期上，按它算会把旧日期当成「已按时结清」的边界，周期归错；算周期前先拿掉正在改的这笔
+  const others = (() => {
+    const list = viewPhase.payments ?? [];
+    const at = existingPay ? list.findIndex((p) => p.date === existingPay.date && p.amount === existingPay.amount && p.kind === existingPay.kind) : -1;
+    return at < 0 ? viewPhase : { ...viewPhase, payments: list.filter((_, i) => i !== at) };
+  })();
+  const period = kind === 'charge' && meters.length && phase.cycle.unit !== 'lifetime' ? chargeServicePeriod(others, date) : undefined;
+  const [usage, setUsage] = useState<Record<string, number | undefined>>({});
+  // 周期内同一指标记了多条时只读：本期用量显示合计（与扣款记录的用量列一致），累计读数显示最新一条
+  const several = (m: Meter) => !!period && periodReadingCount(sub, period.from, period.until, m.id) > 1;
+  const usageOf = (m: Meter) => {
+    if (!period) return undefined;
+    if (several(m) && m.kind !== 'reading') return usageWithin(meterRows(sub, m, today), period.from, period.until);
+    return m.id in usage ? usage[m.id] : periodReading(sub, period.from, period.until, m.id)?.values[m.id];
+  };
+  const setPart = (i: number, patch: Partial<{ methodId?: string; amount: string }>) => setSplit((xs) => xs!.map((x, k) => (k === i ? { ...x, ...patch } : x)));
 
+  // 这笔会算提前续费时先说明结果；临时加购等额外费用可以一键改成调整，不影响到期日
+  const target = originalDate && originalIndex != null ? { date: originalDate, index: originalIndex } : undefined;
+  // 分开记：勾选结清哪几期，没手动勾时按金额从最早未缴的往后覆盖；右侧是这笔分到的金额，没分到的写还欠多少
+  const separate = kind === 'charge' && isSeparate(phase);
+  const horizon = addMonths(date > today ? date : today, 36);
+  const before = separate ? settleBills(others, today, horizon).bills : [];
+  const open = before.filter((b) => b.status === 'due' || b.status === 'overdue' || b.status === 'partial');
+  const [picked, setPicked] = useState<string[] | null>(existingPay?.periods?.length ? existingPay.periods : null);
+  const auto = (() => {
+    let rest = Number(amount) || 0;
+    const keys: string[] = [];
+    for (const b of open) {
+      if (rest <= 0.004) break;
+      keys.push(b.date);
+      rest -= b.due - b.paid;
+    }
+    return keys;
+  })();
+  const keys = picked ?? auto;
+  const draft: Payment = {
+    date,
+    amount: Number(amount) || 0,
+    currency: ccy,
+    ...(picked?.length ? { periods: picked } : track && keys.length ? { periods: keys } : {}),
+  };
+  const after = separate ? settleBills({ ...others, payments: [...(others.payments ?? []), draft] }, today, horizon).bills : [];
+  const pieceOf = (date: string) => after.find((b) => b.date === date)?.pieces.find((x) => x.payment === draft)?.amount ?? 0;
+  const [ahead, setAhead] = useState(1);
+  const future = open.filter((b) => b.date > today && !keys.includes(b.date) && pieceOf(b.date) <= 0.004);
+  const shown = open.filter((b) => !future.includes(b) || future.indexOf(b) < ahead);
+  // 改成分开记只对这一笔扣款成立：改类型、日期或所在段就退回一起记，重新判断
+  const untrack = () => {
+    setTrack(undefined);
+    setPicked(null);
+  };
+  const togglePeriod = (k: string) => setPicked(keys.includes(k) ? keys.filter((x) => x !== k) : [...keys, k].sort());
+  const early =
+    kind === 'charge' && !separate
+      ? earlyRenewalEffect(sub, today, { date, amount: Number(amount) || 0 }, target, pick, getState().subscriptions ?? [])
+      : undefined;
+  const multi = edit ? undefined : multiPrepayStart(bundleView(sub, getState().subscriptions ?? []), today, early, Number(amount) || 0, phase);
+
+  const [busy, submit] = useSubmit();
   const save = () => {
     const n = Number(amount);
-    if (!(n >= 0) || amount === '') return;
+    if (!amountValid) return;
     const pay: Payment = {
       date,
       amount: sign * n,
       currency: ccy,
       kind: kind === 'charge' ? undefined : kind,
-      settled: settled !== '' && Number(settled) >= 0 ? { amount: sign * Number(settled), currency: settledCcy } : undefined,
+      // 卡上实扣一行只在扣款、退款且不拆分来源时显示；隐藏时原样保留已记的值，不写入看不见的输入
+      settled: !showCard ? existingPay?.settled : settled !== '' && Number(settled) >= 0 ? { amount: sign * Number(settled), currency: settledCcy } : undefined,
       note: note.trim() || undefined,
+      methodId: split ? undefined : changed ? (scope === 'one' && method !== phase.methodId ? method : undefined) : existingPay?.methodId,
+      // 只剩一个来源没填金额时，它补上差额；其余校验（来源不同、合计相等）由 savePayment 统一做
+      // 没选来源也没填金额的空行直接忽略
+      ...(separate ? { periods: picked ?? (track ? keys : undefined) } : {}),
+      funding: split
+        ?.filter((x) => x.methodId || x.amount !== '')
+        .map((x) => ({ methodId: x.methodId ?? '', amount: sign * (x.amount === '' && blanks === 1 ? left : Number(x.amount)) })),
     };
-    run(
-      async () => {
-        await saveSub(savePayment(sub, today, pay, edit && { date: edit.pay.date, index: edit.index }, pick));
-        onClose();
-      },
-      t(edit ? 'editor.payment.toast.edited' : 'editor.payment.toast.added'),
+    return submit(() =>
+      run(
+        async () => {
+          let next = savePayment(sub, today, pay, target, pick, getState().subscriptions ?? []);
+          if (!split && changed && scope === 'phase') next = setPhaseMethod(next, phase.start, method);
+          if (period && Object.keys(usage).length) {
+            // 新建的记录记在周期末日，周期还没过完时记今天
+            const last = addDays(period.until, -1);
+            const day = last < today ? last : today < period.from ? period.from : today;
+            next = setPeriodValues(next, period.from, period.until, usage, { id: uid(), date: day });
+          }
+          await saveSub(next);
+          // 弹窗里传的、原来挂在这笔上的文件跟着新日期走
+          await files.moveTo(date);
+          onClose();
+        },
+        t(edit ? 'editor.payment.toast.edited' : 'editor.payment.toast.added'),
+      ),
     );
   };
-  const remove = () =>
-    run(async () => {
-      await saveSub(deletePayment(sub, today, edit!.pay.date, edit!.index, edit!.phase));
-      onClose();
-    }, t('editor.payment.toast.deleted'));
+  const remove = async () => {
+    if (!originalDate || originalIndex == null) return;
+    return submit(() =>
+      run(async () => {
+        await saveSub(deletePayment(sub, today, originalDate, originalIndex, originalPhase, getState().subscriptions ?? []));
+        onClose();
+      }, t('editor.payment.toast.deleted')),
+    );
+  };
 
   return (
     <Sheet
@@ -74,23 +224,59 @@ export function PaymentSheet({
       foot={
         <>
           {edit && (
-            <button className="btn danger" style={{ marginRight: 'auto' }} onClick={remove}>
+            <ConfirmButton disabled={busy} onConfirm={remove}>
               {t('common.delete')}
-            </button>
+            </ConfirmButton>
           )}
           <button className="btn" onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button className="btn primary" onClick={save}>
+          <button
+            className="btn primary"
+            disabled={busy || !amountValid || files.uploading || (!!track && keys.reduce((a, k) => a + pieceOf(k), 0) < (Number(amount) || 0) - 0.005)}
+            onClick={save}
+          >
             {t('common.save')}
           </button>
         </>
       }
     >
       <div className="stack">
-        <Group>
+        <Group
+          foot={
+            early && (
+              <>
+                {t('editor.payment.earlyHint', { settles: cnDateAuto(early.settles, today), next: cnDateAuto(early.next, today) })}{' '}
+                <button
+                  type="button"
+                  className="as-link"
+                  onClick={() => {
+                    setKind('adjust');
+                    untrack();
+                  }}
+                >
+                  {t('editor.payment.earlyExtra')}
+                </button>
+                {multi && (
+                  <>
+                    {' '}
+                    <button type="button" className="as-link" onClick={() => setTrack(multi)}>
+                      {t('editor.payment.earlyMulti')}
+                    </button>
+                  </>
+                )}
+              </>
+            )
+          }
+        >
           <Cell label={t('editor.payment.date')}>
-            <DatePicker value={date} onChange={(v) => setDate(v ?? today)} />
+            <DatePicker
+              value={date}
+              onChange={(v) => {
+                setDate(v ?? today);
+                untrack();
+              }}
+            />
           </Cell>
           {lanes.length > 1 && (
             <Cell label={t('editor.overlap.payPhase')}>
@@ -98,6 +284,7 @@ export function PaymentSheet({
                 value={phase.start}
                 onChange={(v) => {
                   setLane(v);
+                  untrack();
                   const p = lanes.find((x) => x.start === v);
                   if (!edit && p) setAmount(String(p.price));
                 }}
@@ -112,29 +299,209 @@ export function PaymentSheet({
           <Cell label={t('editor.payment.kind.label')}>
             <Picker
               value={kind}
-              onChange={setKind}
+              onChange={(k) => {
+                setKind(k);
+                untrack();
+              }}
               options={KINDS.map((k) => ({ value: k, label: t(`editor.payment.kind.${k}`) }))}
               ariaLabel={t('editor.payment.kind.label')}
             />
           </Cell>
-          <Cell label={t('editor.payment.amount', { currency: ccy })} sub={kind === 'refund' ? t('core.stop.currencyHint', { currency: ccy }) : undefined}>
-            <MoneyInput ccy={ccy} className="num" value={amount} onChange={(e) => setAmount((e.target as HTMLInputElement).value)} />
-          </Cell>
         </Group>
-        <Group title={t('editor.payment.settled')}>
-          <Cell label={t('editor.payment.settledCcy')}>
-            <CurrencySelect value={settledCcy} onChange={setSettledCcy} />
-          </Cell>
-          <Cell label={t('editor.payment.settledAmount')}>
-            <MoneyInput
-              ccy={settledCcy}
-              className="num"
-              placeholder={t('editor.payment.blank')}
-              value={settled}
-              onChange={(e) => setSettled((e.target as HTMLInputElement).value)}
-            />
-          </Cell>
+        <Group
+          title={split ? t('editor.payment.sources') : undefined}
+          action={
+            <button
+              type="button"
+              className="btn plain"
+              onClick={() =>
+                setSplit(
+                  split
+                    ? null
+                    : [
+                        { methodId: method, amount },
+                        { methodId: undefined, amount: '' },
+                      ],
+                )
+              }
+            >
+              {t(split ? 'editor.payment.unsplit' : 'editor.payment.split')}
+            </button>
+          }
+          foot={
+            split
+              ? Math.abs(left) < 0.5 / unit || (blanks === 1 && left > 0)
+                ? t('editor.payment.splitOk', { amount: money(Number(amount) || 0, ccy) })
+                : t('editor.payment.splitLeft', { amount: money(left, ccy) })
+              : undefined
+          }
+        >
+          {split ? (
+            <>
+              {split.map((x, i) => (
+                <div className="cell pay-split" key={i}>
+                  <MethodPicker methods={getState().methods} value={x.methodId} onChange={(v) => setPart(i, { methodId: v })} />
+                  <MoneyInput
+                    ccy={ccy}
+                    className="num"
+                    aria-label={t('editor.payment.amount', { currency: ccy })}
+                    placeholder={x.amount === '' && blanks === 1 && left > 0 ? String(left) : '0'}
+                    value={x.amount}
+                    onChange={(e) => setPart(i, { amount: (e.target as HTMLInputElement).value })}
+                  />
+                  {split.length > 2 && (
+                    <IconButton aria-label={t('common.delete')} onClick={() => setSplit(split.filter((_, k) => k !== i))}>
+                      <Icon name="x" />
+                    </IconButton>
+                  )}
+                </div>
+              ))}
+              <button type="button" className="cell tap pay-split-add" onClick={() => setSplit([...split, { methodId: undefined, amount: '' }])}>
+                <Icon name="plus" />
+                {t('editor.payment.addSource')}
+              </button>
+            </>
+          ) : (
+            <Cell label={t('editor.payment.method')}>
+              <MethodPicker methods={getState().methods} value={method} onChange={setMethod} />
+            </Cell>
+          )}
+          {!split && changed && phaseCount > 1 && (
+            <Cell label={t('editor.payment.scope')}>
+              <Seg
+                small
+                value={scope}
+                onChange={setScope}
+                options={[
+                  ['one', t('editor.payment.scopeOne')],
+                  ['phase', t('editor.payment.scopePhase', { count: phaseCount })],
+                ]}
+              />
+            </Cell>
+          )}
         </Group>
+        {/* 金额按这一段的币种（写在标签里，跟方案走）；卡上用别的币种扣时先选实扣币种再填金额 */}
+        {(() => {
+          const card = (
+            <Cell label={t('proxy.table.charged')}>
+              <span className="contact-field">
+                <MoneyInput
+                  ccy={settledCcy}
+                  className="num"
+                  autoFocus={cross}
+                  aria-label={t('editor.payment.settledAmount')}
+                  placeholder={cardGuess ?? t('editor.field.optional')}
+                  value={settled}
+                  onChange={(e) => setSettled((e.target as HTMLInputElement).value)}
+                />
+                <CurrencySelect value={settledCcy} onChange={setSettledCcy} ariaLabel={t('editor.payment.settledCcy')} />
+              </span>
+            </Cell>
+          );
+          // 订单币种跟着套餐期走，这里只标出来、不可选；改币种走改价
+          const order = (
+            <Cell label={t('editor.payment.orderAmount')}>
+              <span className="contact-field">
+                {cross && !amountOpen && amountValid ? (
+                  <button
+                    type="button"
+                    className="pay-order-view num"
+                    onClick={() => setAmountOpen(true)}
+                    aria-label={t('editor.payment.amount', { currency: ccy })}
+                  >
+                    {amount}
+                  </button>
+                ) : (
+                  <MoneyInput
+                    ccy={ccy}
+                    className="num"
+                    autoFocus={amountOpen}
+                    aria-label={t('editor.payment.amount', { currency: ccy })}
+                    value={amount}
+                    onChange={(e) => setAmount((e.target as HTMLInputElement).value)}
+                  />
+                )}
+                <CurrencyTag code={ccy} />
+              </span>
+            </Cell>
+          );
+          return split ? (
+            <Group>{order}</Group>
+          ) : cross ? (
+            <Group>
+              {card}
+              {order}
+            </Group>
+          ) : (
+            <Group>
+              {order}
+              {showCard ? card : null}
+            </Group>
+          );
+        })()}
+        {separate && open.length > 0 && (
+          <Group
+            title={t('receivable.periods')}
+            action={
+              track ? (
+                <button type="button" className="btn plain" onClick={untrack}>
+                  {t('editor.payment.earlyTogether')}
+                </button>
+              ) : undefined
+            }
+          >
+            {shown.map((b) => {
+              const piece = pieceOf(b.date);
+              const owed = b.due - b.paid;
+              const full = piece >= owed - 0.004;
+              const late = b.date < today && owed > 0.005;
+              return (
+                <label key={b.date} className={`cell rv-period ${keys.includes(b.date) ? 'on' : ''}`}>
+                  <input type="checkbox" checked={keys.includes(b.date)} onChange={() => togglePeriod(b.date)} />
+                  <span className="rv-period-l">
+                    <span>{cnDateAuto(b.date, today)}</span>
+                    {/* 账单日已过仍有未缴（含部分已缴）即逾期：状态与本笔分配同时可见 */}
+                    <small className={late ? 'due' : undefined}>
+                      {(piece > 0.004
+                        ? [late && t('detail.settlement.overdue'), t(full ? 'detail.settlement.this' : 'detail.settlement.partial')]
+                        : [t(`detail.settlement.${b.status}`), late && b.status !== 'overdue' && t('detail.settlement.overdue')]
+                      )
+                        .filter(Boolean)
+                        .join(' ')}
+                    </small>
+                  </span>
+                  <span className="num rv-period-r">{money(piece > 0.004 ? piece : owed, ccy)}</span>
+                </label>
+              );
+            })}
+            {future.length > ahead && (
+              <button type="button" className="cell tap rv-more" onClick={() => setAhead(ahead + 6)}>
+                {t('receivable.more')}
+              </button>
+            )}
+          </Group>
+        )}
+        {period && (
+          <Group
+            title={t('detail.meters.head.usage')}
+            foot={t('editor.payment.usageFoot', { period: `${cnDateAuto(period.from, today)} – ${cnDateAuto(addDays(period.until, -1), today)}` })}
+          >
+            {meters.map((m) => (
+              <Cell key={m.id} label={m.name} sub={m.kind === 'reading' ? t('detail.meters.reading') : undefined}>
+                <NumInput
+                  className="num"
+                  inputMode="decimal"
+                  value={usageOf(m)}
+                  disabled={several(m)}
+                  placeholder={t('editor.field.optional')}
+                  onValue={(n) => setUsage((v) => ({ ...v, [m.id]: n }))}
+                />
+                {m.unit && <span className="cell-unit">{m.unit}</span>}
+              </Cell>
+            ))}
+          </Group>
+        )}
+        {files.group}
         <Group>
           <Cell label={t('editor.field.notes')}>
             <input value={note} placeholder={t('editor.field.optional')} onChange={(e) => setNote((e.target as HTMLInputElement).value)} />

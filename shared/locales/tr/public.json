@@ -12,7 +12,6 @@
     "more": "Geçen yılın aynı ayından {amount} fazla",
     "less": "Geçen yılın aynı ayından {amount} az",
     "yearly": "Yıllık",
-    "live": "Etkin",
     "paid": "{year} yılından beri ödenen"
   },
   "timeline": {
@@ -24,7 +23,7 @@
   },
   "chart": {
     "title": "Aylık ödemeler",
-    "desc": "Son 12 ay ve sonraki 3 ay; kesikli çubuklar tahmindir",
+    "desc": "Son 12 ay ve sonraki 3 ay; taralı çubuklar tahmindir",
     "paid": "Ödenen",
     "mrr": "Aylık maliyet",
     "charge": "Ödenen tutar",
@@ -32,8 +31,7 @@
     "projected": "{month}\nTahmini"
   },
   "ended": {
-    "title": "İptal edilenler",
-    "saved": "İptalden beri ayda {amount} daha az"
+    "title": "İptal edilenler"
   },
   "perMonth": "{amount}/ay",
   "lifetime": {
@@ -64,11 +62,77 @@
   "row": {
     "ends": "\nBitiş {date}",
     "renews": "\n{date} yenilenir",
-    "monthly": "Aylık",
     "perMonthEq": "Aylık karşılığı"
   },
   "titleAnon": "Abonelikler",
   "pile": {
     "label": "Abonelik yığını: simge büyüdükçe aylık maliyet artar"
+  },
+  "calendar": {
+    "title": "Takvim"
+  },
+  "years": {
+    "title": "Abonelik zaman çizelgesi"
+  },
+  "tenure": {
+    "title": "Abonelik süresi",
+    "avg": "Etkin aboneliklerin ortalama süresi",
+    "longest": "En uzun süre"
+  },
+  "treemap": {
+    "title": "Harcama haritası",
+    "missing": {
+      "one": "{count} aboneliğin kuru olmadığı için dahil edilmedi",
+      "other": "{count} aboneliğin kuru olmadığı için dahil edilmedi"
+    }
+  },
+  "changes": {
+    "title": "Değişiklikler",
+    "more": "Tümünü göster ({n})",
+    "less": "Daha az göster",
+    "kind": {
+      "added": "Yeni",
+      "resumed": "Yeniden başladı",
+      "buy": "Tek seferlik alım",
+      "up": "Fiyat arttı",
+      "down": "Fiyat düştü",
+      "switch": "Bölge veya plan değişti",
+      "stopped": "Durduruldu",
+      "paused": "Duraklatıldı"
+    }
+  },
+  "waterfall": {
+    "title": "Aylık değişim",
+    "prev": "Önceki ay",
+    "next": "Sonraki ay",
+    "from": "Başlangıç",
+    "added": "Yeni",
+    "expansion": "Fiyat arttı",
+    "contraction": "Fiyat düştü",
+    "churned": "Durduruldu",
+    "fx": "Kur",
+    "to": "Şimdi",
+    "monthEnd": "Ay sonu",
+    "incomplete": "Döviz kurları eksik, grafik çizilemiyor"
+  },
+  "metric": {
+    "monthly": "Aylık harcama",
+    "yearly": "Yıllık",
+    "active": "Etkin abonelikler",
+    "avgPerSub": "Abonelik başına ortalama",
+    "paidTotal": "Toplam ödenen",
+    "paidYear": "Bu yıl ödenen",
+    "paidMonth": "Bu ay ödenen",
+    "next30": "Önümüzdeki 30 gün",
+    "topSub": "En pahalı",
+    "topCategory": "En büyük kategori",
+    "endedCount": "İptal edilenler",
+    "lifetimeCount": "Tek seferlik",
+    "fxEffect": "Kur etkisi (aylık)",
+    "vsPrev": "geçen yıla göre",
+    "shareOf": "Aylık harcamadaki pay"
+  },
+  "globe": {
+    "title": "Abonelik bölgeleri"
   }
 }

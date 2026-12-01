@@ -39,6 +39,7 @@
     "goTopup": "Recargar",
     "site": "Sitio web",
     "projection": "Próximos cobros",
+    "forfeit": "Se pierde al vencer",
     "linked": "Suscripciones vinculadas\n{count}",
     "none": "Ninguna",
     "notes": "Notas"
@@ -51,7 +52,7 @@
     "save": "Guardar",
     "modeAdd": "Recargar",
     "modeSet": "Definir saldo real",
-    "amount": "Importe ({ccy})",
+    "amount": "Importe",
     "actual": "Saldo real",
     "estimate": "Estimación actual",
     "after": "Después de guardar",
@@ -71,12 +72,10 @@
   "editor": {
     "titleNew": "Añadir método de pago",
     "titleEdit": "Editar método de pago",
-    "confirmDelete": "¿Eliminar «{name}»? Las suscripciones vinculadas se quedarán sin método de pago.",
     "deleted": "Eliminado",
     "delete": "Eliminar",
     "cancel": "Cancelar",
     "saved": "Guardado",
-    "done": "Listo",
     "newName": "Nuevo método de pago",
     "name": "Nombre",
     "namePh": "Chase, App Store Türkiye…",
@@ -102,6 +101,11 @@
     "balance": "Saldo actual",
     "optional": "Opcional",
     "asOf": "A fecha de",
+    "expires": "Vencimiento del saldo",
+    "spentSince": "{spent} cobrados desde que se fijó este saldo, ahora unos {current}.",
+    "spentForfeit": "{spent} cobrados desde que se fijó este saldo y {forfeit} perdidos el {date}, ahora unos {current}.",
+    "nextCharge": "{name} ({amount}) del {date} también saldrá de este saldo y quedarán {after}. Si ya se cobró, regístralo primero.",
+    "todayIncluded": "El cobro de hoy de {name} ({amount}) se considera incluido en este saldo. Si aún no se ha cobrado, actualízalo mañana.",
     "lowAlert": "Alerta de saldo bajo",
     "lowAlertOpt": { "one": "{count} día antes", "other": "{count} días antes" },
     "lowAlertAria": "Alerta de saldo",
@@ -114,8 +118,16 @@
     "bank": "Icono del banco",
     "none": "Sin definir: muestra la inicial",
     "upload": "Subir",
-    "linkBtn": "URL",
     "clear": "Borrar",
     "wide": "Logotipo horizontal"
+  },
+  "delete": {
+    "title": "Eliminar «{name}»",
+    "usedBy": { "one": "{count} suscripción usa este método de pago.", "other": "{count} suscripciones usan este método de pago." },
+    "usedInHistory": { "one": "{count} suscripción más lo usó en su historial.", "other": "{count} suscripciones más lo usaron en su historial." },
+    "isDefault": "Es el método de pago predeterminado para nuevas suscripciones.",
+    "moveTo": "Mover referencias a",
+    "clear": "Vaciar (sin método de pago)",
+    "clearHint": "Los planes que lo usan quedarán sin método de pago; los cargos registrados en él seguirán a su plan. Los pagos divididos que lo incluyen dejarán de estar divididos."
   }
 }

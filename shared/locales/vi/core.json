@@ -1,4 +1,9 @@
 {
+  "currency": {
+    "SLE": "Leone Sierra Leone",
+    "XCG": "Guilder Caribe",
+    "ZWG": "Vàng Zimbabwe"
+  },
   "bill": {
     "m1": "Hằng tháng",
     "m3": "Hằng quý",
@@ -6,7 +11,8 @@
     "m12": "Hằng năm",
     "custom": {
       "other": "Mỗi {count} tháng"
-    }
+    },
+    "once": "Một lần"
   },
   "cycle": {
     "lifetime": "Trọn đời",
@@ -38,22 +44,40 @@
   "subError": {
     "name": "Cần nhập tên",
     "price": "Giá không hợp lệ",
+    "paymentCurrency": "Tiền tệ thanh toán phải trùng với tiền tệ của gói",
     "start": "Ngày bắt đầu không hợp lệ",
     "cycle": "Chu kỳ thanh toán không hợp lệ",
     "refundAmount": "Nhập số tiền dương và loại tiền hợp lệ",
-    "refundDate": "Đặt ngày rời nhóm; ngày hoàn tiền không được trước ngày tham gia"
+    "refundDate": "Đặt ngày rời nhóm; ngày hoàn tiền không được trước ngày tham gia",
+    "funding": "Chia thanh toán không hợp lệ: dùng ít nhất hai phương thức khác nhau với số tiền khác 0 và không gán thêm một phương thức riêng cho cùng khoản thanh toán",
+    "fundingSum": "Tổng các phần chia phải bằng số tiền của khoản thanh toán",
+    "transfer": "Chuyển nhượng không hợp lệ: cần loại, ngày, số tiền dương và tiền tệ",
+    "meter": "Chỉ số không hợp lệ: cần id duy nhất và tên",
+    "reading": "Bản ghi sử dụng không hợp lệ: cần id duy nhất, ngày hợp lệ và giá trị số",
+    "meterLink": "Chỉ số được liên kết không tồn tại hoặc cũng đang liên kết đến chỉ số khác",
+    "meterLinkUsed": "“{meter}” đang được “{name}” liên kết đến; hãy xóa liên kết ở đó trước",
+    "readingMeter": "Một bản ghi sử dụng tham chiếu đến chỉ số chưa được định nghĩa",
+    "bundle": "Liên kết gói đăng ký không hợp lệ",
+    "bundleLink": "Gói chính không tồn tại, là thanh toán hộ, hoặc chính nó đang liên kết với gói khác",
+    "bundleProxy": "Gói thanh toán hộ không thể liên kết với gói chính",
+    "bundleUsed": "Đang được {names} liên kết; hãy hủy liên kết ở đó trước",
+    "bundleHistory": "Liên kết sẽ thay đổi các khoản thanh toán hoặc thời gian sử dụng trước đó. Hãy liên kết từ ngày liên kết qua Lịch sử → Đổi gói.",
+    "bonus": "Ngày kết thúc thời gian miễn phí phải sau ngày bắt đầu"
   },
   "phase": {
     "switchTooEarly": "Ngày hiệu lực phải sau ngày bắt đầu giai đoạn hiện tại",
+    "resumeNeedsStopDate": "Nhập ngày dừng thực tế và lưu trước khi tiếp tục",
     "resumeTooEarly": "Ngày tiếp tục không được sớm hơn ngày kết thúc gần nhất",
     "prependTooLate": "Giai đoạn trước phải bắt đầu trước ngày bắt đầu gói",
-    "prependUntil": "Giai đoạn trước phải kết thúc sau khi bắt đầu và không muộn hơn ngày bắt đầu ban đầu",
+    "prependUntil": "Giai đoạn trước phải kết thúc sau khi bắt đầu và trước ngày bắt đầu ban đầu",
     "priceOutOfRange": "Ngày đổi giá không thuộc giai đoạn nào",
     "keepTooEarly": "Ngày tiếp tục dùng đến phải sau ngày chuyển",
     "endTooEarly": "Ngày kết thúc phải sau ngày bắt đầu của giai đoạn này",
+    "endOnNextStart": "Ngày kết thúc là ngày dịch vụ cuối cùng, không được trùng ngày bắt đầu của giai đoạn tiếp theo; để trống hoặc chọn ngày trước đó để nối tiếp",
     "startOrder": "Ngày bắt đầu phải nằm giữa ngày bắt đầu của hai giai đoạn liền kề.",
     "priceDuplicate": "Đã có giá vào ngày này",
-    "priceInitial": "Không thể xóa giá ban đầu"
+    "priceInitial": "Không thể xóa giá ban đầu",
+    "upgradeUnavailable": "Lần chuyển này không thể khấu trừ gói cũ: phải đã có hiệu lực, cùng tiền tệ và trả trước, và gói cũ còn ngày chưa dùng. Giữ ngày thanh toán cũng cần cùng chu kỳ."
   },
   "event": {
     "label": "{region}{price}/{per}",
@@ -93,7 +117,9 @@
     },
     "balance": {
       "title": "{name} sẽ không đủ đến {date}",
-      "body": "{sub} cần {need}; số dư hiện khoảng {current}."
+      "body": "{sub} cần {need}, đến lúc đó chỉ còn {current}.",
+      "bodyOver": "{sub} cần {need}, số dư đã là {current}.",
+      "bodyToday": "Sau {sub} ({need}) hôm nay, số dư là {current}."
     },
     "fx": {
       "title": "{pct}% chi tiêu bằng ngoại tệ",
@@ -167,7 +193,6 @@
     "refundAmount": "Số tiền hoàn",
     "refundDate": "Ngày hoàn tiền",
     "reason": "Lý do (tùy chọn)",
-    "currencyHint": "Hoàn tiền dùng {currency}, đơn vị tiền của gói. Có thể nhập đơn vị tiền và số tiền thực hoàn về thẻ bên dưới.",
     "refunded": "Đã hoàn {money}",
     "partial": "Hoàn một phần {money}",
     "unrefunded": "Chưa hoàn tiền\nTổn thất {money}",
@@ -191,11 +216,80 @@
     "title": "Quy tắc gia hạn",
     "chargeLeadDays": "Thu tiền trước",
     "cancelLeadDays": "Hủy trước",
+    "nextDue": "Ngày trừ tiền tiếp theo",
     "hint": "Thu tiền trước khi gia hạn, hủy trước khoản thu đó. Nhập số ngày; 0 là không áp dụng. Kỳ dịch vụ không đổi.",
     "cancelBy": "Hạn chót hủy",
     "invalid": "Nhập số ngày nguyên từ 0 đến 3660.",
     "tooLate": "Đã quá hạn hủy. Kỳ tiếp theo vẫn bị tính phí.",
     "cancelReminder": "Hủy trước {date} để tránh khoản thu tiếp theo.",
     "none": "Không"
+  },
+  "contract": {
+    "title": "Hợp đồng",
+    "term": "Thời hạn hợp đồng",
+    "start": "Bắt đầu hợp đồng",
+    "renews": "Tự gia hạn khi hết hạn",
+    "noticeDays": "Nhắc gia hạn",
+    "noticeOff": "Tắt",
+    "off": "Không có",
+    "renewsOn": "Hợp đồng gia hạn ngày {date}",
+    "endsOn": "Hợp đồng kết thúc ngày {date}",
+    "renewNotice": "Nhắc gia hạn",
+    "endNotice": "Nhắc kết thúc",
+    "renewed": "Đã gia hạn hợp đồng",
+    "renewing": "Hợp đồng sẽ gia hạn",
+    "ended": "Hợp đồng đã kết thúc",
+    "ending": "Hợp đồng sẽ kết thúc",
+    "invalid": "Thời hạn hợp đồng không hợp lệ: cần ngày bắt đầu và không được ngắn hơn chu kỳ thanh toán."
+  },
+  "import": {
+    "invalid": "Không thể đọc tệp này thành dữ liệu đăng ký.",
+    "tooLarge": "Chọn tệp không quá 32 MB.",
+    "pending": "Bản sao lưu có thay đổi chưa ghi. Hãy tạo bản sao lưu cơ sở dữ liệu nhất quán trước.",
+    "currency": "Chọn loại tiền; ký hiệu nguồn không rõ hoặc không được hỗ trợ.",
+    "cycle": "Chọn chu kỳ thanh toán hợp lệ.",
+    "price": "Nhập số tiền không âm hợp lệ.",
+    "date": "Nhập ngày hợp lệ.",
+    "selectUser": "Chọn một tài khoản trong bản sao lưu.",
+    "payers": "Người thanh toán",
+    "unknownStart": "Không rõ ngày bắt đầu gốc; ghi nhận từ ngày đã chọn.",
+    "manual": "Nguồn gia hạn thủ công; nhập ở trạng thái tạm dừng.",
+    "reviewRequired": "Mở tệp qua Nhập dữ liệu để kiểm tra các trường.",
+    "badDate": "{field} gốc \"{value}\" không nhận dạng được, chưa nhập",
+    "nextDue": "ngày thanh toán tiếp theo",
+    "end": "ngày kết thúc"
+  },
+  "fxIncomplete": "Thiếu tỷ giá nên không quy đổi được một số khoản; kết quả này chưa đầy đủ.",
+  "fxUnconverted": "Chưa quy đổi: {amount}",
+  "fxOther": "và {count} loại tiền khác",
+  "paymentKind": {
+    "refund": "Hoàn tiền",
+    "adjust": "Điều chỉnh",
+    "failed": "Thất bại"
+  },
+  "file": {
+    "charge": "Khoản trừ",
+    "bill": "Hóa đơn",
+    "paid": "Thanh toán",
+    "sub": "Tài liệu",
+    "contractTerm": "Hợp đồng {from} đến {until}",
+    "contractOn": "Hợp đồng {date}",
+    "deleted": "Đã xóa",
+    "badAnchor": "Liên kết tệp không hợp lệ.",
+    "noSub": "Không tìm thấy gói đăng ký cần liên kết.",
+    "badType": "Chỉ hỗ trợ tệp PDF, PNG, JPEG và WebP.",
+    "tooLarge": "Tệp lớn hơn 10 MB.",
+    "empty": "Tệp trống.",
+    "full": "Bộ nhớ tệp đã đầy (giới hạn {mb} MB).",
+    "notFound": "Không tìm thấy tệp.",
+    "missing": "Thiếu tệp",
+    "noStorage": "Chưa bật lưu trữ tệp.",
+    "linkExpired": "Liên kết tệp này đã hết hạn.",
+    "carpoolReceipt": "Thu tiền dùng chung",
+    "proxyReceipt": "Thu tiền trả hộ",
+    "receipt": "Chứng từ thu tiền",
+    "memberFallback": "Thành viên",
+    "proxyFallback": "Người nhờ trả",
+    "noReceipt": "Không tìm thấy khoản thu để liên kết."
   }
 }

@@ -4,6 +4,7 @@
   "invalidItem": "{name}: {error}",
   "notPublic": "Sổ này không công khai",
   "idMismatch": "ID không khớp",
+  "invalidJson": "Nội dung yêu cầu không phải JSON hợp lệ.",
   "invalidMethod": "Phương thức thanh toán không hợp lệ",
   "invalidBackup": "Tệp sao lưu không hợp lệ",
   "refreshFailed": "Làm mới thất bại",
@@ -26,15 +27,19 @@
       "other": "Mật khẩu mới phải có ít nhất {min} ký tự"
     },
     "invalidDevice": "Thiết bị không hợp lệ",
+    "nameRequired": "Tên không được để trống",
     "cannotRemoveCurrent": "Không thể xóa thiết bị này. Hãy dùng Đăng xuất.",
     "expired": "Yêu cầu đã hết hạn. Vui lòng thử lại.",
-    "passkeyFailed": "Xác minh passkey thất bại",
-    "passkeyNotBound": "Passkey này chưa được đăng ký với trang này"
+    "passkeyFailed": "Xác minh passkey thất bại. Hãy đăng nhập bằng mật khẩu rồi thêm lại trong Cài đặt → Bảo mật",
+    "passkeyRegisterFailed": "Xác minh passkey thất bại",
+    "passkeyNotBound": "Passkey này chưa được đăng ký với trang này. Hãy đăng nhập bằng mật khẩu rồi thêm lại trong Cài đặt → Bảo mật"
   },
   "ics": {
     "calName": "Khoản phí gói đăng ký",
     "method": "Thanh toán: {name}",
-    "alarm": "{name} sắp gia hạn"
+    "alarm": "{name} sắp gia hạn",
+    "contract": "Hợp đồng {name} gia hạn",
+    "contractEnd": "Hợp đồng {name} kết thúc"
   },
   "invalidPerson": "Cần nhập tên",
   "personNotFound": "Không tìm thấy người này",
@@ -49,5 +54,19 @@
   },
   "invalidAvatar": "Ảnh không hợp lệ",
   "avatarInvalid": "Dùng PNG/WebP vuông không có siêu dữ liệu, tối đa 128×128 và 64 KB. Tải lên PNG/JPEG/WebP tối đa 8 MB và 40 megapixel.",
-  "avatarRosterFull": "Danh sách người đã đầy. Hãy xóa một ảnh đại diện trước."
+  "avatarRosterFull": "Danh sách người đã đầy. Hãy xóa một ảnh đại diện trước.",
+  "methodInUse": "Phương thức thanh toán này vẫn đang được dùng. Hãy chuyển tham chiếu sang phương thức khác hoặc xóa trống trước.",
+  "autobackup": {
+    "badEndpoint": "Endpoint không hợp lệ; phải bắt đầu bằng https:// hoặc http://",
+    "badBucket": "Tên bucket không hợp lệ",
+    "noCredentials": "Nhập Access Key ID và Secret Access Key",
+    "noLogin": "Nhập tên người dùng và mật khẩu",
+    "noPassphrase": "Hãy đặt cụm mật khẩu mã hóa",
+    "badKeep": "Số bản giữ lại phải từ 1 đến 365",
+    "notConfigured": "Chưa thiết lập sao lưu tự động",
+    "interrupted": "Lần sao lưu trước chưa hoàn tất",
+    "beforeRestoreFailed": "Sao lưu trước khi khôi phục thất bại; sổ không thay đổi: {error}"
+  },
+  "conflict": "Sổ vừa được thay đổi ở nơi khác. Hãy tải lại và thử lại.",
+  "duplicateId": "Mã gói đăng ký bị trùng khi nhập: {id}"
 }

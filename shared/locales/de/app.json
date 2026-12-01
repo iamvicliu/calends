@@ -8,11 +8,30 @@
     "calendar": "Kalender",
     "report": "Berichte",
     "wallet": "Wallet",
+    "files": "Dateien",
     "family": "Geteilte Abos",
     "behalf": "Für andere bezahlt",
     "assistant": "Assistent",
     "ai": "KI-Zugriff",
+    "more": "Mehr",
+    "label": "Hauptnavigation",
     "settings": "Einstellungen"
+  },
+  "navShort": {
+    "overview": "Start",
+    "list": "Abos",
+    "calendar": "Kalender",
+    "report": "Berichte",
+    "wallet": "Wallet",
+    "files": "Dateien",
+    "family": "Geteilt",
+    "behalf": "Auslagen",
+    "assistant": "KI",
+    "ai": "KI",
+    "settings": "Optionen",
+    "new": "Neu",
+    "theme": "Design",
+    "currency": "Währung"
   },
   "login": {
     "username": "Konto",
@@ -34,12 +53,6 @@
     "new": "Neu",
     "search": "Suchen",
     "upcoming": "Demnächst",
-    "today": "Heute",
-    "tomorrow": "Morgen",
-    "inDays": {
-      "one": "In {count} Tag",
-      "other": "In {count} Tagen"
-    },
     "theme": "Design",
     "themeHint": "Klicken zum Wechseln: Hell → Dunkel → System"
   },
@@ -82,5 +95,7 @@
     "months": "Voriger / nächster Monat (Jahr in Jahresansicht)",
     "today": "Zu heute wechseln",
     "hint": "Globale Einzeltasten sind beim Tippen und bei geöffneten Overlays ausgesetzt. Formulare lassen sich erst nach Schließen der Auswahl absenden. In Textbereichen fügt Enter einen Zeilenumbruch ein."
-  }
+  },
+  "crashed": "Auf dieser Seite ist ein Fehler aufgetreten. Zum Fortfahren neu laden.",
+  "reload": "Neu laden"
 }

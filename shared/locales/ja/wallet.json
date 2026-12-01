@@ -52,6 +52,7 @@
     "goTopup": "チャージ",
     "site": "Web サイト",
     "projection": "今後の請求",
+    "forfeit": "期限切れで失効",
     "linked": "紐づいたサブスク\n{count}",
     "none": "なし",
     "notes": "メモ"
@@ -64,7 +65,7 @@
     "save": "保存",
     "modeAdd": "チャージ",
     "modeSet": "実際の残高を設定",
-    "amount": "金額（{ccy}）",
+    "amount": "金額",
     "actual": "実際の残高",
     "estimate": "現在の推定",
     "after": "保存後",
@@ -84,12 +85,10 @@
   "editor": {
     "titleNew": "支払い方法を追加",
     "titleEdit": "支払い方法を編集",
-    "confirmDelete": "「{name}」を削除しますか？紐づいたサブスクの支払い方法は未設定になります。",
     "deleted": "削除しました",
     "delete": "削除",
     "cancel": "キャンセル",
     "saved": "保存しました",
-    "done": "完了",
     "newName": "新しい支払い方法",
     "name": "名前",
     "namePh": "三井住友カード、App Store トルコ…",
@@ -115,6 +114,11 @@
     "balance": "現在の残高",
     "optional": "任意",
     "asOf": "基準日",
+    "expires": "残高の有効期限",
+    "spentSince": "設定後に {spent} 引き落とし済み、現在約 {current} です。",
+    "spentForfeit": "設定後に {spent} 引き落とし済み、{date} に {forfeit} 失効し、現在約 {current} です。",
+    "nextCharge": "{date} の {name}（{amount}）もこの残高から引き落とされ、残りは {after} です。すでに引き落とし済みなら先に記録してください。",
+    "todayIncluded": "今日の {name}（{amount}）はこの残高に反映済みとして扱います。まだ引き落とされていない場合は、明日更新してください。",
     "lowAlert": "残高不足アラート",
     "lowAlertOpt": {
       "other": "{count}日前"
@@ -129,8 +133,16 @@
     "bank": "銀行アイコン",
     "none": "未設定（頭文字を表示）",
     "upload": "アップロード",
-    "linkBtn": "URL",
     "clear": "クリア",
     "wide": "横長ロゴ"
+  },
+  "delete": {
+    "title": "「{name}」を削除",
+    "usedBy": "{count} 件のサブスクがこの支払い方法を使っています。",
+    "usedInHistory": "ほかに {count} 件のサブスクの履歴で使われています。",
+    "isDefault": "新しいサブスクの既定の支払い方法です。",
+    "moveTo": "参照の移行先",
+    "clear": "クリア（支払い方法なし）",
+    "clearHint": "これを使うプランは支払い方法なしになります。これで記録した請求は各プランに従います。これを含む分割払いは分割されなくなります。"
   }
 }

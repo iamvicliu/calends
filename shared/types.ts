@@ -1,3 +1,4 @@
+import type { FileMeta } from './files.ts';
 import type { Prefs } from './prefs.ts';
 // 前端与 Worker 共用的数据模型。日期一律用 'YYYY-MM-DD' 字符串，按「日」计算，避免时区漂移。
 import { t } from './i18n.ts';
@@ -18,11 +19,13 @@ export interface Stop {
   date: string;
   /** 原已付服务期最后一天（含），停止之后的天数为已付未用 */
   paidThrough: string;
+  /** 暂停中停用时的暂停日：从这天起没有扣款，已付期也算到暂停前 */
+  pausedAt?: string;
   reason?: string;
 }
 
 export interface Payment {
-  /** 缺省同所属阶段币种；退款不得使用其他币种，卡上实退使用 settled */
+  /** 缺省同所属阶段币种；写了也必须等于阶段币种（新写入校验），卡上实扣、实退的其他币种使用 settled */
   currency?: string;
   date: string;
   amount: number;
@@ -30,6 +33,28 @@ export interface Payment {
   /** 缺省为正常扣款；refund 退款、adjust 补差（升级补差价等）、failed 扣款失败（不计入支出） */
   kind?: 'refund' | 'adjust' | 'failed';
   settled?: { amount: number; currency: string };
+  /** 这一笔单独用的支付方式；缺省为所属阶段的支付方式（偶尔换卡扣了一次时填） */
+  methodId?: string;
+  /** 资金拆分：一笔订单由多个来源合付（PayPal 168.05 + 余额 10.75）；金额为订阅币种，合计等于 amount；有它时不填 methodId */
+  funding?: FundingPart[];
+  /** 提前续费结清的那一期原到期日：下次扣款日因此顺延一期，删除这笔时据此恢复；记账时自动写入 */
+  serviceDate?: string;
+  /** 账单与缴费分开记时：这笔缴费结清的账单（账单扣款日）；缺省或有余额时按最早未缴的账单依次抵扣。只用于普通缴费 */
+  periods?: string[];
+}
+
+export interface FundingPart {
+  methodId: string;
+  amount: number;
+}
+
+/** 转让收付：二手买入时付给原主、卖出时收到的实际现金（正数），不是服务商扣款 */
+export interface Transfer {
+  kind: 'buy' | 'sell';
+  date: string;
+  amount: number;
+  currency: string;
+  note?: string;
 }
 
 export interface PricePoint {
@@ -54,8 +79,6 @@ export interface ShareMember {
   name: string;
   /** 每期应付金额，币种同订阅 */
   share: number;
-  /** 已付至（含）该日；为空表示从未收款 */
-  paidUntil?: string;
   /** 联系方式：渠道（Telegram、微信、邮箱…）+ 账号 / ID */
   contactVia?: string;
   contact?: string;
@@ -80,8 +103,16 @@ export interface ShareMember {
   firstPeriod?: 'prorate' | 'full' | 'free';
   /** 首期应收自定义金额（收费币种）；缺省按 firstPeriod 计算 */
   firstAmount?: number;
-  /** 收款记录 */
-  payments?: MemberPayment[];
+  /** 单独定价的期（期起始日 → 应收，收费币种），比如对齐车的节奏时截短的那期仍收整期；优先于首期方式与按天折算 */
+  periodDues?: { from: string; amount: number }[];
+  /** 收款节奏重新起算的日子：这天起新的一期，之前那期截到前一天（按天折算） */
+  restarts?: string[];
+  /** 加入期对齐用的收款基准日：车改过收款日后，已有成员留着原来的基准，历史各期不重切（缺省用车的基准日） */
+  anchor?: string;
+  /** 收款：每笔写明抵扣哪几期（各期起始日），期可以不连续 */
+  receipts?: Receipt[];
+  /** 免收：这几期不再收 */
+  waivers?: Waiver[];
   note?: string;
   /** 加入日；缺省为开始合租那天 */
   joined?: string;
@@ -98,15 +129,27 @@ export interface LeaveRefund {
   note?: string;
 }
 
-/** 合租成员的一笔收款：收了多少、覆盖到哪天 */
-export interface MemberPayment {
+/**
+ * 一笔收款：收到多少钱、抵扣哪几期。合租的期用起始日标识，代付的期用扣款日标识。
+ * 期可以不连续（收了第 1、3、5 期），也可以是还没到期的期（提前收）；金额按各期应收的比例分摊
+ */
+export interface Receipt {
+  id: string;
+  /** 收到的日期，按当天汇率折算 */
   date: string;
   amount: number;
   currency: string;
-  /** 这笔钱覆盖的起始日 */
-  from?: string;
-  /** 这笔钱付到（含）哪一天 */
-  until: string;
+  periods: string[];
+  note?: string;
+  /** 期初结清：开始记账之前就已收清，金额不详；这几期算结清，但不计入收到的钱 */
+  opening?: boolean;
+}
+
+/** 免收：这几期不再收，既不算欠款，也不算收到钱 */
+export interface Waiver {
+  id: string;
+  date: string;
+  periods: string[];
   note?: string;
 }
 
@@ -132,19 +175,12 @@ export interface Share {
   rule?: CarRule;
 }
 
-/** 代付的一期：卡上实扣多少（订阅币种），对方还了多少（币种可以不同，比如扣日元、收人民币） */
-export interface ProxyEntry {
-  /** 对应哪一期扣款（扣款日） */
+/** 代付某一期卡上的实际扣款：卡按自己的币种结算时与订阅价不同（订阅 JPY、Bybit 卡扣 USD）；没记的按订阅价 */
+export interface ProxyCharge {
+  /** 扣款日，即这一期的标识 */
   charge: string;
-  /** 卡上实际扣款金额，缺省按订阅价格 */
-  charged?: number;
-  /** 实扣币种：卡按自己的币种结算时与订阅币种不同（订阅 JPY、Bybit 卡扣 USD）；缺省同订阅 */
-  chargedCurrency?: string;
-  /** 收回的金额；为空表示还没收 */
-  received?: number;
-  receivedCurrency?: string;
-  /** 实际收到的日期，用于按当天汇率折算 */
-  receivedOn?: string;
+  amount?: number;
+  currency?: string;
   note?: string;
 }
 
@@ -159,12 +195,44 @@ export interface Proxy {
   contact?: string;
   /** 一句话备注，如「同事，月底转账」 */
   note?: string;
-  entries: ProxyEntry[];
+  /** 收回的钱：每笔写明抵扣哪几期（扣款日） */
+  receipts?: Receipt[];
+  /** 免收：这几期不再向对方收 */
+  waivers?: Waiver[];
+  /** 各期卡上的实际扣款 */
+  charged?: ProxyCharge[];
+}
+
+/** 业务数据的一个指标：名称、单位都由用户自由填写，不内置清单 */
+export interface Meter {
+  id: string;
+  /** 电量、里程、出站流量…… */
+  name: string;
+  /** 度、km、GB、次、升……；可为空字符串 */
+  unit: string;
+  /** 缺省为本期用量（直接填这一期用了多少）；reading 为累计读数（里程表、电表读数），本期用量 = 本次 − 上次 */
+  kind?: 'reading';
+  /** 关联别的订阅的指标：数值只存在来源订阅上，这里不存；名称、单位、类型是快照，显示以来源为准（meterView） */
+  link?: { subId: string; meterId: string };
+}
+
+/** 业务数据的一条记录：某个账期 / 记录日各指标的数值，可只填部分指标；与付款分开存 */
+export interface Reading {
+  id: string;
+  /** 账期或记录日 YYYY-MM-DD */
+  date: string;
+  /** meterId → 数值 */
+  values: Record<string, number>;
+  note?: string;
+  /** 只出现在 meterView 的只读副本里：累计读数在这条重新起算，这条本身没有用量。不写入账本 */
+  base?: boolean;
 }
 
 /** 头像底色：只存色名，显示时按主题取色 */
 export const PERSON_COLORS = ['blue', 'green', 'orange', 'pink', 'purple', 'teal', 'indigo', 'red'] as const;
 export type PersonColor = (typeof PERSON_COLORS)[number];
+/** 色盘自选的颜色：#rrggbb（小写） */
+export type CustomColor = `#${string}`;
 
 /** 名册里的一个人：同一位朋友在多个合租、代付里只记一次，改联系方式处处生效 */
 export interface Person {
@@ -173,7 +241,7 @@ export interface Person {
   contactVia?: string;
   contact?: string;
   note?: string;
-  color?: PersonColor;
+  color?: PersonColor | CustomColor;
   /** Private PNG/WebP data URL, square, at most 128px and 64 KiB. */
   avatar?: string;
   createdAt?: string;
@@ -186,12 +254,56 @@ export interface RenewalRule {
   cancelLeadDays: number;
 }
 
+/**
+ * 合同期：与付费周期分开的签约期限（如年险月付）。只用于展示与续约提醒，不影响扣款。
+ * start 是首个合同期的开始日（绝对日期，换套餐沿用）；期满按同一期限续约，renew 为 'none' 时期满即到期。
+ * noticeDays：续约（或到期）前几天提醒，缺省不提醒；与扣款提醒的 remindDays 互不影响。
+ */
+export interface Contract {
+  start: string;
+  term: Cycle;
+  renew?: 'none';
+  noticeDays?: number;
+}
+
 export interface RenewalRules {
+  /** 随阶段走的合同期 */
+  contract?: Contract;
   chargeLeadDays?: number;
   cancelLeadDays?: number;
   renewalHistory?: RenewalRule[];
   /** 旧 expires 的服务边界偏移，保留原扣款锚点。 */
   renewalOffsetDays?: number;
+}
+
+/**
+ * 关联到主订阅（如 Google AI Ultra 附赠 YouTube Premium、主方案的半价加购）。
+ * follow 缺省或为 true 时跟随主订阅的可用期（免费时显示周期也随主订阅）；follow 为 false 为独立周期，只保留归属关系。
+ * 仅一层：主订阅本身不能再关联别的订阅，也不能是代付。
+ */
+export interface BundleLink {
+  parentId: string;
+  /** 是否跟随主订阅：缺省 / true 为跟随，false 为独立周期 */
+  follow?: boolean;
+}
+
+/**
+ * 派生自父订阅的只读可用区间（不含父订阅身份，可安全用于内存解析与隐藏父订阅时的公开投影；私有写入禁止携带）。
+ */
+export interface ParentAvailability {
+  /** 父订阅有效覆盖日并集 [from, to]（两端含；to 缺省表示持续有效） */
+  spans: Array<{ from: string; to?: string }>;
+  /** 父订阅暂停区间 [from, to)（含 Stop.pausedAt 与当前生效的暂停，to 缺省表示暂停至今） */
+  pauses: Array<{ from: string; to?: string }>;
+  /** 父订阅在未知日期已停用 */
+  undatedStop?: 'cancel' | 'terminate';
+  /** 父订阅试用区间 [from, until) */
+  trial?: { from: string; until: string };
+  /** 父订阅整体结束原因（用于详情提示与提醒去重，不伪造子订阅的 Stop 记录） */
+  ended?:
+    { kind: 'stop'; date: string; stopKind: 'cancel' | 'terminate' } | { kind: 'end'; date: string } | { kind: 'undated'; stopKind: 'cancel' | 'terminate' };
+  /** 父订阅各阶段的周期区间（免费跟随权益按查询日取显示周期） */
+  cycles: Array<{ from: string; to?: string; cycle: Cycle }>;
 }
 
 /** 订阅的一个阶段：区域、币种、价格、周期、支付方式在阶段内不变（阶段内调价用 priceHistory） */
@@ -205,6 +317,8 @@ export interface Phase extends RenewalRules {
   price: number;
   currency: string;
   cycle: Cycle;
+  /** 付费方式：缺省为先付费；postpaid 为后付费，每期结束时按刚用完的那一期出账单 */
+  billing?: 'postpaid';
   methodId?: string;
   region?: string;
   priceHistory?: PricePoint[];
@@ -216,6 +330,12 @@ export interface Phase extends RenewalRules {
   note?: string;
   /** 只是打算（比如到期后可能改年付），还没确定；照常计入预测，界面上标「计划」，可一键确认或取消 */
   planned?: boolean;
+  /** 关联到主订阅（附赠或加购） */
+  bundle?: BundleLink;
+  /** 仅用于隐藏父订阅后的公开投影：标记此阶段为附赠免费权益，不推算 0 元扣款；不写入私有账本 */
+  included?: true;
+  /** 仅用于只读视图或隐藏父订阅后的公开投影：父订阅可用期；不写入私有账本 */
+  bundleAvail?: ParentAvailability;
 }
 
 export interface Subscription extends RenewalRules {
@@ -230,7 +350,15 @@ export interface Subscription extends RenewalRules {
   price: number;
   currency: string;
   cycle: Cycle;
+  /** 付费方式：缺省为先付费；postpaid 为后付费。有阶段时镜像最后一个阶段 */
+  billing?: 'postpaid';
+  /** 账单与缴费分开记：账单按周期生成，缴费单独记并分配到各期（合并、拆分、逾期、预缴）；缺省为出账即扣款 */
+  settlement?: 'separate';
+  /** 分开记时开始追踪的账单日：此前的账单视为已缴；缺省按最早一笔缴费推算 */
+  settledBefore?: string;
   start: string;
+  /** Import boundary: do not infer older charges without actual payment records. */
+  estimateFrom?: string;
   /** 修正服务开始日时保留的原计费起点；缺省使用 start */
   billingStart?: string;
   /** 最后服务日（含当天）：次日结束，不再产生预测扣款 */
@@ -240,6 +368,8 @@ export interface Subscription extends RenewalRules {
   /** 首个付费日；前一天为试用最后一天 */
   trialEnd?: string;
   pausedAt?: string;
+  /** 已结束的暂停：from（暂停日）起、to（恢复日）前不推算扣款；实际扣款记录不受影响 */
+  pauses?: Array<{ from: string; to: string }>;
   methodId?: string;
   /** App Store 区域等，例如 TR、NG */
   region?: string;
@@ -262,12 +392,23 @@ export interface Subscription extends RenewalRules {
   showOnPublic?: boolean;
   /** 实际扣款记录：有则以此为准（一次付多年、提前续费、促销价都能准确记录） */
   payments?: Payment[];
+  /** 转让收付（二手买入、卖出）；计入生命周期净成本与现金流，不计入 MRR、预测与扣款统计。公开页不下发 */
+  transfers?: Transfer[];
   /** 下次扣款日：之后的扣款从这一天按周期推算 */
   nextDue?: string;
   /** 首期优惠：until 之前的扣款按优惠价，例如首年 5 折 */
   intro?: { price: number; until: string };
   /** 赠送时长（如买一年送一年）：[from, until) 期间不扣款，之后从 until 起重新按周期扣 */
   bonus?: { from: string; until: string };
+  /** 关联到主订阅（附赠或加购）；有阶段时镜像最后一个阶段 */
+  bundle?: BundleLink;
+  /** 仅用于隐藏父订阅后的公开投影：标记为附赠免费权益；不写入私有账本 */
+  included?: true;
+  /** 仅用于只读视图或隐藏父订阅后的公开投影：父订阅可用期；不写入私有账本 */
+  bundleAvail?: ParentAvailability;
+  /** 业务数据：自定义指标与按期记录（用电、里程、流量……）；私密，公开页不下发。派生计算见 shared/meters.ts */
+  meters?: Meter[];
+  readings?: Reading[];
   /** 登录账号：邮箱、手机号或用户名（通信类就是手机号）。公开页不下发 */
   account?: string;
   notes?: string;
@@ -299,6 +440,8 @@ export interface PaymentMethod {
   /** 余额类账户才有：asOf 当天的余额 */
   balance?: number;
   balanceAsOf?: string;
+  /** 余额到期日（含当天）：之后剩下的余额作废，如话费余额；早于校准日的视为已失效不再计 */
+  balanceExpires?: string;
   last4?: string;
   color?: string;
   region?: string;
@@ -346,10 +489,42 @@ export interface Channel {
   config: Record<string, string>;
 }
 
+export interface PublicSectionConfig {
+  id: string;
+  hidden?: boolean;
+  /** 12 栏网格上的位置和大小，四个一起存；高度是下限，内容更高时卡片自动长高 */
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  /** 只有指标卡有：用哪个模板、显示哪些数据 */
+  metric?: PublicMetricCard;
+}
+
+export type PublicMetricTemplate = 'number' | 'trend' | 'compare' | 'share' | 'rows';
+export interface PublicMetricCard {
+  template: PublicMetricTemplate;
+  items: string[];
+}
+
+export interface PublicPageConfig {
+  browserTitle?: string;
+  bio?: string;
+  /** 公开页单独的头像；缺省用 Settings.avatar */
+  avatar?: string;
+  /** false：访客页不显示主题按钮；缺省显示 */
+  themeButton?: false;
+  /** false：画布上自由摆放，可以留空；缺省自动吸附。只影响编辑，不下发给访客 */
+  autoSnap?: false;
+  sections?: PublicSectionConfig[];
+}
+
 export interface Settings {
   baseCurrency: string;
   /** 收支金额显示方向符号；缺省开启，不影响标价、余额及对比差额 */
   signedAmounts?: boolean;
+  /** 盈亏配色：缺省绿盈红亏（收入、盈余、降价为绿）；red 为红盈绿亏 */
+  gainColor?: 'green' | 'red';
   /** 通知渠道；为空时沿用 notifyEmail 作为唯一的邮件渠道 */
   channels?: Channel[];
   /** 合租向成员收款的默认币种；缺省同本位币 */
@@ -370,6 +545,8 @@ export interface Settings {
   avatar?: string;
   /** 公开页标题（页头和浏览器页签）；缺省「名字的订阅」 */
   publicTitle?: string;
+  /** 公开页自定义；缺省时页面保持默认样子。规则见 shared/public-layout.ts */
+  publicPage?: PublicPageConfig;
   /** 侧边栏显示「即将扣款」，以及往后看多少天；缺省显示、45 天 */
   sidebarUpcoming?: boolean;
   /** 侧边栏「即将扣款」往后看几天；0 = 看到本月月底 */
@@ -420,12 +597,19 @@ export interface AppState {
   prefs?: Prefs;
   /** 匿名公开视图时为 true（已脱敏、只读） */
   readonly?: boolean;
+  /** 文件中心的元数据（不含内容）；公开页不下发 */
+  files?: FileMeta[];
+  /** 文件存储可用（Cloudflare 绑定了 FILES，或 Docker 数据目录） */
+  filesEnabled?: boolean;
 }
 
 export const BALANCE_KINDS: MethodKind[] = ['appstore', 'googleplay', 'giftcard', 'prepaid', 'phone', 'paypal', 'alipay', 'wechat', 'crypto'];
 
 /** 头像地址：没设置时用产品图标 */
 export const avatarOf = (s: Pick<Settings, 'avatar'>) => s.avatar || '/icons/logo.svg';
+
+/** 提前几天提醒的可选值：设置页的默认与订阅自己的提醒共用；-1 表示关闭 */
+export const REMIND_DAYS = [0, 1, 2, 3, 5, 7, 14, 30] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
   baseCurrency: 'USD',
@@ -444,3 +628,10 @@ export function channelsOf(s: Settings): Channel[] {
   if (s.channels) return s.channels;
   return s.notifyEmail ? [{ id: 'email', kind: 'email', name: t('core.channel.email'), enabled: true, config: { to: s.notifyEmail } }] : [];
 }
+
+/** 买断的合租只收一次：收费周期按 100 年算，避免无限长的周期让日期计算失效 */
+export const LIFETIME_BILL_MONTHS = 1200;
+
+/** 自定义收费周期最长 10 年（按月计） */
+export const MAX_BILL_MONTHS = 120;
+export const validBillMonths = (n: number) => Number.isInteger(n) && n >= 1 && n <= MAX_BILL_MONTHS;

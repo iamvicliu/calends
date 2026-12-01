@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "Bezahlt {amount}",
-    "receiptHint": "Wenn jemand zahlt, tippe neben dem Mitglied auf „Kassieren“",
-    "tabIn": "Erhalten {count}",
-    "tabOut": "Bezahlt {count}",
+    "receiptHint": "Wenn ein Mitglied zahlt, öffne seine Details und tippe auf „Zahlung erfassen“",
+    "tabIn": "{amount} ({count})",
+    "tabInShort": "Erhalten",
+    "tabOut": "{amount} ({count})",
+    "tabOutShort": "Bezahlt",
     "chargeDate": "Abgebucht am",
     "refund": "Erstattung",
     "noCharges": "Noch keine Abbuchungen",
@@ -21,19 +23,13 @@
     "amount": "Betrag",
     "expandAll": "Alle aufklappen",
     "collapseAll": "Alle zuklappen",
-    "groupSum": {
-      "one": "{count} Zahlung\n{amount}",
-      "other": "{count} Zahlungen\n{amount}"
-    },
     "fee": "Gebühr",
     "nextCollection": "Nächster Einzug",
-    "actions": "Aktionen",
     "status": "Zahlungsstatus",
     "period": "Aktueller Zeitraum",
     "range": "{from} – {until}",
     "rangeFrom": "Von",
     "rangeTo": "Bis",
-    "showAllPeriods": "Alle {count} Zeiträume anzeigen",
     "vacancy": "Freier Platz",
     "departed": "{count} ausgeschieden",
     "hidePersonal": "Persönliche Daten ausblenden",
@@ -42,7 +38,8 @@
     "addMember": "Mitglied hinzufügen",
     "vacancyTrack": "Derzeit frei",
     "copyFailed": "Bild konnte nicht kopiert werden",
-    "ownerFee": "Organisator"
+    "ownerFee": "Organisator",
+    "ledgerTitle": "Ein- und Auszahlungen"
   },
   "contact": {
     "via": {
@@ -84,11 +81,22 @@
     "account": "Mitgliedskonto",
     "accountPh": "E-Mail, Telefon, Benutzername oder ID bei {name}",
     "joined": "Beigetreten",
+    "tenure": "Dabei seit",
+    "joinDrop": {
+      "one": "{count} bezahlte oder erlassene Periode vor dem neuen Beitrittsdatum wird beim Speichern gelöscht.",
+      "other": "{count} bezahlte oder erlassene Perioden vor dem neuen Beitrittsdatum werden beim Speichern gelöscht."
+    },
+    "joinDropPaid": {
+      "one": "{count} bezahlte oder erlassene Periode vor dem neuen Beitrittsdatum ({amount} erhalten) wird beim Speichern gelöscht.",
+      "other": "{count} bezahlte oder erlassene Perioden vor dem neuen Beitrittsdatum ({amount} erhalten) werden beim Speichern gelöscht."
+    },
     "joinedPh": "Abo-Beginn ({date})",
     "notSet": "Nicht festgelegt",
     "left": "Ausgetreten",
     "leftPh": "Noch dabei",
     "feeGroup": "Gebühr",
+    "billMonths": "Intervall",
+    "monthsUnit": "Monate",
     "seg": {
       "m1": "Monatlich",
       "m3": "Vierteljährlich",
@@ -103,17 +111,16 @@
       "custom": {
         "one": "Jeden Monat",
         "other": "Alle {count} Monate"
-      }
+      },
+      "once": "Einmalig"
     },
     "feeCcyAria": "Währung",
     "exempt": "Zahlt nicht",
-    "other": "Sonstiges",
     "source": "Herkunft",
     "sourcePh": "Welche Gruppe / wer hat vermittelt",
     "payments": "Zahlungen\n{count}",
     "receivedTotal": "Insgesamt etwa {amount} erhalten",
     "paidUntil": "Bezahlt bis",
-    "paidUntilPh": "Noch keine Zahlungen",
     "payCover": "Erhalten am {date}\ndeckt {from}–{until}",
     "payCoverTo": "Erhalten am {date}\ndeckt bis {until}",
     "copyAria": "Für andere Mitglieder kopieren",
@@ -149,6 +156,8 @@
     },
     "firstPeriod": "Erster Zeitraum",
     "firstAmount": "Betrag im ersten Zeitraum",
+    "bridge": "Übergangszeitraum",
+    "bridgeAmount": "Betrag Übergang",
     "firstMode": {
       "prorate": "Tageweise anteilig",
       "full": "Voller Zeitraum",
@@ -156,14 +165,23 @@
     },
     "collectionSchedule": "Einzugstermine: jährlich {dates}",
     "coverAligned": "Endet an der gemeinsamen Zeitraumgrenze",
-    "recordNext": "Zahlung erfassen\n{amount}",
     "collectionAnchor": "Gemeinsamer Einzugsbeginn",
-    "firstSummary": "Erster Zeitraum {from}–{until}\n{mode} {amount}",
     "accountEmpty": "Kein Konto eingetragen",
     "editAccount": "Mitgliedskonto bearbeiten",
     "copyAccount": "Konto kopieren",
     "toastPayEdited": "Zahlung aktualisiert",
-    "editPayAria": "Diese Zahlung bearbeiten"
+    "editPayAria": "Diese Zahlung bearbeiten",
+    "seatGroup": "Beitritt & Austritt",
+    "firstPayToggle": "Erste Zahlung bereits erhalten",
+    "pickPerson": "Aus Personen wählen",
+    "accountHere": "Konto",
+    "accountPhShort": "E-Mail / Telefon / Benutzername",
+    "unlinkPerson": "Verknüpfung lösen",
+    "namePickPh": "Namen eingeben oder Person wählen",
+    "collectDay": "Abrechnungstag",
+    "collectDayCar": "Wie Abo",
+    "collectDayOwn": "Ab Beitritt",
+    "nextCollect": "Nächste Zahlung {date}"
   },
   "pool": {
     "seatsFree": "{count} frei",
@@ -177,8 +195,8 @@
       "none": "Keine passenden Gruppen"
     },
     "title": "Geteilte Abos",
-    "netGain": "Nettogewinn pro Jahr",
-    "netCost": "Nettokosten pro Jahr",
+    "netGain": "Gewinn/Verlust des gemeinsamen Abos pro Jahr",
+    "netCost": "Gewinn/Verlust des gemeinsamen Abos pro Jahr",
     "yearIncome": "Mitglieder zahlen {amount}/Jahr",
     "owed": "Einzufordern",
     "owedSub": {
@@ -208,7 +226,6 @@
     "unnamed": "Ohne Namen",
     "leftOn": "Ausgetreten am {date}",
     "exemptNote": "Belegt einen Platz, zahlt nicht",
-    "paidUntil": "Bezahlt bis {date}",
     "noPay": "Noch keine Zahlungen",
     "paymentsN": {
       "one": "{count} Zahlung",
@@ -225,7 +242,8 @@
       "custom": {
         "one": "{fee} jeden {count}. Monat",
         "other": "{fee} alle {count} Monate"
-      }
+      },
+      "once": "{fee} einmalig"
     },
     "collect": "Einfordern",
     "joinedGroup": "Abos, bei denen ich dabei bin",
@@ -234,7 +252,13 @@
     "maybeGroup": "Evtl. geteilt",
     "convert": "Als geteilt markieren",
     "dueOn": "Fällig {date}",
-    "nextDueOn": "Nächste Fälligkeit {date}"
+    "nextDueOn": "Nächste Fälligkeit {date}",
+    "members": "Mitglieder",
+    "incomeShort": "Einnahmen {amount}",
+    "status": "Status",
+    "countNote": "Mitglieder {members}, freie Plätze {free}",
+    "yearPnl": "Gewinn/Verlust dieses Jahr",
+    "totalPnl": "Gewinn/Verlust gesamt"
   },
   "convert": {
     "title": "„{name}“ teilen",
@@ -248,13 +272,17 @@
     "footMember": "Als Mitglied ist der Preis das, was du dem Organisator pro Zeitraum zahlst.",
     "seats": "Plätze gesamt (inkl. dir)",
     "owner": "Organisator",
-    "ownerPh": "An wen du zahlst"
+    "ownerPh": "An wen du zahlst",
+    "seatUnit": {
+      "one": "Platz",
+      "other": "Plätze"
+    }
   },
   "facts": {
     "cost": "Kosten / Jahr",
     "income": "Einnahmen / Jahr",
     "loss": "Verlust / Jahr",
-    "profit": "Gewinn / Jahr",
+    "profit": "Gewinn/Verlust pro Jahr",
     "since": "Seit {month}",
     "actual": "Gezahlt {paid}\nErhalten {received}\n{result}",
     "gain": "Plus {amount}",
@@ -264,56 +292,65 @@
     "yearIncome": "Einnahmen pro Jahr"
   },
   "collect": {
-    "title": "Zahlung erfassen\n{name}",
     "next": "Nächste Einnahme {date}",
-    "editMember": "Bearbeiten",
+    "editFee": "Gebühr bearbeiten",
     "until": "Gedeckt bis",
-    "covers": "Zahlung deckt {from} – {until}",
-    "changeFee": "Gebühr ändern",
-    "lastPayment": "Letzte Zahlung",
-    "adjustFee": "Gebühr anpassen",
     "feeFrom": "Gültig ab",
     "feeHelp": "Der Beginn des abgedeckten Zeitraums bestimmt den Tarif für den gesamten Zeitraum. Gespeicherte Zahlungen bleiben unverändert.",
     "viewSub": "Details ansehen",
-    "editTitle": "Zahlung bearbeiten\n{name}"
+    "period": "Zeitraum",
+    "due": "Fällig in diesem Zeitraum",
+    "actual": "Erhaltener Betrag",
+    "nextPeriod": "Nächster Zeitraum",
+    "adjustPaid": "Anpassen",
+    "periodPaid": "Bezahlt",
+    "periods": "Zeiträume",
+    "periodUnit": {
+      "one": "Zeitraum",
+      "other": "Zeiträume"
+    },
+    "owedTotal": "Insgesamt offen",
+    "owedTotalValue": "{count} Zeiträume, {amount}",
+    "firstOwed": "Frühester offener Zeitraum"
   },
   "rule": {
     "title": "Gebühr",
+    "mode": "Abrechnung",
     "follow": "Wie Abo",
     "custom": "Eigen",
     "followValue": "{rule} (Abo-Regel)",
-    "sheetTitle": "Gebühr",
-    "from": "Gültig ab",
-    "anchor": "Einzugsstichtag",
-    "applyNote": "{count} Mitglieder mit Abo-Regel wechseln ab dem Stichtag; eigene Regeln und frühere Zahlungen bleiben unverändert."
+    "sheetTitle": "Gebühr und Plätze",
+    "applyNote": {
+      "one": "{count} Mitglied, das dem Abo folgt, zahlt ab der nächsten Zahlung den neuen Betrag; individuelle Beiträge und erfasste Zahlungen bleiben unverändert.",
+      "other": "{count} Mitglieder, die dem Abo folgen, zahlen ab der nächsten Zahlung den neuen Betrag; individuelle Beiträge und erfasste Zahlungen bleiben unverändert."
+    },
+    "followNote": "Wird zum Tarif des Plans berechnet und ändert sich mit ihm."
   },
   "quick": {
-    "more": "Weitere Angaben",
-    "paid": "Bezahlt bis",
-    "paidFrom": "Zeitraum ab",
-    "paidTo": "Zeitraum bis",
     "late": {
       "one": "{count} Tag überfällig",
       "other": "{count} Tage überfällig"
     },
     "owe": "{amount} offen\nseit {date}",
-    "settled": "Beglichen\nnächste Fälligkeit {date}"
+    "settled": "Beglichen\nnächste Fälligkeit {date}",
+    "backCollect": "Zahlung erfassen"
   },
   "strip": {
-    "yearNet": "Netto pro Jahr",
+    "yearNet": "Gewinn/Verlust pro Jahr",
     "costIncome": "Kosten {cost}\nEinnahmen {income}",
     "noneOwed": "Niemand im Rückstand",
     "since": "Seit {date}",
     "profit": "Gewinn / Verlust",
-    "annualApprox": "Etwa {amount} pro Jahr",
     "paid": "Gezahlt",
-    "received": "Erhalten"
+    "received": "Erhalten",
+    "thisYear": "Dieses Jahr {amount}"
   },
   "timeline": {
     "paid": "Bezahlt",
     "due": "Offen",
     "future": "Nächster Zeitraum",
-    "unused": "Bezahlt, ungenutzt"
+    "unused": "Bezahlt, ungenutzt",
+    "waived": "Erlassen"
   },
   "refund": {
     "title": "Erstattung beim Austritt",
@@ -323,8 +360,13 @@
   },
   "sort": {
     "owed": "Offener Betrag",
-    "net": "Jährlicher Saldo",
-    "received": "Bisher erhalten",
+    "received": "Insgesamt erhalten",
     "lastPaid": "Letzte Zahlung"
+  },
+  "costChange": {
+    "title": "Die Kosten haben sich geändert. Beitrag anpassen?",
+    "price": "Abo-Preis",
+    "since": "Ab {date}",
+    "adjust": "Beitrag anpassen"
   }
 }

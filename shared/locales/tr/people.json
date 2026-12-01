@@ -10,10 +10,10 @@
       "other": "{count} kişi borçlu"
     },
     "allSettled": "Herkes ödeşti",
-    "received": "Şimdiye kadar tahsil",
+    "received": "Toplam alınan",
     "receivedSub": "Ortak planlar ve başkaları için ödemeler",
     "count": "Kişi",
-    "countSub": "Ortak: {share}\nBaşkası için: {proxy}"
+    "countSub": "Ortak: {share}, Başkası için: {proxy}"
   },
   "empty": {
     "title": "Henüz kimse yok",
@@ -32,19 +32,17 @@
     "proxy": "Başkası için"
   },
   "item": {
-    "paidUntil": "{date} tarihine kadar ödendi",
     "noPay": "Henüz ödeme yok",
     "owedPeriods": {
       "one": "{count} dönem borç",
       "other": "{count} dönem borç"
     },
     "left": "Ayrıldı",
-    "ended": "Durduruldu",
-    "received": "Alınan {amount}"
+    "ended": "Durduruldu"
   },
   "sheet": {
     "owed": "Alacak",
-    "received": "Şimdiye kadar ödenen",
+    "received": "Toplam alınan",
     "last": "Son ödeme",
     "in": {
       "one": "{count} planda",
@@ -54,16 +52,15 @@
     "profile": "Profil",
     "notePh": "ör. iş arkadaşı, ay sonu öder",
     "color": "Renk",
+    "customColor": "Özel renk",
     "syncFoot": {
       "one": "Ad ve iletişim değişiklikleri {count} yerin tümüne uygulanır.",
       "other": "Ad ve iletişim değişiklikleri {count} yerin tümüne uygulanır."
     },
     "merge": "Birleştir",
     "mergePick": "Seç…",
-    "mergeFoot": "Aynı kişi iki kez mi kaydedildi? Birleştirince planlar ve ödemeler bir araya gelir.",
     "mergeConfirm": "“{from}” kişisi “{into}” ile birleştirilsin mi? {from} kişisinin tüm planları ve ödemeleri {into} kişisine geçer; ad ve iletişim {into} kişisinden alınır.",
     "merged": "{name} ile birleştirildi",
-    "confirmDelete": "“{name}” silinsin mi?",
     "accountMissing": "Bu üyelik artık yok. Kişi ayrıntılarını yeniden açın."
   },
   "pick": {
@@ -72,19 +69,21 @@
   },
   "field": {
     "person": "Kişi",
-    "syncFoot": {
-      "one": "{count} yerde daha var; ad ve iletişim değişiklikleri oraya da uygulanır.",
-      "other": "{count} yerde daha var; ad ve iletişim değişiklikleri oraya da uygulanır."
-    }
+    "editProfile": "Kişiyi düzenle",
+    "noContact": "İletişim yok"
   },
   "avatar": {
+    "label": "Avatar",
     "change": "Avatarı değiştir",
     "help": "PNG, JPEG veya WebP görselini tıklayın, bırakın veya yapıştırın (en fazla 8 MB).",
     "remove": "Avatarı kaldır",
-    "removeConfirm": "Bu avatar kaldırılsın mı? Uygulamak için kaydedin.",
     "fallbackColor": "Yedek renk"
   },
   "list": {
     "none": "Eşleşen kişi yok"
+  },
+  "add": {
+    "saved": "Kişi eklendi",
+    "exists": "“{name}” zaten var"
   }
 }

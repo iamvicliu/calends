@@ -1,10 +1,16 @@
 {
+  "currency": {
+    "SLE": "塞拉利昂新利昂",
+    "XCG": "加勒比盾",
+    "ZWG": "津巴布韦金元"
+  },
   "bill": {
     "m1": "按月",
     "m3": "按季",
     "m6": "按半年",
     "m12": "按年",
-    "custom": "按 {count} 个月"
+    "custom": "按 {count} 个月",
+    "once": "一次性"
   },
   "cycle": {
     "lifetime": "买断",
@@ -28,22 +34,40 @@
   "subError": {
     "name": "名称不能为空",
     "price": "价格无效",
+    "paymentCurrency": "扣款币种必须与所属方案的币种一致",
     "start": "开始日期无效",
     "cycle": "周期无效",
     "refundAmount": "退款金额须为正数，币种须有效",
-    "refundDate": "请先设置退出日，退款日期不能早于加入日"
+    "refundDate": "请先设置退出日期，退款日期不能早于加入日期",
+    "funding": "资金拆分无效：至少两个不同的支付方式，金额不为零，且这一笔不能同时另记单独的支付方式",
+    "fundingSum": "拆分金额合计必须等于这一笔的金额",
+    "transfer": "转让记录无效：类型、日期、大于 0 的金额和币种都要填对",
+    "meter": "用量指标无效：每个指标需要唯一的 id 和名称",
+    "reading": "用量记录无效：每条需要唯一的 id、有效日期和数值",
+    "meterLink": "关联的指标不存在，或它本身也是关联来的",
+    "meterLinkUsed": "“{meter}”正被“{name}”关联，先在那边取消关联",
+    "readingMeter": "用量记录引用了未定义的指标",
+    "bundle": "关联订阅信息无效",
+    "bundleLink": "关联的主订阅不存在、是代付订阅，或它本身已关联其他订阅",
+    "bundleProxy": "代付订阅不能关联到主订阅",
+    "bundleUsed": "正被 {names} 关联，请先在那边取消关联",
+    "bundleHistory": "关联会改掉之前的扣款或服务期，请在「历程与变更 → 换方案」里从关联日开始关联",
+    "bonus": "赠送结束日期必须晚于开始日期"
   },
   "phase": {
     "switchTooEarly": "生效日期要晚于当前阶段的开始日期",
+    "resumeNeedsStopDate": "请先填写实际停用日期并保存，再续订",
     "resumeTooEarly": "续订日期不能早于上次结束的日期",
     "prependTooLate": "补的这段要早于订阅的开始日期",
     "prependUntil": "补的这段的结束日期要在它开始之后、原来的开始日期之前",
     "priceOutOfRange": "调价日期不在任何阶段内",
     "keepTooEarly": "继续使用的截止日期要晚于生效日期",
     "endTooEarly": "结束日期要晚于这一阶段的开始日期",
+    "endOnNextStart": "结束日期是服务的最后一天，不能和下一阶段的开始日期相同；要接上下一阶段，请留空或填前一天",
     "startOrder": "开始日必须晚于上一段开始日、早于下一段开始日。",
     "priceDuplicate": "该日期已有价格记录",
-    "priceInitial": "起始价不可删除"
+    "priceInitial": "起始价不可删除",
+    "upgradeUnavailable": "这次切换不能抵扣旧套餐：需要已生效、同币种、先付费，旧套餐当期还有没用完的天数；保持原扣款日还要周期不变"
   },
   "event": {
     "label": "{region}{price}/{per}",
@@ -75,7 +99,9 @@
     },
     "balance": {
       "title": "{name} 余额撑不到 {date}",
-      "body": "{sub} 需要 {need}，当前约 {current}。"
+      "body": "{sub} 需要 {need}，到时只剩 {current}。",
+      "bodyOver": "{sub} 需要 {need}，余额已是 {current}。",
+      "bodyToday": "扣掉今天的 {sub}（{need}）后，余额是 {current}。"
     },
     "fx": {
       "title": "{pct}% 的支出以外币计价",
@@ -147,7 +173,6 @@
     "refundAmount": "退款金额",
     "refundDate": "退款日期",
     "reason": "原因（可选）",
-    "currencyHint": "退款币种固定为订阅币种 {currency}，卡上实退可另填币种和金额。",
     "refunded": "已退款 {money}",
     "partial": "部分退款 {money}",
     "unrefunded": "未退款\n损失 {money}",
@@ -171,11 +196,80 @@
     "title": "续费规则",
     "chargeLeadDays": "提前扣款",
     "cancelLeadDays": "需提前取消",
+    "nextDue": "下次扣款日",
     "hint": "域名等服务常在到期前自动扣款；Apple 等订阅需在扣款前取消。只影响扣款日与取消截止日，服务账期不变。",
     "cancelBy": "最晚取消日",
     "invalid": "请输入 0 至 3660 的整数天数。",
     "tooLate": "本期已过取消截止，下一期仍会扣款",
     "cancelReminder": "请在 {date} 前取消，避免下一期扣款。",
     "none": "不需要"
+  },
+  "contract": {
+    "title": "合同期",
+    "term": "合同期限",
+    "start": "合同开始",
+    "renews": "期满自动续约",
+    "noticeDays": "续约提醒",
+    "noticeOff": "不提醒",
+    "off": "无",
+    "renewsOn": "合同 {date} 续约",
+    "endsOn": "合同 {date} 到期",
+    "renewNotice": "续约提醒",
+    "endNotice": "到期提醒",
+    "renewed": "合同续约",
+    "renewing": "合同续约",
+    "ended": "合同到期",
+    "ending": "合同到期",
+    "invalid": "合同期无效：需要开始日期，且不能短于付费周期。"
+  },
+  "import": {
+    "invalid": "无法将此文件读取为订阅数据。",
+    "tooLarge": "请选择不超过 32 MB 的文件。",
+    "pending": "此备份包含尚未写入数据库的更改，请先生成一致的数据库备份。",
+    "currency": "请选择币种，原文件的符号有歧义或币种不受支持。",
+    "cycle": "请选择有效的计费周期。",
+    "price": "请输入有效的非负金额。",
+    "date": "请输入有效日期。",
+    "selectUser": "请选择备份中的一个账号。",
+    "payers": "付款人",
+    "unknownStart": "原开始日期未知，从所选日期开始记账。",
+    "manual": "原记录为手动续费，按暂停状态导入。",
+    "reviewRequired": "请通过「导入数据」打开此文件并核对字段。",
+    "badDate": "原{field}「{value}」格式无法识别，未导入",
+    "nextDue": "下次扣款日",
+    "end": "结束日"
+  },
+  "fxIncomplete": "部分金额缺少汇率无法折算，这里的结果不完整。",
+  "fxUnconverted": "未折算：{amount}",
+  "fxOther": "等 {count} 种币种",
+  "paymentKind": {
+    "refund": "退款",
+    "adjust": "补差",
+    "failed": "失败"
+  },
+  "file": {
+    "charge": "扣款",
+    "bill": "账单",
+    "paid": "缴费",
+    "sub": "资料",
+    "contractTerm": "合同 {from} 至 {until}",
+    "contractOn": "合同 {date}",
+    "deleted": "已删除",
+    "badAnchor": "文件的关联方式无效。",
+    "noSub": "找不到要关联的订阅。",
+    "badType": "只支持 PDF、PNG、JPEG、WebP 文件。",
+    "tooLarge": "文件超过 10 MB。",
+    "empty": "文件是空的。",
+    "full": "文件空间已满（上限 {mb} MB）。",
+    "notFound": "文件不存在。",
+    "missing": "文件缺失",
+    "noStorage": "未启用文件存储。",
+    "linkExpired": "上传链接已失效。",
+    "carpoolReceipt": "合租收款",
+    "proxyReceipt": "代付收款",
+    "receipt": "收款凭证",
+    "memberFallback": "成员",
+    "proxyFallback": "代付对象",
+    "noReceipt": "找不到要关联的收款记录。"
   }
 }

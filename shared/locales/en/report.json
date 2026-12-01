@@ -1,6 +1,14 @@
 {
   "title": "Report",
   "shareReview": "Share {year} in review",
+  "shareAll": "Share all-time review",
+  "pick": {
+    "label": "Choose year",
+    "all": "All",
+    "year": "{year}",
+    "prev": "Previous",
+    "next": "Next"
+  },
   "perMonth": "{amount}/mo",
   "per": {
     "day": "day",
@@ -22,18 +30,30 @@
     "year": "{year}"
   },
   "hero": {
-    "label": "Monthly subscription spend",
-    "vsLastMonth": "vs. end of last month",
-    "yearAgo": "{amount} a year ago",
-    "annual": "Per year",
-    "perDay": "Per day",
-    "active": "Active",
-    "recover": "Recovered from sharing/mo",
-    "fxHist": "Rates then",
-    "fxNow": "Today's rates",
-    "range1": "1Y",
-    "range3": "3Y",
-    "rangeAll": "All"
+    "label": "Full-year subscription spend",
+    "tip": "Month {month}\nRunning total {total}",
+    "tipNow": "Month {month}, Pending charges {pending}\nRunning total {total}",
+    "avg": "Monthly avg",
+    "peak": "Peak month",
+    "peakAt": "Peak in {when}"
+  },
+  "all": {
+    "label": "All-time subscription spend",
+    "since": "Since {date}",
+    "last12": "Last 12 months",
+    "avg": "Yearly avg",
+    "peak": "Peak year",
+    "subs": "Subscriptions",
+    "detail": "All-time breakdown"
+  },
+  "tenure": {
+    "title": "How long subscriptions last",
+    "active": "Active, avg so far",
+    "stopped": "Stopped, avg kept",
+    "quick": "Quick stops",
+    "peak": "Most at once",
+    "longest": "Longest held",
+    "count": "Active subscriptions"
   },
   "wf": {
     "vsFrom": "vs. {amount} at last month-end",
@@ -46,7 +66,7 @@
     "added": "New",
     "expansion": "Price up",
     "contraction": "Price down",
-    "churned": "Cancelled",
+    "churned": "Stopped",
     "now": "Now",
     "monthEnd": "Month end",
     "empty": "No new, cancelled, or repriced subscriptions this month.",
@@ -68,14 +88,12 @@
     "legendAccrual": "Cost spread per month",
     "forecast": "\nForecast",
     "tip": "Charged {cash}\nCost {cost}",
+    "open": "\nOpen this month in the calendar",
+    "openYear": "\nOpen this year in the calendar",
     "prepaidItem": "{name}\n{amount}\nuntil {until}",
     "prepaid": "Prepaid value",
     "prepaidSub": "{count} paid, not used up",
-    "savedItem": "{name}\n{amount}\nsince {since}",
-    "saved": "Less per month from cancelling",
-    "savedSub": "{count} cancelled",
     "next90": "Due in the next 90 days",
-    "peak": "Peak in {month}\n{amount}",
     "fullPaidHint": "Full amount paid, including advances for members"
   },
   "comp": {
@@ -92,6 +110,10 @@
     "groupTip": {
       "one": "{name}\n{count} item\n{amount}/mo",
       "other": "{name}\n{count} items\n{amount}/mo"
+    },
+    "groupTipAll": {
+      "one": "{name}\n{count} item\n{amount}",
+      "other": "{name}\n{count} items\n{amount}"
     }
   },
   "topup": {
@@ -134,13 +156,47 @@
   },
   "stops": {
     "title": "Cancellations & terminations",
-    "saved": "Saved",
     "loss": "Unrefunded loss",
-    "savedHint": "Estimated renewals avoided since cancellation, through today",
-    "lossHint": "Paid for service that ended early and was not refunded",
-    "basis": "All history\nMy share; savings at current FX, unrefunded loss at stop-date FX.",
-    "details": "Unrefunded loss details",
-    "empty": "No unrefunded loss.",
     "cancel": "Voluntary early cancellation"
+  },
+  "year": {
+    "title": "Year breakdown",
+    "vsLast": "vs same period last year",
+    "vsPrev": "vs. previous year",
+    "count": {
+      "one": "{count} item",
+      "other": "{count} items"
+    },
+    "added": "New",
+    "stopped": "Stopped",
+    "up": "More",
+    "down": "Less",
+    "carpoolGain": "Shared plans profit",
+    "carpoolLoss": "Shared plans loss",
+    "carpoolEven": "Shared plans even",
+    "carpoolNet": "Shared plans net",
+    "proxyGain": "Paid for others profit",
+    "proxyLoss": "Paid for others loss",
+    "proxyEven": "Paid for others even",
+    "proxyNet": "Paid for others net",
+    "empty": "Level with the same period last year."
+  },
+  "daily": {
+    "title": "Day by day",
+    "flat": "Grid",
+    "bars": "3D"
+  },
+  "region": {
+    "title": "Subscription regions"
+  },
+  "flow": {
+    "title": "Money flow",
+    "showPercent": "Show percentages",
+    "showAmount": "Show amounts"
+  },
+  "profile": {
+    "title": "Spending mix",
+    "recent": "Last 12 months",
+    "before": "Previous 12 months"
   }
 }

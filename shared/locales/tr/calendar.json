@@ -17,7 +17,6 @@
   "charged": "Ödendi",
   "monthTotal": "{month} ödemeleri",
   "count": "{count} ödeme",
-  "pending": "Bekleyen",
   "monthAll": "Tüm ödemeler\n{month}",
   "noneMonth": "Bu ay ödeme yok",
   "day": "{day}",
@@ -27,5 +26,6 @@
   },
   "pickDay": "Ödemeleri görmek için bir tarih seçin",
   "nextCharge": "Sonraki ödeme\n{date}",
-  "expandReport": "Tam raporu aç"
+  "expandReport": "Tam raporu aç",
+  "nextBill": "Sonraki fatura\n{date}"
 }

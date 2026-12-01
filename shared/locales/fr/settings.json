@@ -23,12 +23,17 @@
     "startPageAria": "Page d’accueil",
     "baseCurrency": "Devise de référence",
     "signedAmounts": "Signes des entrées et sorties",
-    "signedAmountsSub": "Afficher − pour les dépenses et + pour les remboursements et encaissements",
+    "gainColor": "Couleurs gains/pertes",
+    "gainGreen": "Vert gain, rouge perte",
+    "gainRed": "Rouge gain, vert perte",
     "timezone": "Fuseau horaire",
     "weekStart": "Début de semaine",
     "weekStartAria": "Premier jour de la semaine",
     "monday": "Lundi",
-    "sunday": "Dimanche"
+    "sunday": "Dimanche",
+    "telemetry": "Statistiques d’utilisation anonymes",
+    "telemetryForcedOff": "Désactivées pour cette installation",
+    "telemetryNote": "Seuls l’usage et la version sont comptés. Vos abonnements, montants et données du registre ne sont jamais collectés."
   },
   "sidebar": {
     "thisMonth": "Ce mois-ci",
@@ -42,6 +47,7 @@
     "title": "Rappels",
     "lead": "Me rappeler",
     "sameDay": "Le jour même",
+    "never": "Jamais",
     "hour": "Heure d’envoi",
     "monthly": "Aperçu mensuel le 1er",
     "test": "Envoyer un rappel de test à tous les canaux",
@@ -49,7 +55,8 @@
     "channelError": "{channel} : {error}",
     "errorSep": " ; ",
     "testSent": "Rappel de test envoyé",
-    "preview": "Aperçu des rappels du jour"
+    "preview": "Aperçu des rappels du jour",
+    "log": "Journal des envois"
   },
   "today": {
     "recent": "Envois récents",
@@ -113,7 +120,7 @@
   },
   "data": {
     "title": "Données",
-    "importCsv": "Importer un CSV",
+    "importCsv": "Importer des données",
     "restore": "Restaurer une sauvegarde",
     "exportCsv": "Exporter en CSV",
     "backup": "Exporter une sauvegarde complète"
@@ -131,7 +138,9 @@
     },
     "time": "Sauvegardé le",
     "format": "Format",
-    "legacy": "Ancienne sauvegarde : abonnements et moyens de paiement uniquement"
+    "legacy": "Ancienne sauvegarde : abonnements et moyens de paiement uniquement",
+    "unlock": "Déverrouiller",
+    "wrongPassphrase": "Phrase secrète incorrecte"
   },
   "import": {
     "title": {
@@ -144,7 +153,17 @@
     "mergeDone": "Importé (fusionné)",
     "merge": "Ajouter à l’existant",
     "newMethods": "De nouveaux moyens de paiement seront créés : {names}",
-    "sep": ", "
+    "sep": ", ",
+    "history": "Les paiements sont estimés à partir de l’import. L’historique antérieur n’est pas reconstitué.",
+    "owner": "Compte dans la sauvegarde",
+    "choose": "Choisir…",
+    "independent": "Les abonnements homonymes restent séparés.",
+    "include": "Inclure",
+    "every": "Tous les",
+    "next": "Prochain paiement",
+    "paused": "Importé en pause ; vérifiez avant de reprendre.",
+    "reading": "Lecture du fichier…",
+    "formats": "CSV, sauvegarde ZIP ou base SQLite"
   },
   "channels": {
     "title": {
@@ -157,7 +176,6 @@
     "testSent": "Message de test envoyé",
     "add": "Ajouter un canal",
     "addKind": "Ajouter {name}",
-    "confirmDelete": "Supprimer le canal « {name} » ?",
     "delete": "Supprimer",
     "save": "Enregistrer",
     "fillField": "Veuillez saisir {field}",
@@ -241,12 +259,10 @@
     "signedInPassword": "Connecté avec un mot de passe le {time}",
     "revoke": "Déconnecter",
     "revoked": "Déconnecté",
-    "passkeyFoot": "Avec une clé d’accès, connectez-vous avec Face ID, Touch ID ou le code de votre appareil, sans mot de passe.",
-    "passkeyUnsupported": "Ce navigateur ne prend pas en charge les clés d’accès.",
     "lastUsed": "Dernière utilisation {time}",
     "addedAt": "Ajoutée {time}",
-    "confirmRemovePasskey": "Supprimer la clé d’accès « {name} » ?",
     "remove": "Supprimer",
+    "rename": "Renommer",
     "removed": "Supprimée",
     "addPasskey": "Ajouter une clé d’accès",
     "alreadyBound": "Cet appareil a déjà une clé d’accès",
@@ -256,7 +272,6 @@
       "one": "Appareil connecté\n{count}",
       "other": "Appareils connectés\n{count}"
     },
-    "devicesFoot": "Une fois la limite atteinte, l’appareil inactif depuis le plus longtemps est déconnecté automatiquement. Les lieux sont estimés à partir de l’IP et peuvent être imprécis.",
     "maxSessions": "Appareils connectés max.",
     "maxSessionsSaved": {
       "one": "Jusqu’à {count} appareil",
@@ -275,7 +290,6 @@
     "passwordFoot": "8 caractères minimum. Le changer déconnecte tous les appareils sauf celui-ci.",
     "currentPassword": "Mot de passe actuel",
     "newPassword": "Nouveau mot de passe",
-    "minLength": "8 caractères minimum",
     "confirmPassword": "Confirmer le nouveau mot de passe"
   },
   "cat": {
@@ -304,7 +318,6 @@
       "one": "Déplacer son abonnement vers",
       "other": "Déplacer ses {count} abonnements vers"
     },
-    "confirmDelete": "Supprimer « {name} » ?",
     "dragHandle": "Faire glisser pour réordonner",
     "toast": {
       "created": "Catégorie ajoutée",
@@ -332,5 +345,182 @@
       "travel": "Voyage",
       "people": "Personnes et études"
     }
+  },
+  "publicPage": {
+    "title": "Modifier la page publique",
+    "access": "Accès public",
+    "back": "Retour aux réglages",
+    "reset": "Rétablir par défaut",
+    "leave": "Des modifications ne sont pas enregistrées. Quitter quand même ?",
+    "leaveOk": "Quitter",
+    "head": "En-tête",
+    "browserTitle": "Titre du navigateur",
+    "avatarFollow": "Utiliser l’avatar global",
+    "avatarLinkHint": "Les navigateurs des visiteurs demandent directement cette adresse : son hôte peut voir leur IP.",
+    "bio": "Texte",
+    "bioPlaceholder": "Affiché sous le titre. Les retours à la ligne sont conservés ; il n’est pas traduit.",
+    "sections": "Sections",
+    "remove": "Retirer",
+    "emptyCard": "Pas encore de données. Les visiteurs ne verront pas cette carte.",
+    "editTab": "Réglages",
+    "previewTab": "Aperçu",
+    "desktop": "Ordinateur",
+    "phone": "Téléphone",
+    "library": {
+      "metrics": "Chiffres",
+      "charts": "Graphiques",
+      "lists": "Listes et durée",
+      "bottom": "Bas de page"
+    },
+    "hintDrag": "Faites glisser un composant sur la page, ou cliquez pour l'ajouter en bas.",
+    "hintTap": "Touchez pour ajouter en bas de la page.",
+    "backToLibrary": "Retour aux composants",
+    "headHint": "Cliquez sur le titre, le texte ou l’avatar de la page pour les modifier. Cliquez sur le bouton de thème pour le masquer ou l’afficher.",
+    "autoSnap": "Alignement auto",
+    "freePlace": "Placement libre",
+    "themeButton": "Bouton de thème",
+    "themeHide": "Masquer le bouton de thème",
+    "themeShow": "Afficher le bouton de thème (masqué aux visiteurs)",
+    "metricCard": "Carte d'indicateur",
+    "template": "Style",
+    "metricData": "Données affichées",
+    "addMetric": "Ajouter une autre valeur",
+    "widget": {
+      "stats": {
+        "name": "Aperçu",
+        "desc": "Dépenses mensuelles et chiffres clés"
+      },
+      "number": {
+        "name": "Chiffre",
+        "desc": "Un chiffre en grand"
+      },
+      "trend": {
+        "name": "Tendance",
+        "desc": "Un chiffre avec mini-courbe"
+      },
+      "compare": {
+        "name": "Comparaison",
+        "desc": "Par rapport à la même période l'an dernier"
+      },
+      "share": {
+        "name": "Part",
+        "desc": "Part des dépenses mensuelles"
+      },
+      "rows": {
+        "name": "Lignes",
+        "desc": "Jusqu'à 4 chiffres ensemble"
+      },
+      "chart": {
+        "name": "Histogramme",
+        "desc": "Prélèvements mensuels et tendance des dépenses"
+      },
+      "composition": {
+        "name": "Répartition",
+        "desc": "Dépenses par catégorie"
+      },
+      "treemap": {
+        "name": "Treemap",
+        "desc": "La surface indique le montant dépensé"
+      },
+      "waterfall": {
+        "name": "Variation mensuelle",
+        "desc": "Ajouts, hausses et résiliations"
+      },
+      "fx": {
+        "name": "Devises",
+        "desc": "Part des devises et variations des taux"
+      },
+      "timeline": {
+        "name": "Frise",
+        "desc": "Prélèvements jour par jour"
+      },
+      "calendar": {
+        "name": "Calendrier",
+        "desc": "Les jours où l'on est prélevé"
+      },
+      "years": {
+        "name": "Frise des abonnements",
+        "desc": "Période d'activité de chaque abonnement"
+      },
+      "list": {
+        "name": "Liste des abonnements",
+        "desc": "Tout ce qui est utilisé"
+      },
+      "tenure": {
+        "name": "Durée d'abonnement",
+        "desc": "Moyenne et plus longue durée"
+      },
+      "changes": {
+        "name": "Modifications",
+        "desc": "Ajoutés, changements de prix et arrêtés"
+      },
+      "ended": {
+        "name": "Résiliés",
+        "desc": "Ce qui a été résilié et son prix"
+      },
+      "lifetime": {
+        "name": "Achat unique",
+        "desc": "Achats en une fois"
+      },
+      "footer": {
+        "name": "Pied de page",
+        "desc": "Nom du projet et version"
+      },
+      "pile": {
+        "name": "Pile d'icônes",
+        "desc": "Icônes qui tombent en bas de page"
+      },
+      "globe": {
+        "name": "Globe",
+        "desc": "Régions des abonnements actifs"
+      }
+    }
+  },
+  "update": {
+    "current": "Version",
+    "available": "Mise à jour disponible",
+    "check": "Rechercher des mises à jour",
+    "failed": "Échec de la vérification",
+    "upToDate": "À jour",
+    "title": "Mettre à jour vers v{version}",
+    "copy": "Copier la commande",
+    "copied": "Commande copiée",
+    "guide": "Guide de mise à jour",
+    "notes": "Notes de version",
+    "howCloudflare": "Mettez à jour depuis votre dépôt : fusionnez la nouvelle version et poussez, le redéploiement est automatique. Si vous déployez depuis les sources, relancez la commande de déploiement.",
+    "howNode": "Mettez à jour sur votre serveur : récupérez la nouvelle image ou version, puis redémarrez.",
+    "howInstaller": "Mettez à jour sur votre serveur : relancez cette commande.",
+    "howOther": "Mettez à jour là où Calends est déployé ; impossible de le faire d’ici.",
+    "backup": "Exportez d’abord une sauvegarde.",
+    "fullNotes": "Notes de version complètes",
+    "allReleases": "Toutes les versions"
+  },
+  "autobackup": {
+    "title": "Sauvegarde automatique",
+    "off": "Désactivée",
+    "failed": "Échec de la sauvegarde",
+    "last": "Dernière sauvegarde",
+    "never": "Aucune sauvegarde",
+    "runNow": "Sauvegarder maintenant",
+    "storage": "Stockage",
+    "kind": "Sauvegarder vers",
+    "endpoint": "Point de terminaison",
+    "bucket": "Bucket",
+    "folder": "Dossier",
+    "kept": "Enregistré",
+    "encryption": "Chiffrement",
+    "passphrase": "Phrase secrète",
+    "confirm": "Confirmer la phrase secrète",
+    "mismatch": "Les phrases secrètes ne correspondent pas",
+    "keep": "Conserver",
+    "copies": {
+      "one": "copie",
+      "other": "copies"
+    },
+    "save": "Enregistrer",
+    "switchTo": "Passer à {kind}",
+    "remove": "Supprimer",
+    "removed": "Sauvegarde automatique supprimée",
+    "done": "Sauvegardé"
   }
 }

@@ -2,6 +2,7 @@
   "save": "Salvar",
   "cancel": "Cancelar",
   "confirm": "Confirmar",
+  "confirmDelete": "Confirmar exclusão?",
   "confirmTitle": "Tem certeza?",
   "delete": "Apagar",
   "done": "OK",
@@ -10,5 +11,6 @@
   "clear": "Limpar",
   "today": "Hoje",
   "other": "Outro",
-  "search": "Buscar"
+  "search": "Buscar",
+  "back": "Voltar"
 }

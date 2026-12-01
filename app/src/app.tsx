@@ -3,14 +3,23 @@ import { KeyboardHelp } from './components/KeyboardHelp.tsx';
 import { isPasskeyCancellation } from './passkey-autofill.ts';
 import { base } from './base.ts';
 import { createRoot } from 'react-dom/client';
-import { FocusScope } from 'react-aria';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { addDays, diffDays, effectiveStatus, nextCharge } from '../../shared/billing.ts';
-import { cnDate, money, setSignedAmounts } from '../../shared/format.ts';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { addDays, currentPhase, diffDays, effectiveStatus, nextCharge, isStopped } from '../../shared/billing.ts';
+import { bundleSource, bundleView, isFreeBundlePhase } from '../../shared/bundle.ts';
+import { money, nearDate, setSignedAmounts } from '../../shared/format.ts';
 import { avatarOf, type AppState, type Subscription } from '../../shared/types.ts';
-import { IconButton, AskLayer, Icon, SubIcon, TipLayer, Toasts } from './components/ui.tsx';
-import { authStatus, boot, login, loginPasskey, run, saveSettings, setupPassword, startPasskeyAutofill, today, usePref, useStore } from './store.ts';
-import { HIDDEN_CCY, setOrig, useOrig } from './display.ts';
+import { IconButton } from './components/ui.tsx';
+import { AiSwitch, Dock, type MobileItem } from './components/MobileNav.tsx';
+import { mobileNav, navPath, WIDE_DOCK } from './mobile-nav.ts';
+import { AskLayer, TipLayer, Toasts } from './components/overlays.tsx';
+import { Icon } from './components/icons.tsx';
+import { SubIcon } from './components/marks.tsx';
+import { useMedia } from './components/inputs.tsx';
+import { authStatus, boot, login, loginPasskey, saveSettings, setupPassword, startPasskeyAutofill, today, useStore } from './store.ts';
+import { run } from './toast.ts';
+import { autoCheckUpdate, availableUpdate, useUpdateState } from './update-check.ts';
+import { usePref } from './prefs.ts';
+import { allCurrencies, setOrig, usedCurrencies, useOrig } from './display.ts';
 import { syncCategories } from './derive.ts';
 import { CurrencyPicker } from './components/CurrencyPicker.tsx';
 import { THEME_LABEL, ThemeIcon, useThemeMode, type ThemeMode } from './theme.tsx';
@@ -20,16 +29,20 @@ import { Carpool } from './views/Carpool.tsx';
 import { ProxyPage } from './views/Proxy.tsx';
 import { PeopleView } from './views/People.tsx';
 import { Detail } from './views/Detail.tsx';
-import { Editor, newSub } from './views/Editor.tsx';
+import { Editor } from './views/Editor.tsx';
+import { newSub } from './views/editor/new-sub.ts';
 import { List } from './views/List.tsx';
 import { Overview } from './views/Overview.tsx';
 import { Report } from './views/Report.tsx';
 import { IcsSheet, Settings } from './views/Settings.tsx';
+import { PublicPageEditor } from './views/PublicPageEditor.tsx';
+import { countPage, startTelemetry } from './telemetry.ts';
 import { currentRoute, go as navigate, href, initRouter, loginNext, onRoute, replaceRoute, sortNav } from './router.ts';
 import { locale, t } from '../../shared/i18n.ts';
 import { initialLocale, loadLocale, preferredLocale } from './i18n.ts';
 import { monthEnd } from '../../shared/metrics.ts';
 import { useTextSearch } from './use-search.ts';
+import { installTitleTips } from './components/title-tips.ts';
 
 // AI 助手页带着 Markdown 渲染器（Streamdown），按需加载，不拖慢其他页面的首屏
 const loadAssistant = () => import('./views/Assistant.tsx');
@@ -39,12 +52,14 @@ const loadCalendar = () => import('./views/Calendar.tsx');
 const loadWallet = () => import('./views/Wallet.tsx');
 const loadAi = () => import('./views/Ai.tsx');
 const loadReview = () => import('./views/Review.tsx');
+const loadFiles = () => import('./views/Files.tsx');
 const Calendar = lazy(() => loadCalendar().then((m) => ({ default: m.Calendar })));
 const Wallet = lazy(() => loadWallet().then((m) => ({ default: m.Wallet })));
 const Ai = lazy(() => loadAi().then((m) => ({ default: m.Ai })));
 const Review = lazy(() => loadReview().then((m) => ({ default: m.Review })));
+const Files = lazy(() => loadFiles().then((m) => ({ default: m.Files })));
 function prefetchViews() {
-  const run = () => [loadCalendar, loadWallet, loadAi, loadReview, loadAssistant].forEach((load) => void load().catch(() => {}));
+  const run = () => [loadCalendar, loadWallet, loadAi, loadReview, loadAssistant, loadFiles].forEach((load) => void load().catch(() => {}));
   if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 3000 });
   else setTimeout(run, 1500);
 }
@@ -58,9 +73,28 @@ const NAV = [
   { path: 'wallet', label: 'wallet', icon: 'wallet' },
   { path: 'family', label: 'family', icon: 'users' },
   { path: 'behalf', label: 'behalf', icon: 'swap' },
+  { path: 'files', label: 'files', icon: 'folder' },
   { path: 'assistant', label: 'assistant', icon: 'chat' },
   { path: 'connect', label: 'ai', icon: 'bot' },
 ];
+
+/**
+ * 手机导航：助手与连接合成一个入口，名称同桌面「助手」（只读时没有助手，退回「连接」）；底栏按侧边栏顺序放前 4 项，其余进「更多」；
+ * wide（平板、横屏）时模块全部上底栏
+ */
+function mobileOf(st: AppState['settings'], ro: boolean, wide: boolean) {
+  const shown = navOf(st).filter((n) => !(ro && n.path === 'assistant'));
+  const hasAssistant = shown.some((n) => n.path === 'assistant');
+  const hasConnect = shown.some((n) => n.path === 'connect');
+  const paths = shown.map((n) => n.path);
+  const item = (key: string): MobileItem => {
+    const n = shown.find((x) => x.path === navPath(key, paths))!;
+    // 手机上的圆按钮与底栏放不下全称，用短名
+    return { key, path: n.path, label: t(`app.navShort.${NAV.find((x) => x.path === n.path)!.label}`), icon: n.icon };
+  };
+  const { bar, more } = mobileNav(paths, wide ? Infinity : undefined);
+  return { bar: bar.map(item), more: more.map(item), aiSwitch: hasAssistant && hasConnect };
+}
 
 /** 侧边栏实际显示的模块：去掉设置里隐藏的；AI 接入关掉时也不显示 */
 function navOf(st: AppState['settings']) {
@@ -74,31 +108,69 @@ function navOf(st: AppState['settings']) {
 
 function useRoute() {
   const [r, setR] = useState(currentRoute());
+  const last = useRef(r);
   useEffect(
     () =>
       onRoute(() => {
-        setR(currentRoute());
-        window.scrollTo({ top: 0 });
+        const next = currentRoute();
+        // 再点一次当前页回到起点；助手的起点是底部的最新对话，由助手页自己定位（见 Assistant 的 jump）
+        const same = last.current === next;
+        last.current = next;
+        setR(next);
+        if (!(same && next === 'assistant')) window.scrollTo({ top: 0 });
       }),
     [],
   );
   return r;
 }
 
-function Login({ error }: { error?: string }) {
+/** 整页提示（连不上且没有缓存、页面出错）：沿用登录页的卡片，只给重试，不出现密码框 */
+function Notice({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <div className="login">
+      <div className="login-card fade-in">
+        <img src={base('/icons/icon-192.png')} alt="" />
+        <h1>{t('app.name')}</h1>
+        <p>{text}</p>
+        <button type="button" className="btn primary lg" onClick={onRetry}>
+          {t('app.reload')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 渲染出错时不留白屏：整页提示并可重新加载；正常渲染时不包任何元素 */
+class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error(error);
+  }
+  render() {
+    return this.state.failed ? <Notice text={t('app.crashed')} onRetry={() => location.reload()} /> : this.props.children;
+  }
+}
+
+function Login() {
   const [status, setStatus] = useState<{ needsSetup: boolean; passkeys: number }>();
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [token, setToken] = useState('');
-  const [err, setErr] = useState(error);
-  const [busy, setBusy] = useState(false);
+  // 服务端只认密码；账号固定，界面上不显示。字段仍是可编辑的普通输入框，只读字段会被 Safari 与密码管理器跳过，账号密码就存不成一条
+  const account = `owner@${location.hostname}`;
+  const [err, setErr] = useState<string>();
+  /** 正在进行的那种登录：只有被点的按钮显示「验证中」 */
+  const [busy, setBusy] = useState<'password' | 'passkey'>();
   const autofill = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     authStatus().then(setStatus, () => setStatus({ needsSetup: false, passkeys: 0 }));
   }, []);
-  const go = async (fn: () => Promise<void>) => {
+  const go = async (kind: 'password' | 'passkey', fn: () => Promise<void>) => {
     autofill.current?.();
-    setBusy(true);
+    setBusy(kind);
     setErr(undefined);
     try {
       await fn();
@@ -106,19 +178,19 @@ function Login({ error }: { error?: string }) {
       // 用户在系统弹窗里取消 Passkey 不算错误
       if (!isPasskeyCancellation(x)) setErr(x instanceof Error ? x.message : String(x));
     } finally {
-      setBusy(false);
+      setBusy(undefined);
     }
   };
   const setupMode = status?.needsSetup;
   const mismatch = setupMode && pw2 !== '' && pw !== pw2;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    void go(() => (setupMode ? setupPassword(token.trim(), pw) : login(pw)));
+    void go('password', () => (setupMode ? setupPassword(token.trim(), pw) : login(pw)));
   };
   const canPasskey = !setupMode && !!status?.passkeys && typeof window.PublicKeyCredential === 'function';
   useEffect(() => {
     if (!canPasskey || busy) return;
-    const stop = startPasskeyAutofill();
+    const stop = startPasskeyAutofill((x) => setErr(x instanceof Error ? x.message : String(x)));
     autofill.current = stop;
     return stop;
   }, [canPasskey, busy]);
@@ -128,17 +200,17 @@ function Login({ error }: { error?: string }) {
         <img src={base('/icons/icon-192.png')} alt="" />
         <h1>{t('app.name')}</h1>
         <p>{setupMode ? t('app.login.setupHint') : t('app.login.tagline')}</p>
-        <label className="login-account" htmlFor="login-username">
-          <span>{t('app.login.username')}</span>
-          <input
-            id="login-username"
-            name="username"
-            type="text"
-            autoComplete={setupMode ? 'username' : 'username webauthn'}
-            value={`owner@${location.hostname}`}
-            readOnly
-          />
-        </label>
+        <input
+          name="username"
+          type="text"
+          className="login-account"
+          tabIndex={-1}
+          aria-hidden="true"
+          aria-label={t('app.login.username')}
+          autoComplete={setupMode ? 'username' : 'username webauthn'}
+          value={account}
+          onChange={() => {}}
+        />
         {setupMode && (
           <input
             type="password"
@@ -174,12 +246,12 @@ function Login({ error }: { error?: string }) {
             {mismatch ? t('app.login.mismatch') : err}
           </div>
         )}
-        <button className="btn primary lg" disabled={!status || !pw || busy || (setupMode && (!token || pw.length < 8 || pw !== pw2))}>
-          {busy ? t('app.login.verifying') : setupMode ? t('app.login.setupEnter') : t('app.login.enter')}
+        <button className="btn primary lg" disabled={!status || !pw || !!busy || (setupMode && (!token || pw.length < 8 || pw !== pw2))}>
+          {busy === 'password' ? t('app.login.verifying') : setupMode ? t('app.login.setupEnter') : t('app.login.enter')}
         </button>
         {canPasskey && (
-          <button type="button" className="btn lg" disabled={busy} onClick={() => go(() => loginPasskey())}>
-            <Icon name="key" /> {t('app.login.passkey')}
+          <button type="button" className="btn lg" disabled={!!busy} onClick={() => go('passkey', () => loginPasskey())}>
+            <Icon name="key" /> {busy === 'passkey' ? t('app.login.verifying') : t('app.login.passkey')}
           </button>
         )}
       </form>
@@ -198,6 +270,7 @@ function Sidebar({
   onSearch,
   onCollapse,
   inert,
+  offline,
 }: {
   state: AppState;
   route: string;
@@ -209,14 +282,15 @@ function Sidebar({
   onSearch: () => void;
   onCollapse: () => void;
   inert?: boolean;
+  offline?: boolean;
 }) {
-  const [gear, setGear] = useState(0);
+  const update = availableUpdate(useUpdateState());
   // 即将扣款：像聊天记录一样列在导航下方；往后看 0 天表示看到本月月底
   const days = state.settings.upcomingDays ?? 45;
   const horizon = days === 0 ? monthEnd(d.slice(0, 7)) : addDays(d, days);
   const upcoming = state.subscriptions
     .filter((s) => !s.proxy) // 代付在「代付」页单独管
-    .map((s) => ({ s, n: nextCharge(s, addDays(d, 1)) }))
+    .map((s) => ({ s, n: nextCharge(bundleView(s, state.subscriptions), d) }))
     .filter((x) => x.n && x.n <= horizon)
     .sort((a, b) => a.n!.localeCompare(b.n!))
     .slice(0, 12);
@@ -227,6 +301,7 @@ function Sidebar({
         <a className="sb-mark" href={href('overview')}>
           <img src={base(avatarOf(state.settings))} alt="" />
           {t('app.name')}
+          {offline && <span className="badge orange">{t('app.offline')}</span>}
         </a>
         <IconButton className="sb-btn sb-toggle" onClick={onCollapse} title={t('app.sidebar.collapse')} aria-label={t('app.sidebar.collapse')}>
           <Icon name="sidebar" />
@@ -245,16 +320,15 @@ function Sidebar({
         <kbd>{commandLabel()}K</kbd>
       </button>
       <div className="side-gap" />
-      {navOf(state.settings).map((n) => (
-        <a
-          key={n.path}
-          className={`side-item ${route === n.path || (n.path === 'list' && route.startsWith('cat/')) || (n.path === 'family' && route === 'family/people') ? 'active' : ''}`}
-          href={href(n.path)}
-        >
-          <Icon name={n.icon} />
-          <span>{n.label}</span>
-        </a>
-      ))}
+      {navOf(state.settings).map((n) => {
+        const active = route === n.path || (n.path === 'list' && route.startsWith('cat/')) || (n.path === 'family' && route === 'family/people');
+        return (
+          <a key={n.path} className={`side-item ${active ? 'active' : ''}`} href={href(n.path)}>
+            <Icon name={n.icon} active={active} />
+            <span>{n.label}</span>
+          </a>
+        );
+      })}
       <div className="side-scroll side-recent">
         {showUpcoming && upcoming.length > 0 && <div className="side-label">{t('app.sidebar.upcoming')}</div>}
         {showUpcoming &&
@@ -264,33 +338,23 @@ function Sidebar({
               <button key={s.id} className={`side-item ${days <= 3 ? 'soon' : ''}`} onClick={() => onOpen(s)}>
                 <SubIcon sub={s} size={18} />
                 <span>{s.name}</span>
-                <small>
-                  {days === 0
-                    ? t('app.sidebar.today')
-                    : days === 1
-                      ? t('app.sidebar.tomorrow')
-                      : days < 7
-                        ? t('app.sidebar.inDays', { count: days })
-                        : cnDate(n!)}
-                </small>
+                <small>{nearDate(n!, d)}</small>
               </button>
             );
           })}
       </div>
       <div className="side-foot">
         <CurrencyItem state={state} />
-        <button className="side-item theme-item" onClick={toggleTheme} title={t('app.sidebar.themeHint')}>
+        <button className="side-item theme-item" onClick={toggleTheme}>
           <ThemeIcon mode={theme} size={17} />
           <span>{t('app.sidebar.theme')}</span>
           <small>{THEME_LABEL[theme]}</small>
         </button>
         {!state.readonly && (
-          <a className={`side-item ${route === 'settings' ? 'active' : ''}`} href={href('settings')} onClick={() => setGear(gear + 1)}>
-            {/* 每点一下齿轮转一圈：先慢、再快、再慢 */}
-            <span className="ico-turn gear" style={{ transform: `rotate(${gear * 360}deg)` }}>
-              <Icon name="gear" />
-            </span>
+          <a className={`side-item ${route === 'settings' || route === 'settings/public' ? 'active' : ''}`} href={href('settings')}>
+            <Icon name="gear" active={route === 'settings' || route === 'settings/public'} />
             <span>{t('app.nav.settings')}</span>
+            {update && <span className="side-dot" role="img" aria-label={t('settings.update.available')} />}
           </a>
         )}
       </div>
@@ -302,23 +366,19 @@ function Sidebar({
  * 侧边栏「货币」：点开直接是下拉。原币 = 列表按各自币种显示；选一种货币 = 全站统计按它折算，列表也换成它。
  * 原币只影响显示，统计仍沿用上次选的货币。
  */
-function CurrencyItem({ state }: { state: AppState }) {
+function CurrencyItem({ state, arc }: { state: AppState; arc?: boolean }) {
   const orig = useOrig();
   const base = state.settings.baseCurrency;
   const value = orig ? 'orig' : base;
-  // 常用：美元、人民币，再加订阅里实际用到的币种（含各个分段），按出现次数排；其余按代码排序，汇率接口支持的全部列出
-  const count = new Map<string, number>();
-  for (const s of state.subscriptions) for (const c of new Set([s.currency, ...(s.phases ?? []).map((p) => p.currency)])) count.set(c, (count.get(c) ?? 0) + 1);
-  const used = [...new Set(['USD', 'CNY', ...[...count].sort((a, b) => b[1] - a[1]).map(([c]) => c)])].filter((c) => state.fx.rates[c]);
-  const rest = Object.keys(state.fx.rates)
-    .filter((c) => !used.includes(c) && !HIDDEN_CCY.has(c))
-    .sort();
+  // 常用在前；其余按代码排序，汇率接口支持的全部列出
+  const used = usedCurrencies(state).filter((c) => state.fx.rates[c]);
+  const rest = allCurrencies(state.fx.rates).filter((c) => !used.includes(c));
   const pick = (v: string) => {
     if (v === 'orig') return setOrig(true);
     setOrig(false);
     if (v !== base && !state.readonly) run(() => saveSettings({ baseCurrency: v }));
   };
-  return <CurrencyPicker value={value} used={used} all={rest} onChange={pick} />;
+  return <CurrencyPicker value={value} used={used} all={rest} onChange={pick} arc={arc} />;
 }
 
 /** ⌘K 搜索：订阅、页面、操作 */
@@ -340,7 +400,8 @@ function Palette({
   const lower = q.trim().toLowerCase();
   const haystack = (s: Subscription) => {
     const m = state.methods.find((x) => x.id === s.methodId)?.name ?? '';
-    return `${s.name} ${s.category} ${s.tags.join(' ')} ${m} ${s.region ?? ''} ${s.notes ?? ''} ${s.proxy?.forName ?? ''}`;
+    const parent = bundleSource(s, state.subscriptions, d)?.parent.name ?? '';
+    return `${s.name} ${s.category} ${s.tags.join(' ')} ${m} ${s.region ?? ''} ${s.notes ?? ''} ${s.proxy?.forName ?? ''} ${parent}`;
   };
   const nav = [...navOf(state.settings), { path: 'settings', label: t('app.nav.settings'), icon: 'gear' }];
   const addKeywords = t('app.palette.addKeywords');
@@ -348,21 +409,28 @@ function Palette({
   const subs = state.subscriptions
     // Multiple words must all match, as before.
     .filter((s) => !lower || lower.split(/\s+/).every((w) => matches(w, haystack(s))))
-    .sort((a, b) => (['ended', 'terminated'].includes(effectiveStatus(a, d)) ? 1 : 0) - (['ended', 'terminated'].includes(effectiveStatus(b, d)) ? 1 : 0))
+    .sort(
+      (a, b) =>
+        (isStopped(effectiveStatus(bundleView(a, state.subscriptions), d)) ? 1 : 0) -
+        (isStopped(effectiveStatus(bundleView(b, state.subscriptions), d)) ? 1 : 0),
+    )
     .slice(0, 8);
   const pages = nav.filter((n) => matches(lower, n.label));
   const items: Array<{ key: string; run: () => void; el: React.JSX.Element }> = [
-    ...subs.map((s) => ({
-      key: s.id,
-      run: () => onOpen(s),
-      el: (
-        <>
-          <SubIcon sub={s} size={24} />
-          {s.name}
-          <small>{money(s.price, s.currency)}</small>
-        </>
-      ),
-    })),
+    ...subs.map((s) => {
+      const cur = currentPhase(bundleView(s, state.subscriptions), d);
+      return {
+        key: s.id,
+        run: () => onOpen(s),
+        el: (
+          <>
+            <SubIcon sub={s} size={24} />
+            {s.name}
+            <small>{isFreeBundlePhase(cur) ? t('list.badge.included') : money(cur.price, cur.currency)}</small>
+          </>
+        ),
+      };
+    }),
     ...pages.map((n) => ({
       key: n.path,
       run: () => navigate(n.path),
@@ -445,7 +513,7 @@ function App() {
   const [viewId, setViewId] = useState<string | null>(null);
   // 从详情点「编辑」时记下来源，编辑关闭后回到这条订阅的详情，直接看到改动效果（删除后该订阅不存在，就不再打开）
   const [backTo, setBackTo] = useState<string | null>(null);
-  const [review, setReview] = useState(false);
+  const [review, setReview] = useState<string | null>(null);
   const [ics, setIcs] = useState(false);
   const [palette, setPalette] = useState(false);
   const [keyboardHelp, setKeyboardHelp] = useState(false);
@@ -459,33 +527,37 @@ function App() {
   const [collapsedPref, setCollapsedPref] = usePref<'0' | '1'>('sidebar-collapsed', '0', (v): v is '0' | '1' => v === '0' || v === '1');
   const collapsed = collapsedPref === '1';
   const setCollapsed = (v: boolean) => setCollapsedPref(v ? '1' : '0');
-  const [drawer, setDrawer] = useState(false);
+  const [more, setMore] = useState(false);
   const loaded = !!state;
   useEffect(() => {
     if (loaded) prefetchViews();
   }, [loaded]);
-  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 860px)').matches);
+  // 检查更新只在登录后的应用里做（公开页是另一个入口，不引入）；只读演示没有设置页，不查
+  const checkUpdates = loaded && !state.readonly;
   useEffect(() => {
-    const media = matchMedia('(max-width: 860px)');
-    const change = () => {
-      setNarrow(media.matches);
-      if (!media.matches) setDrawer(false);
+    if (!checkUpdates) return;
+    autoCheckUpdate();
+    // 标签页或 PWA 长时间开着：回到前台时再按间隔查一次
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') autoCheckUpdate();
     };
-    media.addEventListener('change', change);
-    return () => media.removeEventListener('change', change);
-  }, []);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [checkUpdates]);
+  // 匿名使用统计：同样只在登录后的应用里记；开关和发送在服务端
   useEffect(() => {
-    if (!drawer) return;
-    const close = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('.scrim, [aria-modal="true"]')) return;
-      e.preventDefault();
-      setDrawer(false);
-    };
-    document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
-  }, [drawer]);
-
-  useEffect(() => setDrawer(false), [route]);
+    if (checkUpdates) startTelemetry();
+  }, [checkUpdates]);
+  useEffect(() => {
+    if (checkUpdates) countPage(route);
+  }, [checkUpdates, route]);
+  // 窄屏：侧边栏换成底栏 +「更多」
+  const narrow = useMedia('(max-width: 860px)');
+  const wideDock = useMedia(WIDE_DOCK);
+  useEffect(() => {
+    if (!narrow) setMore(false);
+  }, [narrow]);
+  useEffect(() => setMore(false), [route]);
   // 未登录：除登录页外都跳到 /login 并记下原地址；根路径在开了公开页时让访客看公开页
   useEffect(() => {
     if (phase !== 'login' || route === 'login') return;
@@ -509,11 +581,10 @@ function App() {
         setPalette(true);
         return;
       }
-      // ⌘B 折叠或展开侧栏（旧的 ⌘\ 保留）；窄屏时开关抽屉
+      // ⌘B 折叠或展开侧栏（旧的 ⌘\ 保留）；窄屏没有侧栏
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key.toLowerCase() === 'b' || e.key === '\\')) {
         e.preventDefault();
-        if (narrow) setDrawer(!drawer);
-        else setCollapsed(!collapsed);
+        if (!narrow) setCollapsed(!collapsed);
         return;
       }
       const detail = viewId ? document.querySelector<HTMLElement>('.sheet-dlg:has(.dt)') : null;
@@ -534,7 +605,6 @@ function App() {
         navigate(navOf(state.settings)[action - 1].path);
       }
     };
-    const onDrawer = () => (matchMedia('(max-width: 860px)').matches ? setDrawer(true) : setCollapsed(false));
     // 可以带着草稿（AI 助手「编辑后添加」）
     const onAdd = (e: Event) =>
       state &&
@@ -542,32 +612,34 @@ function App() {
       setEditing((e as CustomEvent<Subscription | undefined>).detail ?? newSub(today(), state?.settings.defaultMethodId, state?.settings.baseCurrency));
     document.addEventListener('keydown', onKey);
     document.addEventListener('keydown', preventBrowserSave, true);
-    window.addEventListener('ledger:drawer', onDrawer);
     window.addEventListener('ledger:add', onAdd);
     return () => {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('keydown', preventBrowserSave, true);
-      window.removeEventListener('ledger:drawer', onDrawer);
       window.removeEventListener('ledger:add', onAdd);
     };
-  }, [state, collapsed, narrow, drawer, editing, viewId, review, ics, palette]);
+  }, [state, collapsed, narrow, editing, viewId, review, ics, palette]);
 
   if (phase === 'loading' || (phase === 'login' && route !== 'login')) return <div className="login" />;
-  if (phase === 'login' || !state) return <Login error={phase === 'offline' ? t('app.offlineError', { error: error ?? '' }) : undefined} />;
+  // 连不上又没有缓存：只提示离线并可重试，不显示登录表单（此时输入密码也无法验证）
+  if (phase === 'offline' && !state) return <Notice text={t('app.offlineError', { error: error ?? '' })} onRetry={() => void boot()} />;
+  if (phase === 'login' || !state) return <Login />;
   // 分类表（图标、颜色、顺序）先于各页面同步，页面里按分类名直接查
   syncCategories(state);
 
   const d = today();
   const ro = !!state.readonly;
   const open = (s: Subscription) => {
-    setDrawer(false);
+    setMore(false);
     setViewId(s.id);
   };
   const add = () => {
-    setDrawer(false);
     setEditing(newSub(d, state?.settings.defaultMethodId, state?.settings.baseCurrency));
   };
   const viewing = state.subscriptions.find((s) => s.id === viewId);
+  const mobile = narrow ? mobileOf(state.settings, ro, wideDock) : null;
+  // 手机端 AI 入口里的「助手 | 连接」切换
+  const aiSwitch = mobile?.aiSwitch ? <AiSwitch route={route} /> : undefined;
 
   let view;
   if (route.startsWith('cat/')) view = <List key={route} state={state} today={d} onOpen={open} onAdd={add} category={route.slice(4)} />;
@@ -582,6 +654,9 @@ function App() {
       case 'wallet':
         view = <Wallet state={state} today={d} onOpen={open} />;
         break;
+      case 'files':
+        view = <Files state={state} today={d} onOpen={open} />;
+        break;
       case 'family':
         view = <Carpool state={state} today={d} onOpen={open} />;
         break;
@@ -592,16 +667,19 @@ function App() {
         view = <ProxyPage state={state} today={d} onOpen={open} />;
         break;
       case 'connect':
-        view = <Ai state={state} />;
+        view = <Ai state={state} switcher={aiSwitch} />;
         break;
       case 'assistant':
-        view = ro ? null : <Assistant state={state} today={d} onOpen={open} />;
+        view = ro ? null : <Assistant state={state} today={d} onOpen={open} switcher={aiSwitch} />;
         break;
       case 'report':
-        view = <Report state={state} today={d} onOpen={open} onReview={() => setReview(true)} />;
+        view = <Report state={state} today={d} onOpen={open} onReview={(y) => setReview(String(y))} />;
         break;
       case 'settings':
         view = ro ? null : <Settings state={state} today={d} />;
+        break;
+      case 'settings/public':
+        view = ro ? null : <PublicPageEditor state={state} />;
         break;
       case '':
       case 'login':
@@ -619,7 +697,8 @@ function App() {
 
   const sidebar = (
     <Sidebar
-      inert={narrow ? !drawer : collapsed}
+      inert={narrow || collapsed}
+      offline={phase === 'offline'}
       state={state}
       route={route}
       d={d}
@@ -627,30 +706,15 @@ function App() {
       toggleTheme={toggleTheme}
       onOpen={open}
       onAdd={add}
-      onSearch={() => {
-        setDrawer(false);
-        setPalette(true);
-      }}
-      onCollapse={() => (drawer ? setDrawer(false) : setCollapsed(true))}
+      onSearch={() => setPalette(true)}
+      onCollapse={() => setCollapsed(true)}
     />
   );
 
   return (
-    <div className={`app ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer' : ''}`}>
-      {drawer && narrow ? (
-        <FocusScope contain autoFocus restoreFocus>
-          {sidebar}
-        </FocusScope>
-      ) : (
-        sidebar
-      )}
-      <div className="drawer-scrim" onClick={() => setDrawer(false)} />
-      <div className="main" inert={drawer && narrow}>
-        {phase === 'offline' && (
-          <div className="badge orange" style={{ position: 'fixed', top: 10, right: 10, zIndex: 50 }}>
-            {t('app.offline')}
-          </div>
-        )}
+    <div className={`app ${collapsed ? 'collapsed' : ''}`}>
+      {sidebar}
+      <div className="main">
         {collapsed && (
           <IconButton
             className="sb-btn sb-toggle reopen"
@@ -663,8 +727,22 @@ function App() {
         )}
         <Suspense fallback={null}>{view}</Suspense>
       </div>
+      {mobile && (
+        <Dock
+          bar={mobile.bar}
+          more={mobile.more}
+          route={route}
+          open={more}
+          onOpen={setMore}
+          currency={<CurrencyItem state={state} arc />}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          settings={!ro}
+          onAdd={ro ? undefined : add}
+        />
+      )}
 
-      {viewing && <Detail sub={viewing} state={state} today={d} onEdit={editFromDetail} onClose={() => setViewId(null)} />}
+      {viewing && <Detail key={viewing.id} sub={viewing} state={state} today={d} onEdit={editFromDetail} onOpen={open} onClose={() => setViewId(null)} />}
       {editing && (
         <Editor
           key={editing.id}
@@ -680,7 +758,7 @@ function App() {
       )}
       {review && (
         <Suspense fallback={null}>
-          <Review state={state} today={d} onClose={() => setReview(false)} />
+          <Review state={state} today={d} year={review} onClose={() => setReview(null)} />
         </Suspense>
       )}
       {ics && <IcsSheet state={state} onClose={() => setIcs(false)} />}
@@ -700,6 +778,11 @@ function Root() {
   const want = state ? preferredLocale(state.settings.language) : loc;
   const signed = state?.settings.signedAmounts !== false;
   setSignedAmounts(signed);
+  const red = state?.settings.gainColor === 'red';
+  useEffect(() => {
+    if (red) document.documentElement.dataset.gain = 'red';
+    else delete document.documentElement.dataset.gain;
+  }, [red]);
   useEffect(() => {
     if (want !== loc) void loadLocale(want).then(() => setLoc(want));
     document.title = t('app.name');
@@ -714,11 +797,16 @@ function Root() {
     )
       void saveSettings({ siteUrl: `${location.origin}${base('/').replace(/\/$/, '')}` }).catch(() => {});
   }, [want, loc]);
-  return <App key={`${loc}:${signed}`} />;
+  return (
+    <ErrorBoundary>
+      <App key={`${loc}:${signed}`} />
+    </ErrorBoundary>
+  );
 }
 
 initRouter();
 void loadLocale(initialLocale()).then(() => {
+  installTitleTips();
   createRoot(document.getElementById('app')!).render(<Root />);
   boot();
 });

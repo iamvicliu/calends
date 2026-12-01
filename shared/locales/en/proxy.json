@@ -25,30 +25,29 @@
     "one": "Paid {count} charge",
     "other": "Paid {count} charges"
   },
-  "received": "Paid back",
+  "received": "Received",
   "owed": "Due",
   "settled": "Settled",
   "detailTitle": "Paid for others",
   "cardCcy": "\ncard settles in {ccy}",
   "forWhom": "Paid for",
   "method": "Payment method",
-  "subscription": "Subscription",
-  "viewDetail": "View subscription details",
   "stoppedAt": "Stopped on",
   "nextCharge": "Next charge",
   "note": "Note",
-  "diffLabel": "Paid back − charged",
   "table": {
     "cost": "Cost then",
     "total": "Total\n{count}",
     "receivedOn": "Received {date}",
     "date": "Charge date",
     "charged": "Charged",
-    "received": "Paid back",
-    "diff": "Difference",
+    "received": "Received",
+    "diff": "Profit",
     "record": "Record",
     "even": "Even",
-    "none": "No charges yet."
+    "none": "No charges yet.",
+    "title": "Payments",
+    "notCharged": "Not charged yet"
   },
   "entry": {
     "markedDue": "Marked as due",
@@ -57,7 +56,8 @@
     "markDue": "Mark as due",
     "cancel": "Cancel",
     "save": "Save",
-    "chargedFoot": "{amount} at the charge-date rate. Leave blank to use the list price of {list}.",
+    "chargedRate": "About {amount} at the charge-date rate",
+    "chargedBlank": "Leave blank to use the list price of {list}",
     "amount": "Amount",
     "currency": "Currency",
     "paidBack": "{name} paid me back",
@@ -67,7 +67,7 @@
     "receivedMore": "{amount} at the receipt-date rate, {diff} more than charged.",
     "receivedLess": "{amount} at the receipt-date rate, {diff} less than charged.",
     "notReceived": "Not received",
-    "receivedOn": "Date received",
+    "receivedOn": "Received on",
     "notePlaceholder": "Optional, e.g. bank transfer"
   },
   "page": {
@@ -75,18 +75,60 @@
       "one": "{count} unpaid, at charge-date rates",
       "other": "{count} unpaid, at charge-date rates"
     },
-    "allBack": "All paid back",
-    "total": "Total paid",
-    "totalSub": {
-      "one": "{count} charge\n{subs}",
-      "other": "{count} charges\n{subs}"
-    },
     "subs": {
       "one": "{count} subscription",
       "other": "{count} subscriptions"
     },
-    "diffSub": "Difference from exchange rates and fees on paid-back charges",
+    "diffSub": "Profit from exchange rates and fees on received payments",
     "emptyTitle": "Nothing paid for others yet",
-    "emptyBody": "Create or edit a subscription, choose “Paying for” under “Who uses it”, and enter who it’s for."
-  }
+    "emptyBody": "Create or edit a subscription, choose “Paying for” under “Who uses it”, and enter who it’s for.",
+    "liveNext": "Active: {count}, next charge {date}",
+    "lastIn": "Last received {date}",
+    "noneIn": "No payments received yet",
+    "diffAvg": "Over {count} paid back: {amount} each on average",
+    "perPeriod": "{amount} per period on average",
+    "owedRate": "At charge-date rates",
+    "prepaid": {
+      "one": "Plus {amount} prepaid for {count} upcoming payment",
+      "other": "Plus {amount} prepaid for {count} upcoming payments"
+    }
+  },
+  "paid": "Paid on behalf",
+  "periods": {
+    "one": "{count} period",
+    "other": "{count} periods"
+  },
+  "lastIn": "Last {date}",
+  "prepaidTo": "Prepaid to {date}",
+  "receipt": {
+    "add": "Record payment",
+    "title": "Record payment",
+    "covers": "Covers",
+    "from": "Starting with",
+    "periods": "Payments covered",
+    "owedTag": "charged, unpaid",
+    "coversFootOne": "Covers the {from} payment.",
+    "coversFootMany": {
+      "one": "Covers {count} payment from {from} to {to}.",
+      "other": "Covers {count} payments from {from} to {to}, skipping ones already received. The amount is split evenly and profit is counted per payment."
+    },
+    "total": "Amount received",
+    "perFoot": "{per} per payment.",
+    "baseFoot": "{amount} at the rate on the day received.",
+    "none": "Nothing due or upcoming to record.",
+    "undo": "Undo this payment",
+    "batchFoot": "Part of one payment covering several periods. To change the amount or periods, undo it and record it again.",
+    "perPeriod": {
+      "one": "{count} payment, {amount}",
+      "other": "{count} payments, {amount} each"
+    }
+  },
+  "convert": {
+    "maybeGroup": "Possibly paid for others",
+    "submit": "Convert to proxy payment",
+    "title": "Convert {name} to proxy payment",
+    "saved": "Converted to proxy payment",
+    "changed": "This subscription was changed or deleted. Reopen it and try again."
+  },
+  "stop": "Stop paying for them"
 }

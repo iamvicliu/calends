@@ -1,10 +1,15 @@
+import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { base } from '../base.ts';
 import { useState } from 'react';
 import { uid } from '../../../shared/billing.ts';
 import { channelsOf, type AppState, type Channel, type ChannelKind } from '../../../shared/types.ts';
-import { ask, Cell, Group, Icon, Sheet, Toggle } from '../components/ui.tsx';
+import { Sheet } from '../components/overlays.tsx';
+import { Cell, Group } from '../components/ui.tsx';
+import { Icon } from '../components/icons.tsx';
+import { Toggle } from '../components/inputs.tsx';
 import { Picker } from '../components/Picker.tsx';
-import { api, run, saveSettings, toast } from '../store.ts';
+import { api, saveSettings } from '../store.ts';
+import { run } from '../toast.ts';
 import { t } from '../../../shared/i18n.ts';
 
 interface Field {
@@ -125,7 +130,7 @@ export const KINDS = (): Record<
     color: 'var(--slate-9)',
     logo: base('/channels/webhook.svg'),
     fields: [
-      { key: 'url', label: 'URL', placeholder: 'https://…' },
+      { key: 'url', label: 'URL' },
       { key: 'header', label: t('settings.channels.kind.webhook.header'), placeholder: 'Authorization: Bearer …', secret: true, optional: true },
     ],
     help: t('settings.channels.kind.webhook.help'),
@@ -198,8 +203,7 @@ export function ChannelsGroup({ state }: { state: AppState }) {
               setEdit(null);
             }, t('settings.toast.saved'))
           }
-          onDelete={async () =>
-            (await ask(t('settings.channels.confirmDelete', { name: edit.name }))) &&
+          onDelete={() =>
             run(async () => {
               await save(list.filter((x) => x.id !== edit.id));
               setEdit(null);
@@ -234,17 +238,9 @@ function ChannelSheet({
       onClose={onClose}
       foot={
         <>
-          {!isNew && (
-            <button className="btn danger" onClick={onDelete}>
-              {t('settings.channels.delete')}
-            </button>
-          )}
+          {!isNew && <ConfirmButton onConfirm={onDelete}>{t('settings.channels.delete')}</ConfirmButton>}
           <span className="grow" />
-          <button
-            className="btn"
-            disabled={missing.length > 0}
-            onClick={() => (missing.length ? toast(t('settings.channels.fillField', { field: missing[0].label }), true) : test(f))}
-          >
+          <button className="btn" disabled={missing.length > 0} onClick={() => test(f)}>
             {t('settings.channels.test')}
           </button>
           <button className="btn primary" disabled={missing.length > 0} onClick={() => onSave(f)}>

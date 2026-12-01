@@ -4,6 +4,7 @@
   "invalidItem": "{name}: {error}",
   "notPublic": "This ledger isn't public",
   "idMismatch": "ID mismatch",
+  "invalidJson": "The request body is not valid JSON.",
   "invalidMethod": "Invalid payment method",
   "invalidBackup": "Invalid backup file",
   "refreshFailed": "Refresh failed",
@@ -28,15 +29,19 @@
       "other": "New password must be at least {min} characters"
     },
     "invalidDevice": "Invalid device",
+    "nameRequired": "Name can’t be empty",
     "cannotRemoveCurrent": "You can't remove this device. Use Log Out instead.",
     "expired": "The request expired. Please try again.",
-    "passkeyFailed": "Passkey verification failed",
-    "passkeyNotBound": "This passkey isn't registered with this site"
+    "passkeyFailed": "Passkey verification failed. Sign in with your password, then add it again in Settings → Security",
+    "passkeyRegisterFailed": "Passkey verification failed",
+    "passkeyNotBound": "This passkey isn't registered with this site. Sign in with your password, then add it again in Settings → Security"
   },
   "ics": {
     "calName": "Subscription charges",
     "method": "Payment: {name}",
-    "alarm": "{name} renews soon"
+    "alarm": "{name} renews soon",
+    "contract": "{name} contract renews",
+    "contractEnd": "{name} contract ends"
   },
   "invalidPerson": "Name is required",
   "personNotFound": "Person not found",
@@ -54,5 +59,19 @@
   },
   "invalidAvatar": "Invalid image",
   "avatarInvalid": "Use a square PNG/WebP avatar up to 128×128 and 64 KB, without metadata. Uploads accept PNG/JPEG/WebP up to 8 MB and 40 megapixels.",
-  "avatarRosterFull": "The people roster is full. Remove an avatar before adding another."
+  "avatarRosterFull": "The people roster is full. Remove an avatar before adding another.",
+  "methodInUse": "This payment method is still in use. Move its references to another method or clear them first.",
+  "autobackup": {
+    "badEndpoint": "Invalid endpoint; it must start with https:// or http://",
+    "badBucket": "Invalid bucket name",
+    "noCredentials": "Enter the Access Key ID and Secret Access Key",
+    "noLogin": "Enter the username and password",
+    "noPassphrase": "Set an encryption passphrase",
+    "badKeep": "Keep must be between 1 and 365",
+    "notConfigured": "Automatic backup is not set up",
+    "interrupted": "The last backup did not finish",
+    "beforeRestoreFailed": "The backup before restoring failed; the ledger is unchanged: {error}"
+  },
+  "conflict": "The ledger was just changed elsewhere. Refresh and try again.",
+  "duplicateId": "Duplicate subscription id in import: {id}"
 }

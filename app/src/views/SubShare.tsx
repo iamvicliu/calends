@@ -1,15 +1,30 @@
+import { DAYS_PER_MONTH, durationLabel } from '../../../shared/billing.ts';
 import { copyParts } from '../components/copy.tsx';
-import { chargesBetween, currentPhase, cycleLabel, diffDays, effectiveStatus, phaseSubs, priceAt, servedTime } from '../../../shared/billing.ts';
-import { cnDate, cnDateFull, money } from '../../../shared/format.ts';
+import {
+  chargesBetween,
+  historyStart,
+  currentPhase,
+  cycleLabel,
+  diffDays,
+  effectiveStatus,
+  paidServedDays,
+  phaseSubs,
+  priceAt,
+  servedTime,
+  isStopped,
+} from '../../../shared/billing.ts';
+import { cnDate, cnDateFull, money, numericDate } from '../../../shared/format.ts';
 import { t } from '../../../shared/i18n.ts';
 
 /** 不是今年的日期带上年份 */
 const when = (d: string, today: string) => (d.slice(0, 4) === today.slice(0, 4) ? cnDate(d) : cnDateFull(d));
-import { chargeValue } from '../../../shared/fx.ts';
+import { chargeBaseOrNaN, chargeValue } from '../../../shared/fx.ts';
 import type { AppState, Subscription } from '../../../shared/types.ts';
 import { ShareSheet } from '../components/ShareSheet.tsx';
-import { MetricCards, Metric, FlagImg, SubIcon } from '../components/ui.tsx';
+import { MetricCards, Metric } from '../components/ui.tsx';
+import { FlagImg, SubIcon } from '../components/marks.tsx';
 import { catColor } from '../derive.ts';
+import { bundleView } from '../../../shared/bundle.ts';
 
 type Style = 'card' | 'receipt' | 'timeline' | 'poster' | 'years';
 const STYLES = (): Array<[Style, string]> => [
@@ -22,25 +37,32 @@ const STYLES = (): Array<[Style, string]> => [
 
 /** 一个订阅的完整故事：花了多少、订了多久、换过几次、每年多少 */
 function story(state: AppState, sub: Subscription, today: string) {
+  sub = bundleView(sub, state.subscriptions);
   const base = state.settings.baseCurrency;
-  const charges = chargesBetween(sub, sub.start, today, today).filter((c) => c.kind !== 'failed');
+  const charges = chargesBetween(sub, historyStart(sub), today, today).filter((c) => c.kind !== 'failed' && !c.unpaid);
+  // 图形（柱高）用缺汇率按 0 的值；显示的合计与年度金额缺汇率时为 NaN，显示「—」
   const values = charges.map((c) => chargeValue(state, c));
-  const total = values.reduce((a, v) => a + v, 0);
+  const total = charges.reduce((a, c) => a + chargeBaseOrNaN(state, c), 0);
   const vs = phaseSubs(sub);
   // 并行的阶段不重复计天数；断档只算前面各段都已结束的空档
   const { days: active, gaps } = servedTime(sub, today);
+  // 均摊分母：预付费算到已付那期结束
+  const paid = paidServedDays(sub, charges, today);
   const years = new Map<string, number>();
   charges.forEach((c, i) => years.set(c.date.slice(0, 4), (years.get(c.date.slice(0, 4)) ?? 0) + values[i]));
+  const yearMissing = new Set(charges.filter((c) => !Number.isFinite(chargeBaseOrNaN(state, c))).map((c) => c.date.slice(0, 4)));
   const first = vs[0];
   const cur = currentPhase(sub, today);
   const p0 = priceAt(first, first.start);
   const p1 = priceAt(cur, today < cur.start ? cur.start : today);
   const same = first.currency === cur.currency && first.cycle.unit === cur.cycle.unit && first.cycle.every === cur.cycle.every && p0 > 0;
   const y = Math.floor(active / 365);
-  const mo = Math.floor((active % 365) / 30.44);
+  const mo = Math.floor((active % 365) / DAYS_PER_MONTH);
   return {
     base,
     charges,
+    /** 扣了几次：退款、补差不算一次扣款 */
+    times: charges.filter((c) => !c.kind).length,
     values,
     total,
     vs,
@@ -48,6 +70,7 @@ function story(state: AppState, sub: Subscription, today: string) {
     active,
     gaps,
     years: [...years].sort((a, b) => a[0].localeCompare(b[0])),
+    yearMissing,
     duration: y
       ? mo
         ? t('share.dur.ym', { y, m: mo })
@@ -55,8 +78,8 @@ function story(state: AppState, sub: Subscription, today: string) {
       : mo
         ? t('share.dur.m', { count: mo })
         : t('share.dur.d', { count: active }),
-    perMonth: active > 0 ? total / Math.max(1, active / 30.44) : 0,
-    perDay: active > 0 ? total / active : 0,
+    perMonth: active > 0 ? total / Math.max(1, paid / DAYS_PER_MONTH) : 0,
+    perDay: active > 0 ? total / Math.max(1, paid) : 0,
     change: same ? p1 / p0 - 1 : undefined,
     p0,
     p1,
@@ -128,12 +151,12 @@ function SCard({ sub, st, hide, m, today }: Ctx) {
       <small className="sc-k">{hide ? t('share.together') : t('share.totalSpent')}</small>
       <div className="sc-big">{hide ? st.duration : m(-st.total)}</div>
       <MetricCards>
-        <Metric label={hide ? t('share.charges') : t('share.subscribed')} value={hide ? t('share.times', { count: st.charges.length }) : st.duration} />
+        <Metric label={hide ? t('share.charges') : t('share.subscribed')} value={hide ? t('share.times', { count: st.times }) : st.duration} />
         <Metric label={hide ? t('share.gaps') : t('share.realMonthly')} value={hide ? t('share.times', { count: st.gaps.length }) : m(-st.perMonth)} />
         <Metric label={t('share.price')} value={changeText(st)} />
         <Metric
           label={hide ? t('share.phases') : t('share.charges')}
-          value={hide ? t('share.phaseCount', { count: st.vs.length }) : t('share.times', { count: st.charges.length })}
+          value={hide ? t('share.phaseCount', { count: st.vs.length }) : t('share.times', { count: st.times })}
         />
       </MetricCards>
       <div className="sc-bar">
@@ -163,7 +186,7 @@ function SCard({ sub, st, hide, m, today }: Ctx) {
 /** 小票：逐笔列出扣款，最后合计；隐藏金额时列出每期的地区和日期 */
 function SReceipt({ sub, st, hide, m, today }: Ctx) {
   const end = st.cur.stop?.date ?? st.cur.end ?? sub.end;
-  const farewell = ['ended', 'terminated'].includes(st.status)
+  const farewell = isStopped(st.status)
     ? end
       ? t('share.stoppedOn', { date: cnDateFull(end) })
       : statusText(st)
@@ -172,10 +195,12 @@ function SReceipt({ sub, st, hide, m, today }: Ctx) {
       : st.status === 'paused'
         ? statusText(st)
         : t('share.thanks');
-  const rows = st.charges.map((c, i) => ({ c, v: st.values[i] })).reverse();
+  // 第几次扣款只数真正的扣款，退款、补差插在中间不占序号
+  let nth = 0;
+  const rows = st.charges.map((c, i) => ({ c, v: st.values[i], n: c.kind ? 0 : ++nth })).reverse();
   const shown = rows.slice(0, 14);
   const rest = rows.slice(14);
-  const bars = Array.from({ length: 46 }, (_, i) => 1 + ((Math.round(st.total) * 7 + st.charges.length * 13 + i * 31) % 4));
+  const bars = Array.from({ length: 46 }, (_, i) => 1 + (((Math.round(st.total) || 0) * 7 + st.charges.length * 13 + i * 31) % 4));
   return (
     <div className="rc">
       <div className="rc-shop">{sub.name}</div>
@@ -185,12 +210,14 @@ function SReceipt({ sub, st, hide, m, today }: Ctx) {
         <span>{statusText(st)}</span>
       </div>
       <div className="rc-cut" />
-      {shown.map(({ c, v }, i) => (
+      {shown.map(({ c, v, n }, i) => (
         <div key={i} className="rc-row">
-          <span className="rc-d">{c.date}</span>
+          <span className="rc-d">{numericDate(c.date, { year: true })}</span>
           <span className="rc-n">
             {c.kind === 'refund' ? (
               t('share.refund')
+            ) : c.kind ? (
+              t(`core.paymentKind.${c.kind}`)
             ) : c.sub.region ? (
               <>
                 <FlagImg cc={c.sub.region} /> {c.sub.region}
@@ -200,7 +227,13 @@ function SReceipt({ sub, st, hide, m, today }: Ctx) {
             )}
           </span>
           <span className={`rc-v ${c.amount < 0 ? 'green' : ''}`}>
-            {hide ? (c.kind === 'refund' ? t('share.refundShort') : t('share.nth', { n: rows.length - i })) : m(-c.amount, c.currency)}
+            {hide
+              ? c.kind === 'refund'
+                ? t('share.refundShort')
+                : c.kind
+                  ? t(`core.paymentKind.${c.kind}`)
+                  : t('share.nth', { n })
+              : m(-c.amount, c.currency)}
           </span>
           {!hide && c.currency !== st.base && <span className={`rc-x ${v < 0 ? 'green' : ''}`}>≈{m(-v)}</span>}
         </div>
@@ -219,7 +252,7 @@ function SReceipt({ sub, st, hide, m, today }: Ctx) {
       </div>
       <div className="rc-kv">
         <span>{t('share.chargeCount')}</span>
-        <span>{t('share.count', { count: st.charges.length })}</span>
+        <span>{t('share.count', { count: st.times })}</span>
       </div>
       <div className="rc-kv">
         <span>{hide ? t('share.switches') : t('share.realMonthly')}</span>
@@ -257,7 +290,7 @@ function STimeline({ sub, st, hide, m, today }: Ctx) {
           <b>{sub.name}</b>
           <span>
             {st.duration} <span className="copy-gap" aria-hidden="true" />{' '}
-            {hide ? t('share.n.charges', { count: st.charges.length }) : t('share.sum', { amount: m(-st.total) })}
+            {hide ? t('share.n.charges', { count: st.times }) : t('share.sum', { amount: m(-st.total) })}
           </span>
         </div>
       </div>
@@ -265,7 +298,7 @@ function STimeline({ sub, st, hide, m, today }: Ctx) {
         {items.map((it) =>
           it.gap ? (
             <div key={it.key} className="tlc-gap">
-              {t('share.gap', { dur: it.gap >= 60 ? t('share.dur.m', { count: Math.round(it.gap / 30.4) }) : t('share.dur.d', { count: it.gap }) })}
+              {t('share.gap', { dur: durationLabel(it.gap) })}
             </div>
           ) : (
             <div key={it.key} className={`tlc-item ${it.v!.planned ? 'planned' : ''}`}>
@@ -311,9 +344,7 @@ function SPoster({ sub, st, hide, m }: Ctx) {
       <div className="sp-big">{st.duration}</div>
       <div className="sp-line">
         {copyParts(
-          hide
-            ? `${t('share.n.charges', { count: st.charges.length })}\n${changeText(st)}`
-            : t('share.totalPerDay', { total: m(-st.total), perDay: m(-st.perDay) }),
+          hide ? `${t('share.n.charges', { count: st.times })}\n${changeText(st)}` : t('share.totalPerDay', { total: m(-st.total), perDay: m(-st.perDay) }),
         )}
       </div>
       <div className="sp-chips">
@@ -343,7 +374,7 @@ function SYears({ sub, st, hide, m }: Ctx) {
       <div className="sy-bars">
         {st.years.map(([y, v]) => (
           <div key={y} className="sy-col">
-            <span className="sy-v">{hide ? `${st.total > 0 ? Math.round((v / st.total) * 100) : 0}%` : m(-v)}</span>
+            <span className="sy-v">{st.yearMissing.has(y) ? '—' : hide ? `${st.total > 0 ? Math.round((v / st.total) * 100) : 0}%` : m(-v)}</span>
             <i style={{ height: `${Math.max(4, (v / max) * 100)}%` }} />
             <span className="sy-y">{y}</span>
           </div>
@@ -351,7 +382,7 @@ function SYears({ sub, st, hide, m }: Ctx) {
       </div>
       <div className="sy-foot">
         <span>
-          {t('share.n.charges', { count: st.charges.length })} <span className="copy-gap" aria-hidden="true" /> {changeText(st)}
+          {t('share.n.charges', { count: st.times })} <span className="copy-gap" aria-hidden="true" /> {changeText(st)}
         </span>
         <span>{location.host}</span>
       </div>

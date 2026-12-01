@@ -1,7 +1,8 @@
+import { ConfirmButton } from './ConfirmButton.tsx';
 import { popupOpen, sheetSubmitKey } from '../keyboard.ts';
 import { useId, useState } from 'react';
-import { Trash2 } from 'lucide-react';
-import { addDays, addMonths, nextCharge, phaseSubs } from '../../../shared/billing.ts';
+import { addDays, addMonths, nextCharge, nthCharge, phaseSubs } from '../../../shared/billing.ts';
+import { linkableParents } from '../../../shared/bundle.ts';
 import {
   changePrice,
   editPricePoint,
@@ -14,13 +15,21 @@ import {
   resume,
   setPhaseEnd,
   switchPlan,
+  upgradePlan,
+  upgradeQuote,
+  type UpgradeMode,
 } from '../../../shared/phases.ts';
+import { cnDateAuto, money } from '../../../shared/format.ts';
 import type { AppState, Cycle, Subscription } from '../../../shared/types.ts';
 import { DatePicker } from './DatePicker.tsx';
 import { History } from './History.tsx';
-import { ask, Group, Icon, IconButton, Toggle } from './ui.tsx';
+import { ask } from './overlays.tsx';
+import { Group } from './ui.tsx';
+import { Icon } from './icons.tsx';
+import { Stepper, Toggle } from './inputs.tsx';
 import { MethodPicker } from './MethodPicker.tsx';
-import { toast } from '../store.ts';
+import { SubIcon } from './marks.tsx';
+import { toast } from '../toast.ts';
 import { CurrencySelect, Picker, RegionSelect } from './Picker.tsx';
 import { t } from '../../../shared/i18n.ts';
 
@@ -33,7 +42,7 @@ export const CYCLES: Array<[string, Cycle]> = [
   ['y1', { unit: 'year', every: 1 }],
   ['y2', { unit: 'year', every: 2 }],
 ];
-/** 周期选项的文字（w1、m1……lt） */
+/** 周期选项的文字（w1、m1……lt、custom） */
 export const cycleName = (k: string) => t(`editor.cycle.${k}`);
 
 type Mode = 'price' | 'switch' | 'resume';
@@ -81,8 +90,8 @@ export function ChangePanel({
       onPriceValidity(false);
     }
   };
-  const deletePoint = async () => {
-    if (!point || !(await ask(t('editor.history.deletePrice')))) return;
+  const deletePoint = () => {
+    if (!point) return;
     setF(removePricePoint(syncPhase(f, today), point.start, point.from));
     setPoint(null);
     setPointError('');
@@ -91,13 +100,25 @@ export function ChangePanel({
   const [date, setDate] = useState(today);
   const [price, setPrice] = useState('');
   const [currency, setCurrency] = useState(f.currency);
-  const [cycle, setCycle] = useState(CYCLES.find(([, c]) => c.unit === f.cycle.unit && c.every === f.cycle.every)?.[0] ?? 'm1');
+  // 与主表单一致：支持全部预设（含买断）与自定义周期；进入自定义后手动改成与预设相同也不跳回
+  const planCycles: Array<[string, Cycle]> = [...CYCLES, ['lt', { unit: 'lifetime', every: 1 }]];
+  const presetCycleKey = (c: Cycle) => planCycles.find(([, x]) => x.unit === c.unit && x.every === c.every)?.[0];
+  const [planCycle, setPlanCycle] = useState<Cycle>(f.cycle);
+  const [customCycle, setCustomCycle] = useState(() => !presetCycleKey(f.cycle));
+  const cycleKey = customCycle || !presetCycleKey(planCycle) ? 'custom' : presetCycleKey(planCycle)!;
   const [methodId, setMethodId] = useState(f.methodId ?? '');
   const [region, setRegion] = useState(f.region ?? '');
+  const [billing, setBilling] = useState<'prepaid' | 'postpaid'>(f.billing ?? 'prepaid');
+  const [bundleParentId, setBundleParentId] = useState(f.bundle?.parentId ?? '');
+  const [bundleFollow, setBundleFollow] = useState(f.bundle?.follow !== false);
   const [planned, setPlanned] = useState(false);
   // 换区时旧的继续用到某天（已预付、还没到期），两段并行
   const [keep, setKeep] = useState(false);
   const [keepUntil, setKeepUntil] = useState(today);
+  // 升级抵扣旧套餐剩余：扣款日重算或保持，实付金额默认按折算，可改；改过的金额只对同一组条件有效
+  const [credit, setCredit] = useState(false);
+  const [renewal, setRenewal] = useState<UpgradeMode>('reset');
+  const [payEdit, setPayEdit] = useState<Record<string, string>>({});
   const ended = !!f.end || f.status === 'cancelled' || f.status === 'terminated';
   const phases = phaseSubs(f).length;
 
@@ -107,18 +128,26 @@ export function ChangePanel({
     setMode(m);
     // 生效日要晚于当前阶段的开始日：今天就开始的新订阅，默认放到下次续费（或第二天）
     const lastStart = phaseSubs(f).pop()!.start;
-    setDate(today > lastStart ? today : (nextCharge(f, addDays(lastStart, 1)) ?? addDays(lastStart, 1)));
+    setDate(today > lastStart ? today : (nextCharge(f, addDays(lastStart, 1), false) ?? addDays(lastStart, 1)));
     setPrice(m === 'price' ? '' : String(f.price));
     setCurrency(f.currency);
+    setPlanCycle(f.cycle);
+    setCustomCycle(!presetCycleKey(f.cycle));
+    setBilling(f.billing ?? 'prepaid');
     setMethodId(f.methodId ?? '');
     setRegion(f.region ?? '');
+    setBundleParentId(m === 'switch' ? (f.bundle?.parentId ?? '') : '');
+    setBundleFollow(m === 'switch' ? f.bundle?.follow !== false : true);
     setPlanned(false);
     setKeep(false);
+    setCredit(false);
+    setRenewal('reset');
+    setPayEdit({});
   };
-  /** 旧的默认用到哪天：切换日之后它的下一次扣款日（已付到那天），没有就一个月后 */
+  /** 旧的默认用到哪天：切换日之后它下一次扣款的前一天（已付到那天；结束日含当天，填扣款日会再扣一期），没有就用满一个月 */
   const paidThrough = (at: string) => {
     const last = phaseSubs(f).pop()!;
-    return nextCharge(last, addDays(at, 1)) ?? addMonths(at, 1);
+    return addDays(nextCharge(last, addDays(at, 2), false) ?? addMonths(at, 1), -1);
   };
   const toggleKeep = (on: boolean) => {
     setKeep(on);
@@ -142,23 +171,50 @@ export function ChangePanel({
     try {
       setF(setPhaseEnd(f, start, end));
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), true);
+      toast(e instanceof Error ? e.message : String(e), 'error');
     }
   };
+  const quote =
+    mode === 'switch' && !keep && !planned && price !== '' && Number(price) >= 0
+      ? upgradeQuote(
+          f,
+          date,
+          { price: Number(price), currency, cycle: planCycle, billing: planCycle.unit !== 'lifetime' && billing === 'postpaid' ? 'postpaid' : undefined },
+          today,
+          state.subscriptions,
+        )
+      : undefined;
+  const useCredit = credit && !!quote;
+  const renewalMode: UpgradeMode = renewal === 'keep' && quote?.keep ? 'keep' : 'reset';
+  const renewalLabel = quote
+    ? t('editor.change.renewal', { date: cnDateAuto(renewalMode === 'keep' && quote.keep ? quote.keep.nextCharge : nthCharge(date, planCycle, 1), today) })
+    : '';
+  const payKey = [date, price, currency, `${planCycle.unit}:${planCycle.every}`, billing, renewalMode].join('|');
+  const pay = payEdit[payKey] ?? String(quote ? (renewalMode === 'keep' ? quote.keep!.amount : quote.reset) : '');
+
   const apply = () => {
     const n = Number(price);
-    if (!(n >= 0) || price === '') return toast(t('editor.change.needPrice'), true);
+    if (!(n >= 0) || price === '') return toast(t('editor.change.needPrice'), 'error');
     try {
       const plan = {
         price: n,
         currency,
-        cycle: CYCLES.find(([k]) => k === cycle)![1],
+        cycle: planCycle,
+        billing: planCycle.unit !== 'lifetime' && billing === 'postpaid' ? ('postpaid' as const) : undefined,
         methodId: methodId || undefined,
         region: region.trim().toUpperCase() || undefined,
         planned: mode === 'switch' && planned ? true : undefined,
+        bundle: bundleParentId ? { parentId: bundleParentId, ...(bundleFollow ? {} : { follow: false }) } : undefined,
       };
+      if (useCredit && !(pay.trim() !== '' && Number(pay) >= 0)) return toast(t('editor.change.needPrice'), 'error');
       const next =
-        mode === 'price' ? changePrice(f, date, n) : mode === 'switch' ? switchPlan(f, date, plan, keep ? keepUntil : undefined) : resume(f, date, plan);
+        mode === 'price'
+          ? changePrice(f, date, n)
+          : mode === 'switch'
+            ? useCredit
+              ? upgradePlan(f, date, plan, today, renewalMode, Number(pay), state.subscriptions)
+              : switchPlan(f, date, plan, keep ? keepUntil : undefined)
+            : resume(f, date, plan);
       setF(next);
       setMode(null);
       toast(
@@ -167,7 +223,7 @@ export function ChangePanel({
         }),
       );
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), true);
+      toast(e instanceof Error ? e.message : String(e), 'error');
     }
   };
 
@@ -227,9 +283,11 @@ export function ChangePanel({
                       </p>
                     )}
                     {pricePoints(pointPhase)[0].from !== point.from && (
-                      <IconButton className="h-price-delete danger" aria-label={t('common.delete')} onClick={() => void deletePoint()}>
-                        <Trash2 size={16} />
-                      </IconButton>
+                      <div className="h-price-delete">
+                        <ConfirmButton hint={t('editor.history.deletePrice')} onConfirm={deletePoint}>
+                          {t('common.delete')}
+                        </ConfirmButton>
+                      </div>
                     )}
                   </div>
                 ),
@@ -265,6 +323,7 @@ export function ChangePanel({
           <label>
             {t(mode === 'price' ? 'editor.change.priceDate' : mode === 'switch' ? 'editor.change.switchDate' : 'editor.change.resumeDate')}
             <DatePicker
+              compact
               value={date}
               onChange={(v) => {
                 const d = v ?? today;
@@ -279,6 +338,54 @@ export function ChangePanel({
           </label>
           {mode !== 'price' && (
             <>
+              {!f.proxy &&
+                (() => {
+                  const parents = linkableParents(state.subscriptions, f);
+                  if (!parents.length && !bundleParentId) return null;
+                  const curParent = bundleParentId ? state.subscriptions.find((x) => x.id === bundleParentId) : undefined;
+                  return (
+                    <>
+                      <label>
+                        {t('editor.bundle.parent')}
+                        <Picker
+                          value={bundleParentId}
+                          search
+                          onChange={(id) => {
+                            setBundleParentId(id);
+                            if (id && !bundleParentId) setBundleFollow(true);
+                          }}
+                          options={[
+                            { value: '', label: t('editor.bundle.none') },
+                            ...parents.map((p) => ({
+                              value: p.id,
+                              label: p.name,
+                              hint: p.account || p.region || undefined,
+                              icon: <SubIcon sub={p} size={18} />,
+                            })),
+                            ...(bundleParentId && !parents.some((p) => p.id === bundleParentId)
+                              ? [{ value: bundleParentId, label: curParent?.name ?? t('detail.bundle.parentMissing') }]
+                              : []),
+                          ]}
+                          ariaLabel={t('editor.bundle.parent')}
+                        />
+                      </label>
+                      {bundleParentId && (
+                        <label>
+                          {t('editor.bundle.mode')}
+                          <Picker
+                            value={bundleFollow ? 'follow' : 'independent'}
+                            onChange={(v) => setBundleFollow(v === 'follow')}
+                            options={[
+                              { value: 'follow', label: t('editor.bundle.follow') },
+                              { value: 'independent', label: t('editor.bundle.independent') },
+                            ]}
+                            ariaLabel={t('editor.bundle.mode')}
+                          />
+                        </label>
+                      )}
+                    </>
+                  );
+                })()}
               <label>
                 {t('editor.field.currency')}
                 <CurrencySelect value={currency} onChange={setCurrency} />
@@ -286,12 +393,57 @@ export function ChangePanel({
               <label>
                 {t('editor.field.cycle')}
                 <Picker
-                  value={cycle}
-                  onChange={setCycle}
-                  options={CYCLES.map(([k]) => ({ value: k, label: cycleName(k) }))}
+                  value={cycleKey}
+                  onChange={(k) => {
+                    const hit = planCycles.find(([key]) => key === k);
+                    setCustomCycle(!hit);
+                    if (hit) setPlanCycle(hit[1]);
+                    else setPlanCycle(planCycle.unit === 'lifetime' ? { unit: 'month', every: 2 } : { ...planCycle });
+                  }}
+                  options={[...planCycles.map(([k]) => ({ value: k, label: cycleName(k) })), { value: 'custom', label: cycleName('custom') }]}
                   ariaLabel={t('editor.field.cycle')}
                 />
               </label>
+              {cycleKey === 'custom' && (
+                <div className="change-custom-cycle">
+                  <span>{t('editor.unit.every')}</span>
+                  <div className="change-custom-cycle-row">
+                    <Stepper
+                      label={t('editor.unit.every')}
+                      value={planCycle.every}
+                      min={1}
+                      max={999}
+                      unit={() => ''}
+                      onChange={(n) => setPlanCycle({ unit: planCycle.unit === 'lifetime' ? 'month' : planCycle.unit, every: n })}
+                    />
+                    <Picker
+                      value={planCycle.unit === 'lifetime' ? 'month' : planCycle.unit}
+                      onChange={(u) => setPlanCycle({ unit: u as Cycle['unit'], every: planCycle.every })}
+                      options={[
+                        { value: 'day', label: t('editor.unit.day', { count: planCycle.every }) },
+                        { value: 'week', label: t('editor.unit.week', { count: planCycle.every }) },
+                        { value: 'month', label: t('editor.unit.month', { count: planCycle.every }) },
+                        { value: 'year', label: t('editor.unit.year', { count: planCycle.every }) },
+                      ]}
+                      ariaLabel={t('editor.unit.label')}
+                    />
+                  </div>
+                </div>
+              )}
+              {planCycle.unit !== 'lifetime' && (
+                <label>
+                  {t('editor.field.billing')}
+                  <Picker
+                    value={billing}
+                    onChange={setBilling}
+                    options={[
+                      { value: 'prepaid', label: t('editor.billing.prepaid') },
+                      { value: 'postpaid', label: t('editor.billing.postpaid') },
+                    ]}
+                    ariaLabel={t('editor.field.billing')}
+                  />
+                </label>
+              )}
               <label>
                 {t('editor.field.method')}
                 <MethodPicker methods={state.methods} value={methodId || undefined} onChange={(id) => setMethodId(id ?? '')} />
@@ -311,7 +463,35 @@ export function ChangePanel({
                   ]}
                 />
               </label>
-              {mode === 'switch' && (
+              {quote && (
+                <div className="change-keep">
+                  <div className="change-keep-row">
+                    <span>{t('editor.change.credit', { amount: money(quote.credit, currency) })}</span>
+                    <Toggle checked={credit} onChange={setCredit} label={t('editor.change.credit', { amount: money(quote.credit, currency) })} />
+                  </div>
+                </div>
+              )}
+              {useCredit && quote && (
+                <>
+                  <label>
+                    {renewalLabel}
+                    <Picker
+                      value={renewalMode}
+                      onChange={setRenewal}
+                      options={[
+                        { value: 'reset', label: t('editor.change.renewalReset') },
+                        ...(quote.keep ? [{ value: 'keep' as const, label: t('editor.change.renewalKeep') }] : []),
+                      ]}
+                      ariaLabel={renewalLabel}
+                    />
+                  </label>
+                  <label>
+                    {t(renewalMode === 'keep' ? 'editor.change.adjustPay' : 'editor.change.firstPay', { currency })}
+                    <input inputMode="decimal" value={pay} onChange={(e) => setPayEdit({ ...payEdit, [payKey]: (e.target as HTMLInputElement).value })} />
+                  </label>
+                </>
+              )}
+              {mode === 'switch' && !useCredit && (
                 <div className="change-keep">
                   <div className="change-keep-row">
                     <span>
@@ -323,12 +503,12 @@ export function ChangePanel({
                   {keep && (
                     <label className="change-keep-date">
                       {t('editor.overlap.keepUntil')}
-                      <DatePicker value={keepUntil} min={addDays(date, 1)} onChange={(v) => v && setKeepUntil(v)} />
+                      <DatePicker compact value={keepUntil} min={addDays(date, 1)} onChange={(v) => v && setKeepUntil(v)} />
                     </label>
                   )}
                 </div>
               )}
-              {mode === 'switch' && (
+              {mode === 'switch' && !useCredit && (
                 <div className="change-plan">
                   <span>
                     {t('editor.change.planned')}

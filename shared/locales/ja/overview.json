@@ -30,11 +30,25 @@
     "year": "{year}年",
     "projected": "\n予測",
     "inProgress": "\n進行中",
-    "paid": "\n{amount}支払い済み",
-    "empty": "この期間の請求はありません"
+    "paid": "\n{amount}請求済み",
+    "empty": "この期間の請求はありません",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "期間",
+      "extended": "18か月",
+      "year": "今年",
+      "past12": "過去12か月",
+      "next12": "今後12か月",
+      "lastYear": "昨年",
+      "nextYear": "来年"
+    },
+    "view": {
+      "bars": "棒グラフ",
+      "stream": "ストリームグラフ"
+    }
   },
   "due": {
-    "title": "今後30日間",
+    "title": "今後の請求",
     "empty": "今後30日間の請求はありません",
     "thisWeek": "今週",
     "later": "それ以降",
@@ -58,15 +72,11 @@
     "good": "豆知識"
   },
   "stmt": {
-    "kicker": "毎月のサブスク支出",
-    "vsLastMonth": "先月末比",
-    "annual": "年額",
-    "ytd": "{year}年の支払い",
+    "kicker": "今月のサブスク支出",
+    "hint": "今月 1 日から月末までの引き落とし合計（引き落とし済みと予定を含む）。先月全体と比較します。",
     "perDay": "1日あたり",
     "active": "利用中",
     "share": "{amount}/月\n{pct}%",
-    "caption": "サブスクの星\n泡の大きさは月額を表します",
-    "aria": "{name}、月額{amount}",
-    "loss": "未返金損失を含む"
+    "aria": "{name}、月額{amount}"
   }
 }

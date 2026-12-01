@@ -8,11 +8,30 @@
     "calendar": "カレンダー",
     "report": "レポート",
     "wallet": "ウォレット",
+    "files": "ファイル",
     "family": "共有プラン",
     "behalf": "立て替え",
     "assistant": "アシスタント",
     "ai": "AI 連携",
+    "more": "その他",
+    "label": "メインナビゲーション",
     "settings": "設定"
+  },
+  "navShort": {
+    "overview": "概要",
+    "list": "サブスク",
+    "calendar": "日程",
+    "report": "レポート",
+    "wallet": "財布",
+    "files": "ファイル",
+    "family": "共有",
+    "behalf": "立替",
+    "assistant": "AI",
+    "ai": "AI 連携",
+    "settings": "設定",
+    "new": "新規",
+    "theme": "テーマ",
+    "currency": "通貨"
   },
   "login": {
     "username": "アカウント",
@@ -34,11 +53,6 @@
     "new": "新規",
     "search": "検索",
     "upcoming": "今後の支払い",
-    "today": "今日",
-    "tomorrow": "明日",
-    "inDays": {
-      "other": "{count}日後"
-    },
     "theme": "テーマ",
     "themeHint": "クリックで切り替え：ライト → ダーク → システム"
   },
@@ -81,5 +95,7 @@
     "months": "前月 / 翌月（年表示では前年 / 翌年）",
     "today": "今日に戻る",
     "hint": "入力中やオーバーレイ表示中は全体の単独キーの操作を停止します。選択画面を閉じてから送信できます。テキストエリアの Enter は改行です。"
-  }
+  },
+  "crashed": "ページでエラーが発生しました。再読み込みしてください。",
+  "reload": "再読み込み"
 }

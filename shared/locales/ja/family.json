@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "支払い {amount}",
-    "receiptHint": "受け取ったらメンバー横の「受取」で記録",
-    "tabIn": "受取 {count}",
-    "tabOut": "支払い {count}",
+    "receiptHint": "入金後、メンバーの詳細を開いて「受取を記録」をタップ",
+    "tabIn": "{count} 件 {amount}",
+    "tabInShort": "受取",
+    "tabOut": "{count} 件 {amount}",
+    "tabOutShort": "支払い",
     "chargeDate": "引き落とし日",
     "refund": "返金",
     "noCharges": "まだ引き落としはありません",
@@ -21,18 +23,13 @@
     "amount": "金額",
     "expandAll": "すべて展開",
     "collapseAll": "すべて折りたたむ",
-    "groupSum": {
-      "other": "{count} 件\n{amount}"
-    },
     "fee": "料金",
     "nextCollection": "次回集金",
-    "actions": "操作",
     "status": "支払い状況",
     "period": "今期",
     "range": "{from} – {until}",
     "rangeFrom": "開始",
     "rangeTo": "終了",
-    "showAllPeriods": "全 {count} 期間を表示",
     "vacancy": "空席",
     "departed": "退席 {count} 人",
     "hidePersonal": "個人情報を隠す",
@@ -41,7 +38,8 @@
     "addMember": "メンバーを追加",
     "vacancyTrack": "現在空席",
     "copyFailed": "画像をコピーできませんでした",
-    "ownerFee": "オーナー"
+    "ownerFee": "オーナー",
+    "ledgerTitle": "入出金の記録"
   },
   "contact": {
     "via": {
@@ -82,11 +80,16 @@
     "account": "メンバーアカウント",
     "accountPh": "{name} のメール、電話番号、ユーザー名または ID",
     "joined": "参加日",
+    "tenure": "参加期間",
+    "joinDrop": "新しい加入日より前の {count} 期分の入金・免除は、保存すると削除されます",
+    "joinDropPaid": "新しい加入日より前の {count} 期分の入金・免除（入金 {amount}）は、保存すると削除されます",
     "joinedPh": "プラン開始日（{date}）",
     "notSet": "未設定",
     "left": "脱退日",
     "leftPh": "参加中",
     "feeGroup": "料金",
+    "billMonths": "請求間隔",
+    "monthsUnit": "か月",
     "seg": {
       "m1": "毎月",
       "m3": "3か月",
@@ -100,17 +103,16 @@
       "m12": "年額",
       "custom": {
         "other": "{count}か月ごと"
-      }
+      },
+      "once": "一括"
     },
     "feeCcyAria": "通貨",
     "exempt": "支払いなし",
-    "other": "その他",
     "source": "経路",
     "sourcePh": "どのグループ / 誰の紹介か",
     "payments": "支払い\n{count}",
     "receivedTotal": "累計約{amount}を受け取り済み",
     "paidUntil": "支払い済み期限",
-    "paidUntilPh": "まだ支払いはありません",
     "payCover": "{date}受領\n{from}〜{until}分",
     "payCoverTo": "{date}受領\n{until}まで",
     "copyAria": "ほかのメンバーにコピー",
@@ -130,21 +132,23 @@
       "m12": "請求期間から自動設定（編集可）",
       "custom": "請求期間から自動設定（編集可）"
     },
-    "receivedOn": "受領日",
+    "receivedOn": "受取日",
     "note": "メモ",
     "notePh": "任意（例：USDT 送金）",
     "record": "記録",
     "recordBtn": {
-      "m1": "支払いを記録（{fee}/月）",
-      "m3": "支払いを記録（{fee}/3か月）",
-      "m6": "支払いを記録（{fee}/6か月）",
-      "m12": "支払いを記録（{fee}/年）",
+      "m1": "受取を記録（{fee}/月）",
+      "m3": "受取を記録（{fee}/3か月）",
+      "m6": "受取を記録（{fee}/6か月）",
+      "m12": "受取を記録（{fee}/年）",
       "custom": {
-        "other": "支払いを記録（{count}か月ごとに{fee}）"
+        "other": "受取を記録（{count}か月ごとに{fee}）"
       }
     },
     "firstPeriod": "初回の請求方法",
     "firstAmount": "初回の金額",
+    "bridge": "移行期間",
+    "bridgeAmount": "移行期間の金額",
     "firstMode": {
       "prorate": "日割り",
       "full": "全期間分",
@@ -152,14 +156,23 @@
     },
     "collectionSchedule": "共通の集金日：毎年 {dates}",
     "coverAligned": "共通の請求期間の終了日を自動設定",
-    "recordNext": "入金を記録\n{amount}",
     "collectionAnchor": "共通の集金起点",
-    "firstSummary": "初回 {from}–{until}\n{mode} {amount}",
     "accountEmpty": "アカウント未入力",
     "editAccount": "メンバーアカウントを編集",
     "copyAccount": "アカウントをコピー",
     "toastPayEdited": "受取を更新しました",
-    "editPayAria": "この受取を編集"
+    "editPayAria": "この受取を編集",
+    "seatGroup": "参加と退出",
+    "firstPayToggle": "初回分を受け取り済み",
+    "pickPerson": "人物から選ぶ",
+    "accountHere": "アカウント",
+    "accountPhShort": "メール / 電話番号 / ユーザー名",
+    "unlinkPerson": "関連付けを解除",
+    "namePickPh": "名前を入力、または既存の人を選択",
+    "collectDay": "集金日",
+    "collectDayCar": "プランに合わせる",
+    "collectDayOwn": "参加日から",
+    "nextCollect": "次回集金 {date}"
   },
   "pool": {
     "seatsFree": "空き {count}",
@@ -173,8 +186,8 @@
       "none": "該当するシェアはありません"
     },
     "title": "共有プラン",
-    "netGain": "年間の純利益",
-    "netCost": "年間の純コスト",
+    "netGain": "共有プランの年間損益",
+    "netCost": "共有プランの年間損益",
     "yearIncome": "メンバーの支払い {amount}/年",
     "owed": "未回収",
     "owedSub": {
@@ -201,7 +214,6 @@
     "unnamed": "名前なし",
     "leftOn": "{date}に脱退",
     "exemptNote": "枠を使用、支払いなし",
-    "paidUntil": "{date}まで支払い済み",
     "noPay": "まだ支払いはありません",
     "paymentsN": {
       "other": "{count}件の支払い"
@@ -216,7 +228,8 @@
       "m12": "{fee}/年",
       "custom": {
         "other": "{count}か月ごとに{fee}"
-      }
+      },
+      "once": "一括 {fee}"
     },
     "collect": "回収",
     "joinedGroup": "参加中のプラン",
@@ -225,7 +238,13 @@
     "maybeGroup": "共有の可能性あり",
     "convert": "共有にする",
     "dueOn": "{date} 集金予定",
-    "nextDueOn": "次回 {date}"
+    "nextDueOn": "次回 {date}",
+    "members": "メンバー",
+    "incomeShort": "収入 {amount}",
+    "status": "ステータス",
+    "countNote": "メンバー {members} 人、空き {free} 席",
+    "yearPnl": "今年の損益",
+    "totalPnl": "累計損益"
   },
   "convert": {
     "title": "「{name}」を共有にする",
@@ -239,15 +258,16 @@
     "footMember": "参加後の価格は、各期間に主催者へ支払う金額です。",
     "seats": "総人数（自分を含む）",
     "owner": "主催者",
-    "ownerPh": "支払う相手"
+    "ownerPh": "支払う相手",
+    "seatUnit": "席"
   },
   "facts": {
     "cost": "コスト / 年",
     "income": "収入 / 年",
     "loss": "損失 / 年",
-    "profit": "利益 / 年",
+    "profit": "年間損益",
     "since": "{month}から",
-    "actual": "支払い {paid}\n受け取り {received}\n{result}",
+    "actual": "支払い {paid}\n受取済み {received}\n{result}",
     "gain": "{amount}のプラス",
     "lost": "{amount}のマイナス",
     "noRecords": "まだ支払いはありません",
@@ -255,55 +275,58 @@
     "yearIncome": "年間収入"
   },
   "collect": {
-    "title": "入金を記録\n{name}",
     "next": "次回の集金 {date}",
-    "editMember": "編集",
+    "editFee": "料金を編集",
     "until": "対象期間の終わり",
-    "covers": "この入金の対象 {from} – {until}",
-    "changeFee": "料金を変更",
-    "lastPayment": "前回の入金",
-    "adjustFee": "料金を調整",
     "feeFrom": "適用開始日",
     "feeHelp": "対象期間の開始日の料金を期間全体に適用します。記録済みの入金は変更されません。",
     "viewSub": "詳細を見る",
-    "editTitle": "受取を編集\n{name}"
+    "period": "今期",
+    "due": "今期の請求額",
+    "actual": "実際の受取額",
+    "nextPeriod": "次の期間",
+    "adjustPaid": "調整",
+    "periodPaid": "支払い済み",
+    "periods": "期間数",
+    "periodUnit": "期",
+    "owedTotal": "未回収の合計",
+    "owedTotalValue": "{count} 期、計 {amount}",
+    "firstOwed": "最も古い未回収の期"
   },
   "rule": {
     "title": "料金",
+    "mode": "請求方法",
     "follow": "プランに合わせる",
     "custom": "個別",
     "followValue": "{rule}（プラン共通）",
-    "sheetTitle": "料金",
-    "from": "適用開始日",
-    "anchor": "共通集金日",
-    "applyNote": "プランに合わせる {count} 人は適用開始日から新ルールになります。個別設定と過去の入金は変わりません。"
+    "sheetTitle": "料金と席数",
+    "applyNote": "プランに従う {count} 人は次回の集金日から新しい料金になります。個別料金のメンバーと記録済みの入金は変わりません。",
+    "followNote": "プランの料金で請求し、プランの料金が変わると一緒に変わります。"
   },
   "quick": {
-    "more": "詳細",
-    "paid": "支払済みの期間",
-    "paidFrom": "期間の開始",
-    "paidTo": "期間の終了",
     "late": {
       "other": "{count}日超過"
     },
     "owe": "未収 {amount}\n{date}から",
-    "settled": "精算済み\n次回 {date}"
+    "settled": "精算済み\n次回 {date}",
+    "backCollect": "受取を記録"
   },
   "strip": {
-    "yearNet": "年間の収支",
+    "yearNet": "年間損益",
     "costIncome": "費用 {cost}\n収入 {income}",
     "noneOwed": "未払いなし",
     "since": "{date}から",
     "profit": "損益",
-    "annualApprox": "年間約 {amount}",
     "paid": "支出",
-    "received": "回収"
+    "received": "受取済み",
+    "thisYear": "今年 {amount}"
   },
   "timeline": {
     "paid": "支払済み",
     "due": "未収",
     "future": "次の期間",
-    "unused": "支払済み・未使用"
+    "unused": "支払済み・未使用",
+    "waived": "免除"
   },
   "refund": {
     "title": "退出時の返金",
@@ -313,8 +336,13 @@
   },
   "sort": {
     "owed": "未回収額",
-    "net": "年間純額",
     "received": "受取累計",
     "lastPaid": "最新の受取"
+  },
+  "costChange": {
+    "title": "コストが変わりました。料金基準を見直しますか？",
+    "price": "サブスク料金",
+    "since": "{date} から",
+    "adjust": "料金基準を調整"
   }
 }

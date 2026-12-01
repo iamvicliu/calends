@@ -22,12 +22,17 @@
     "startPageAria": "시작 페이지",
     "baseCurrency": "기준 통화",
     "signedAmounts": "수입\n지출 부호",
-    "signedAmountsSub": "지출은 −, 환불과 돌려받은 돈은 +로 표시",
+    "gainColor": "손익 색상",
+    "gainGreen": "초록 이익, 빨강 손실",
+    "gainRed": "빨강 이익, 초록 손실",
     "timezone": "시간대",
     "weekStart": "한 주의 시작",
     "weekStartAria": "한 주의 첫 요일",
     "monday": "월요일",
-    "sunday": "일요일"
+    "sunday": "일요일",
+    "telemetry": "익명 사용 통계",
+    "telemetryForcedOff": "이 배포에서 꺼짐",
+    "telemetryNote": "사용 현황과 버전 정보만 집계합니다. 구독, 금액, 장부 데이터는 절대 수집하지 않습니다."
   },
   "sidebar": {
     "thisMonth": "이번 달",
@@ -41,6 +46,7 @@
     "title": "알림",
     "lead": "알림",
     "sameDay": "당일",
+    "never": "안 함",
     "hour": "보낼 시간",
     "monthly": "매월 1일 월간 미리 보기",
     "test": "모든 채널로 테스트 알림 보내기",
@@ -48,7 +54,8 @@
     "channelError": "{channel}: {error}",
     "errorSep": "; ",
     "testSent": "테스트 알림을 보냈습니다",
-    "preview": "오늘의 알림 미리 보기"
+    "preview": "오늘의 알림 미리 보기",
+    "log": "전송 기록"
   },
   "today": {
     "recent": "최근 전송",
@@ -108,7 +115,7 @@
   },
   "data": {
     "title": "데이터",
-    "importCsv": "CSV 가져오기",
+    "importCsv": "데이터 가져오기",
     "restore": "백업에서 복원",
     "exportCsv": "CSV 내보내기",
     "backup": "전체 백업 내보내기"
@@ -125,7 +132,9 @@
     },
     "time": "백업 시각",
     "format": "형식",
-    "legacy": "이전 형식 백업: 구독과 결제 수단만 포함"
+    "legacy": "이전 형식 백업: 구독과 결제 수단만 포함",
+    "unlock": "잠금 해제",
+    "wrongPassphrase": "암호 문구가 틀렸습니다"
   },
   "import": {
     "title": {
@@ -137,7 +146,17 @@
     "mergeDone": "가져왔습니다(병합)",
     "merge": "기존에 추가",
     "newMethods": "새 결제 수단이 만들어집니다: {names}",
-    "sep": ", "
+    "sep": ", ",
+    "history": "가져온 날짜 이후만 결제를 추정합니다. 이전 결제 내역은 재구성하지 않습니다.",
+    "owner": "백업의 계정",
+    "choose": "선택…",
+    "independent": "동일한 이름의 구독은 별도로 유지됩니다.",
+    "include": "가져오기",
+    "every": "간격",
+    "next": "다음 결제",
+    "paused": "일시 중지로 가져옵니다. 재개 전에 확인하세요.",
+    "reading": "파일 읽는 중…",
+    "formats": "CSV, ZIP 백업 또는 SQLite 데이터베이스"
   },
   "channels": {
     "title": {
@@ -149,7 +168,6 @@
     "testSent": "테스트 메시지를 보냈습니다",
     "add": "채널 추가",
     "addKind": "{name} 추가",
-    "confirmDelete": "‘{name}’ 채널을 삭제할까요?",
     "delete": "삭제",
     "save": "저장",
     "fillField": "{field}을(를) 입력하세요",
@@ -230,12 +248,10 @@
     "signedInPassword": "{time}에 비밀번호로 로그인",
     "revoke": "로그아웃",
     "revoked": "로그아웃했습니다",
-    "passkeyFoot": "패스키를 사용하면 비밀번호 없이 Face ID, Touch ID 또는 기기 암호로 로그인할 수 있습니다.",
-    "passkeyUnsupported": "이 브라우저는 패스키를 지원하지 않습니다.",
     "lastUsed": "마지막 사용 {time}",
     "addedAt": "{time}에 추가",
-    "confirmRemovePasskey": "‘{name}’ 패스키를 삭제할까요?",
     "remove": "삭제",
+    "rename": "이름 변경",
     "removed": "삭제했습니다",
     "addPasskey": "패스키 추가",
     "alreadyBound": "이 기기에는 이미 패스키가 있습니다",
@@ -244,7 +260,6 @@
     "devicesCount": {
       "other": "로그인한 기기\n{count}"
     },
-    "devicesFoot": "한도에 도달하면 가장 오래 사용하지 않은 기기가 자동으로 로그아웃됩니다. 위치는 IP로 추정하므로 정확하지 않을 수 있습니다.",
     "maxSessions": "최대 로그인 기기 수",
     "maxSessionsSaved": {
       "other": "최대 {count}대"
@@ -261,7 +276,6 @@
     "passwordFoot": "8자 이상. 변경하면 이 기기를 제외한 모든 기기가 로그아웃됩니다.",
     "currentPassword": "현재 비밀번호",
     "newPassword": "새 비밀번호",
-    "minLength": "8자 이상",
     "confirmPassword": "새 비밀번호 확인"
   },
   "cat": {
@@ -287,7 +301,6 @@
     "moveTo": {
       "other": "포함된 구독 {count}개를 옮길 곳"
     },
-    "confirmDelete": "“{name}” 카테고리를 삭제할까요?",
     "dragHandle": "드래그해서 순서 변경",
     "toast": {
       "created": "카테고리를 추가했습니다",
@@ -314,5 +327,181 @@
       "travel": "이동\n여행",
       "people": "사람\n학습"
     }
+  },
+  "publicPage": {
+    "title": "공개 페이지 편집",
+    "access": "공개 접근",
+    "back": "설정으로 돌아가기",
+    "reset": "기본값으로 복원",
+    "leave": "저장하지 않은 변경 사항이 있습니다. 나가시겠어요?",
+    "leaveOk": "나가기",
+    "head": "헤더",
+    "browserTitle": "브라우저 제목",
+    "avatarFollow": "전체 아바타 사용",
+    "avatarLinkHint": "방문자의 브라우저가 이 주소를 직접 요청하므로 상대 서버에 방문자의 IP가 보입니다.",
+    "bio": "본문",
+    "bioPlaceholder": "제목 아래에 표시됩니다. 줄바꿈이 유지되며 언어별로 바뀌지 않습니다.",
+    "sections": "섹션",
+    "remove": "제거",
+    "emptyCard": "아직 데이터가 없습니다. 방문자에게는 이 카드가 보이지 않습니다.",
+    "editTab": "설정",
+    "previewTab": "미리보기",
+    "desktop": "데스크톱",
+    "phone": "휴대폰",
+    "library": {
+      "metrics": "숫자",
+      "charts": "차트",
+      "lists": "목록과 기간",
+      "bottom": "페이지 하단"
+    },
+    "hintDrag": "컴포넌트를 페이지로 끌어다 놓거나, 클릭해서 맨 아래에 추가하세요.",
+    "hintTap": "탭하면 페이지 맨 아래에 추가됩니다.",
+    "backToLibrary": "컴포넌트로 돌아가기",
+    "headHint": "페이지에서 제목, 본문, 프로필 이미지를 클릭해 수정합니다. 테마 버튼을 클릭하면 숨기거나 표시할 수 있습니다.",
+    "autoSnap": "자동 맞춤",
+    "freePlace": "자유 배치",
+    "themeButton": "테마 버튼",
+    "themeHide": "테마 버튼 숨기기",
+    "themeShow": "테마 버튼 표시(현재 방문자에게 보이지 않음)",
+    "metricCard": "지표 카드",
+    "template": "스타일",
+    "metricData": "표시할 데이터",
+    "addMetric": "값 하나 더 추가",
+    "widget": {
+      "stats": {
+        "name": "개요",
+        "desc": "월 지출과 주요 숫자"
+      },
+      "number": {
+        "name": "숫자",
+        "desc": "숫자 하나를 크게 표시"
+      },
+      "trend": {
+        "name": "추세",
+        "desc": "숫자와 스파크라인"
+      },
+      "compare": {
+        "name": "비교",
+        "desc": "작년 같은 기간과 비교"
+      },
+      "share": {
+        "name": "비중",
+        "desc": "월 지출에서 차지하는 비중"
+      },
+      "rows": {
+        "name": "여러 줄",
+        "desc": "숫자를 최대 4개까지 함께 표시"
+      },
+      "chart": {
+        "name": "막대 차트",
+        "desc": "월별 결제와 지출 추세"
+      },
+      "composition": {
+        "name": "구성",
+        "desc": "카테고리별 지출"
+      },
+      "treemap": {
+        "name": "트리맵",
+        "desc": "면적으로 지출 규모 표시"
+      },
+      "waterfall": {
+        "name": "월별 변동",
+        "desc": "추가, 인상, 해지된 금액"
+      },
+      "fx": {
+        "name": "통화",
+        "desc": "통화 비중과 환율 변동"
+      },
+      "timeline": {
+        "name": "타임라인",
+        "desc": "날짜별 결제"
+      },
+      "calendar": {
+        "name": "캘린더",
+        "desc": "결제가 일어나는 날"
+      },
+      "years": {
+        "name": "구독 연표",
+        "desc": "각 구독의 이용 기간"
+      },
+      "list": {
+        "name": "구독 목록",
+        "desc": "이용 중인 모든 구독"
+      },
+      "tenure": {
+        "name": "구독 기간",
+        "desc": "평균 및 가장 오래된 구독"
+      },
+      "changes": {
+        "name": "변경 내역",
+        "desc": "추가, 가격 변경, 중단"
+      },
+      "ended": {
+        "name": "해지됨",
+        "desc": "해지한 항목과 가격"
+      },
+      "lifetime": {
+        "name": "평생 이용",
+        "desc": "한 번 결제하는 구매"
+      },
+      "footer": {
+        "name": "푸터",
+        "desc": "프로젝트 이름과 버전"
+      },
+      "pile": {
+        "name": "아이콘 더미",
+        "desc": "페이지 하단에 떨어지는 아이콘"
+      },
+      "globe": {
+        "name": "지구본",
+        "desc": "이용 중인 구독의 지역"
+      }
+    }
+  },
+  "update": {
+    "current": "현재 버전",
+    "available": "업데이트 가능",
+    "check": "업데이트 확인",
+    "failed": "확인 실패",
+    "upToDate": "최신",
+    "title": "v{version}(으)로 업그레이드",
+    "copy": "명령어 복사",
+    "copied": "명령어를 복사했습니다",
+    "guide": "업그레이드 안내",
+    "notes": "릴리스 노트",
+    "howCloudflare": "내 저장소에서 업그레이드하세요. 새 릴리스를 병합하고 push하면 자동으로 다시 배포됩니다. 소스에서 배포했다면 배포 명령을 다시 실행하세요.",
+    "howNode": "서버에서 업그레이드하세요. 새 이미지나 릴리스를 받은 뒤 다시 시작하세요.",
+    "howInstaller": "서버에서 업그레이드하세요. 이 명령을 한 번 더 실행하세요.",
+    "howOther": "Calends를 배포한 곳에서 업그레이드하세요. 여기서는 바로 업데이트할 수 없습니다.",
+    "backup": "먼저 백업을 내보내세요.",
+    "fullNotes": "전체 릴리스 노트",
+    "allReleases": "모든 릴리스"
+  },
+  "autobackup": {
+    "title": "자동 백업",
+    "off": "꺼짐",
+    "failed": "백업 실패",
+    "last": "마지막 백업",
+    "never": "아직 백업이 없습니다",
+    "runNow": "지금 백업",
+    "storage": "스토리지",
+    "kind": "백업 위치",
+    "endpoint": "엔드포인트",
+    "bucket": "버킷",
+    "folder": "폴더",
+    "kept": "저장됨",
+    "encryption": "암호화",
+    "passphrase": "암호 문구",
+    "confirm": "암호 문구 확인",
+    "mismatch": "암호 문구가 일치하지 않습니다",
+    "keep": "보관 개수",
+    "copies": {
+      "other": "개"
+    },
+    "save": "저장",
+    "switchTo": "{kind}(으)로 전환",
+    "remove": "제거",
+    "removed": "자동 백업을 제거했습니다",
+    "done": "백업했습니다"
   }
 }

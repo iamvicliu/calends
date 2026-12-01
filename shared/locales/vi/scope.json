@@ -5,8 +5,10 @@
   "annual": "Quy đổi theo năm",
   "active": "Đăng ký đang tính phí",
   "yearPaid": "Đã trả trong năm",
+  "yearTotal": "Năm nay",
+  "paidAmount": "Đã trả {amount}",
   "includedLoss": "Gồm tổn thất chưa hoàn tiền",
-  "monthTotal": "Tổng khoản trừ trong tháng",
+  "monthTotal": "Chi tiêu ròng tháng này",
   "previousMonth": "So với tháng trước",
   "previousYear": "So với cùng tháng năm trước",
   "paid": "Đã trừ",
@@ -17,11 +19,11 @@
   "cashWindow": "12 tháng gồm tháng này và dự báo 3 tháng tới. Tháng này gồm các khoản trừ còn lại theo lịch.",
   "forecast": "Dự báo",
   "chartData": "Xem dữ liệu biểu đồ",
-  "added": "Đăng ký mới",
+  "added": "Mới",
   "expansion": "Tăng giá",
   "contraction": "Giảm giá",
-  "churned": "Đăng ký đã dừng",
-  "fx": "Ảnh hưởng tỷ giá",
+  "churned": "Đã dừng",
+  "fx": "Tỷ giá",
   "movement": "Biến động trong {month}",
   "composition": "Cơ cấu chi tiêu",
   "categories": "Theo danh mục",
@@ -56,7 +58,7 @@
     "resume": "Tiếp tục đăng ký"
   },
   "generate": "Tạo báo cáo",
-  "search": "Tìm kiếm “{query}”",
+  "search": "Gói đăng ký liên quan {query}",
   "selectionTitle": {
     "other": "{scope}\n{count} gói đăng ký"
   },
@@ -70,5 +72,15 @@
   "totalSince": "Từ {date}",
   "subsCount": "Số gói",
   "average": "Trung bình mỗi gói",
-  "topTotal": "{count} khoản chi tổng cao nhất"
+  "topTotal": "{count} khoản chi tổng cao nhất",
+  "lifecycle": {
+    "times": "{count} lần",
+    "allStopped": "Tất cả đăng ký đã dừng",
+    "noActive": "Không có đăng ký đang hoạt động",
+    "stopped": "Đã dừng",
+    "averageDuration": "Thời gian trung bình",
+    "omitted": "12 đăng ký chi nhiều nhất; còn {count} đăng ký",
+    "cashWindow": "12 tháng đến tháng này; chi đến hôm nay, trừ hoàn tiền.",
+    "stoppedMonthly": "Hằng tháng trước khi dừng"
+  }
 }

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { MIGRATIONS } from '../worker/migrations.gen.ts';
 import { sha256 } from '../worker/auth.ts';
 import type { Env } from '../worker/env.ts';
-import { beginPasskeyAutofill, isPasskeyCancellation } from '../app/src/passkey-autofill.ts';
+import { afterSelection, beginPasskeyAutofill, isPasskeyCancellation } from '../app/src/passkey-autofill.ts';
 
 registerHooks({
   load(url, ctx, next) {
@@ -50,10 +50,16 @@ function fixture() {
       },
     },
   } as unknown as Env;
-  const request = (path: string, body?: unknown, cookie?: string, origin = 'https://ledger.example.test') =>
+  const request = (
+    path: string,
+    body?: unknown,
+    cookie?: string,
+    origin = 'https://ledger.example.test',
+    method = path === '/api/auth/status' ? 'GET' : 'POST',
+  ) =>
     worker.fetch(
       new Request(`https://ledger.example.test${path}`, {
-        method: path === '/api/auth/status' ? 'GET' : 'POST',
+        method,
         headers: { origin, 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
         ...(body ? { body: JSON.stringify(body) } : {}),
       }),
@@ -152,8 +158,34 @@ test('Worker 独立挑战可逆序使用，旧 owner 凭据仍可签名登录，
     assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM login_attempts').get()!.n, 0);
     const fresh = await options();
     assert.equal((await f.request('/api/auth/passkey/login', { challengeId: fresh.challengeId, response: assertion(fresh.options.challenge, 3) })).status, 200);
+    // 账本已删掉的凭据：带 code 返回，前端据此通知密码管理器
+    f.db.prepare('DELETE FROM passkeys').run();
+    const orphan = await options();
+    const gone = await f.request('/api/auth/passkey/login', { challengeId: orphan.challengeId, response: assertion(orphan.options.challenge, 4) });
+    assert.equal(gone.status, 401);
+    assert.equal((await gone.json()).code, 'PASSKEY_NOT_BOUND');
     f.env.DEV_BYPASS_AUTH = '1';
     assert.equal((await (await f.request('/api/auth/passkey/login/options', undefined, undefined, 'http://localhost:5173')).json()).options.rpId, 'localhost');
+  } finally {
+    f.db.close();
+  }
+});
+
+test('按钮登录列出已绑定凭据（不带 transports 提示）供密码管理器匹配；条件式请求仍为空列表', async () => {
+  const f = fixture();
+  try {
+    const button = async () => (await (await f.request('/api/auth/passkey/login/options?mode=button')).json()).options;
+    assert.equal('allowCredentials' in (await button()), false); // 尚未绑定时不给空列表
+    f.db
+      .prepare('INSERT INTO passkeys(id,public_key,counter,transports,name) VALUES (?,?,?,?,?)')
+      .run(credentialId, publicKey.toString('base64url'), 0, '["internal","hybrid"]', 'iPhone');
+    const opts = await button();
+    assert.deepEqual(opts.allowCredentials, [{ id: credentialId, type: 'public-key' }]);
+    const auto = (await (await f.request('/api/auth/passkey/login/options')).json()).options;
+    assert.equal('allowCredentials' in auto, false);
+    // 列出的凭据照常签名登录
+    const data = await (await f.request('/api/auth/passkey/login/options?mode=button')).json();
+    assert.equal((await f.request('/api/auth/passkey/login', { challengeId: data.challengeId, response: assertion(data.options.challenge, 1) })).status, 200);
   } finally {
     f.db.close();
   }
@@ -244,4 +276,60 @@ test('条件式登录挑战过期后获取新挑战；取消和其他错误安�
     assert.equal(calls, 'code' in error && error.code === 'PASSKEY_CHALLENGE_EXPIRED' ? 2 : 1);
     stop();
   }
+});
+
+test('条件式登录选中的凭据被拒时提示原因并重新等待选择', async () => {
+  const errors: unknown[] = [];
+  let calls = 0;
+  const stop = beginPasskeyAutofill({
+    supports: async () => true,
+    login: (s) => {
+      if (++calls === 1) return Promise.reject(afterSelection(Object.assign(new Error('not bound'), { code: 'PASSKEY_NOT_BOUND', status: 401 })));
+      return new Promise((_, reject) => s.addEventListener('abort', () => reject(new DOMException('cancelled', 'AbortError'))));
+    },
+    cancel() {},
+    onError: (e) => errors.push(e),
+  });
+  await tick();
+  assert.equal(calls, 2);
+  assert.equal(errors.length, 1);
+  assert.equal((errors[0] as Error).message, 'not bound');
+  stop();
+  await tick();
+  assert.equal(calls, 2);
+});
+
+test('Passkey 与登录设备可改名：名称去空白、限 40 字；设备清空回到默认，Passkey 不可清空', async () => {
+  const f = fixture();
+  const hash = await sha256('fictional-session');
+  f.db.prepare('INSERT INTO sessions(token_hash, expires_at) VALUES (?, ?)').run(hash, Date.now() + 60_000);
+  f.db.prepare("INSERT INTO passkeys(id, public_key, counter, name, created_at) VALUES ('fictional-key', 'AA', 0, '旧名', ?)").run(new Date().toISOString());
+  const cookie = 'sid=fictional-session';
+  const origin = 'https://ledger.example.test';
+  const security = async () =>
+    (await (await f.request('/api/auth/security', undefined, cookie, origin, 'GET')).json()) as {
+      passkeys: Array<{ name: string }>;
+      sessions: Array<{ id: string; name: string }>;
+    };
+
+  const id = hash.slice(0, 16);
+  assert.equal((await security()).sessions[0].name, '');
+  assert.equal((await f.request(`/api/auth/sessions/${id}`, { name: '  办公室 Mac  ' }, cookie, origin, 'PATCH')).status, 200);
+  assert.equal((await security()).sessions[0].name, '办公室 Mac');
+  assert.equal((await f.request(`/api/auth/sessions/${id}`, { name: '' }, cookie, origin, 'PATCH')).status, 200);
+  assert.equal(f.db.prepare('SELECT name FROM sessions').get()!.name, null);
+  assert.equal((await f.request('/api/auth/sessions/not_a_device', { name: 'x' }, cookie, origin, 'PATCH')).status, 400);
+
+  assert.equal((await f.request('/api/auth/passkey/fictional-key', { name: '😀'.repeat(50) }, cookie, origin, 'PATCH')).status, 200);
+  assert.equal((await security()).passkeys[0].name, '😀'.repeat(40));
+  assert.equal((await f.request('/api/auth/passkey/fictional-key', { name: '   ' }, cookie, origin, 'PATCH')).status, 400);
+  assert.equal((await security()).passkeys[0].name, '😀'.repeat(40));
+  assert.equal((await f.request('/api/auth/passkey/fictional-key', { name: 'x' }, cookie, 'https://evil.example.test', 'PATCH')).status, 403);
+  // 非字符串、目标已不存在、未登录都不能当成功
+  assert.equal((await f.request(`/api/auth/sessions/${id}`, { name: 123 }, cookie, origin, 'PATCH')).status, 400);
+  assert.equal((await f.request(`/api/auth/sessions/${id}`, null, cookie, origin, 'PATCH')).status, 400);
+  assert.equal((await f.request('/api/auth/sessions/0123456789abcdef', { name: 'x' }, cookie, origin, 'PATCH')).status, 404);
+  assert.equal((await f.request('/api/auth/passkey/deleted-key', { name: 'x' }, cookie, origin, 'PATCH')).status, 404);
+  assert.equal((await f.request(`/api/auth/sessions/${id}`, { name: 'x' }, undefined, origin, 'PATCH')).status, 401);
+  assert.equal((await security()).sessions[0].name, '');
 });

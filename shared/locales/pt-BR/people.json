@@ -10,10 +10,10 @@
       "other": "{count} pessoas devem"
     },
     "allSettled": "Tudo quitado",
-    "received": "Recebido até agora",
+    "received": "Total recebido",
     "receivedSub": "Planos compartilhados e pagamentos para outros",
     "count": "Pessoas",
-    "countSub": "Planos: {share}\nPagos por mim: {proxy}"
+    "countSub": "Planos: {share}, Pagos por mim: {proxy}"
   },
   "empty": {
     "title": "Ninguém ainda",
@@ -32,19 +32,17 @@
     "proxy": "Pago por mim"
   },
   "item": {
-    "paidUntil": "Pago até {date}",
     "noPay": "Nenhum pagamento",
     "owedPeriods": {
       "one": "{count} período em aberto",
       "other": "{count} períodos em aberto"
     },
     "left": "Saiu",
-    "ended": "Encerrado",
-    "received": "Pago {amount}"
+    "ended": "Encerrado"
   },
   "sheet": {
     "owed": "A receber",
-    "received": "Pago até agora",
+    "received": "Total recebido",
     "last": "Último pagamento",
     "in": {
       "one": "Em {count} plano",
@@ -54,16 +52,15 @@
     "profile": "Perfil",
     "notePh": "ex.: colega, paga no fim do mês",
     "color": "Cor",
+    "customColor": "Cor personalizada",
     "syncFoot": {
       "one": "Mudanças de nome e contato valem em {count} lugar.",
       "other": "Mudanças de nome e contato valem nos {count} lugares."
     },
     "merge": "Mesclar com",
     "mergePick": "Escolher…",
-    "mergeFoot": "A mesma pessoa aparece duas vezes? Mescle para juntar planos e pagamentos.",
     "mergeConfirm": "Mesclar “{from}” com “{into}”? Todos os planos e pagamentos de {from} passam para {into}, mantendo o nome e o contato de {into}.",
     "merged": "Mesclado com {name}",
-    "confirmDelete": "Excluir “{name}”?",
     "accountMissing": "Este vínculo não existe mais. Reabra os detalhes da pessoa."
   },
   "pick": {
@@ -72,19 +69,21 @@
   },
   "field": {
     "person": "Pessoa",
-    "syncFoot": {
-      "one": "Também aparece em mais {count} lugar — mudanças de nome e contato valem lá também.",
-      "other": "Também aparece em mais {count} lugares — mudanças de nome e contato valem lá também."
-    }
+    "editProfile": "Editar pessoa",
+    "noContact": "Sem contato"
   },
   "avatar": {
+    "label": "Avatar",
     "change": "Alterar avatar",
     "help": "Clique, arraste ou cole uma imagem PNG, JPEG ou WebP (até 8 MB).",
     "remove": "Remover avatar",
-    "removeConfirm": "Remover este avatar? Salve para aplicar.",
     "fallbackColor": "Cor alternativa"
   },
   "list": {
     "none": "Nenhuma pessoa encontrada"
+  },
+  "add": {
+    "saved": "Pessoa adicionada",
+    "exists": "“{name}” já existe"
   }
 }

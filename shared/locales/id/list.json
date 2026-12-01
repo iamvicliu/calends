@@ -32,8 +32,10 @@
     "label": "Urutkan",
     "next": "Tagihan berikutnya",
     "cost": "Biaya bulanan",
+    "amount": "Jumlah",
     "name": "Nama",
     "category": "Kategori",
+    "method": "Metode pembayaran",
     "start": "Tanggal mulai",
     "asc": "Naik",
     "desc": "Turun"
@@ -53,9 +55,10 @@
     "proxy": "Talangan",
     "proxyFor": "Ditalangi untuk {name}",
     "someone": "seseorang",
-    "parallel": "Paralel"
+    "parallel": "Paralel",
+    "included": "Termasuk",
+    "addon": "Tambahan"
   },
-  "saved": "Hemat {amount}",
   "col": {
     "name": "Langganan",
     "category": "Kategori",
@@ -63,10 +66,13 @@
     "amount": "Jumlah",
     "monthly": "Bulanan",
     "start": "Mulai",
-    "next": "Tagihan berikutnya"
+    "next": "Tagihan berikutnya",
+    "planPrice": "Harga paket",
+    "inBase": "Dalam {ccy}"
   },
   "notCounted": "Tidak dihitung",
   "endedOn": "Berakhir {date}",
+  "serviceUntil": "Layanan sampai {date}",
   "change": {
     "noMethod": "Metode pembayaran belum ditentukan",
     "planned": "Rencana\n",
@@ -106,6 +112,7 @@
     "introShort": "Promo ",
     "planned": "Rencana",
     "gap": "Terputus",
+    "free": "Uji coba / bonus",
     "earlier": "Sebelumnya",
     "later": "Berikutnya",
     "backToNow": "Kembali ke sekarang",
@@ -128,5 +135,8 @@
   "network": {
     "unionpay": "UnionPay"
   },
-  "monthlySame": "Sama dengan harga"
+  "monthlySame": "Sama dengan harga",
+  "bundle": {
+    "followsParent": "Ikuti utama"
+  }
 }

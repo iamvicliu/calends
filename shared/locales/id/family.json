@@ -1,9 +1,11 @@
 {
   "sheet": {
     "paidOut": "Dibayar {amount}",
-    "receiptHint": "Saat anggota membayar, ketuk “Terima” di sebelahnya",
-    "tabIn": "Diterima {count}",
-    "tabOut": "Dibayar {count}",
+    "receiptHint": "Setelah anggota membayar, buka detailnya dan ketuk “Catat pembayaran”",
+    "tabIn": "{amount} ({count})",
+    "tabInShort": "Diterima",
+    "tabOut": "{amount} ({count})",
+    "tabOutShort": "Dibayar",
     "chargeDate": "Tanggal tagihan",
     "refund": "Refund",
     "noCharges": "Belum ada tagihan",
@@ -21,18 +23,13 @@
     "amount": "Jumlah",
     "expandAll": "Buka semua",
     "collapseAll": "Tutup semua",
-    "groupSum": {
-      "other": "{count} pembayaran\n{amount}"
-    },
     "fee": "Biaya",
     "nextCollection": "Penagihan berikutnya",
-    "actions": "Tindakan",
     "status": "Status pembayaran",
     "period": "Periode ini",
     "range": "{from} – {until}",
     "rangeFrom": "Dari",
     "rangeTo": "Sampai",
-    "showAllPeriods": "Tampilkan semua {count} periode",
     "vacancy": "Kursi kosong",
     "departed": "{count} keluar",
     "hidePersonal": "Sembunyikan data pribadi",
@@ -41,7 +38,8 @@
     "addMember": "Tambah anggota",
     "vacancyTrack": "Sementara kosong",
     "copyFailed": "Gagal menyalin gambar",
-    "ownerFee": "Pengelola"
+    "ownerFee": "Pengelola",
+    "ledgerTitle": "Uang masuk dan keluar"
   },
   "contact": {
     "via": {
@@ -82,11 +80,16 @@
     "account": "Akun anggota",
     "accountPh": "Email, telepon, nama pengguna atau ID di {name}",
     "joined": "Bergabung",
+    "tenure": "Lama bergabung",
+    "joinDrop": "{count} periode pembayaran atau pembebasan sebelum tanggal bergabung baru akan dihapus saat disimpan",
+    "joinDropPaid": "{count} periode pembayaran atau pembebasan sebelum tanggal bergabung baru (diterima {amount}) akan dihapus saat disimpan",
     "joinedPh": "Awal paket ({date})",
     "notSet": "Belum diatur",
     "left": "Keluar",
     "leftPh": "Masih di paket",
     "feeGroup": "Biaya",
+    "billMonths": "Interval",
+    "monthsUnit": "bulan",
     "seg": {
       "m1": "Bulanan",
       "m3": "Triwulanan",
@@ -100,17 +103,16 @@
       "m12": "Per tahun",
       "custom": {
         "other": "Per {count} bulan"
-      }
+      },
+      "once": "Sekali bayar"
     },
     "feeCcyAria": "Mata uang",
     "exempt": "Tidak membayar",
-    "other": "Lainnya",
     "source": "Sumber",
     "sourcePh": "Dari grup mana / siapa yang mengajak",
     "payments": "Pembayaran\n{count}",
     "receivedTotal": "Total diterima sekitar {amount}",
     "paidUntil": "Lunas hingga",
-    "paidUntilPh": "Belum ada pembayaran",
     "payCover": "Diterima {date}\nuntuk {from}–{until}",
     "payCoverTo": "Diterima {date}\nuntuk hingga {until}",
     "copyAria": "Salin ke anggota lain",
@@ -130,7 +132,7 @@
       "m12": "Diatur dari periode tagihan; bisa diubah",
       "custom": "Diatur dari periode tagihan; bisa diubah"
     },
-    "receivedOn": "Diterima pada",
+    "receivedOn": "Tanggal diterima",
     "note": "Catatan",
     "notePh": "Opsional, mis. transfer USDT",
     "record": "Catat",
@@ -145,6 +147,8 @@
     },
     "firstPeriod": "Periode pertama",
     "firstAmount": "Jumlah periode pertama",
+    "bridge": "Periode transisi",
+    "bridgeAmount": "Jumlah periode transisi",
     "firstMode": {
       "prorate": "Prorata harian",
       "full": "Periode penuh",
@@ -152,14 +156,23 @@
     },
     "collectionSchedule": "Tanggal penagihan: setiap tahun {dates}",
     "coverAligned": "Berakhir pada batas periode bersama",
-    "recordNext": "Catat pembayaran\n{amount}",
     "collectionAnchor": "Awal penagihan bersama",
-    "firstSummary": "Periode pertama {from}–{until}\n{mode} {amount}",
     "accountEmpty": "Akun belum diisi",
     "editAccount": "Edit akun anggota",
     "copyAccount": "Salin akun",
     "toastPayEdited": "Pembayaran diperbarui",
-    "editPayAria": "Ubah pembayaran ini"
+    "editPayAria": "Ubah pembayaran ini",
+    "seatGroup": "Bergabung & keluar",
+    "firstPayToggle": "Pembayaran pertama sudah diterima",
+    "pickPerson": "Pilih dari daftar orang",
+    "accountHere": "Akun",
+    "accountPhShort": "Email / nomor telepon / nama pengguna",
+    "unlinkPerson": "Lepas tautan",
+    "namePickPh": "Ketik nama atau pilih orang",
+    "collectDay": "Tanggal tagih",
+    "collectDayCar": "Ikuti paket",
+    "collectDayOwn": "Sejak bergabung",
+    "nextCollect": "Tagihan berikutnya {date}"
   },
   "pool": {
     "seatsFree": "{count} kosong",
@@ -173,8 +186,8 @@
       "none": "Tidak ada patungan yang cocok"
     },
     "title": "Paket bersama",
-    "netGain": "Untung bersih per tahun",
-    "netCost": "Biaya bersih per tahun",
+    "netGain": "Laba/rugi paket bersama per tahun",
+    "netCost": "Laba/rugi paket bersama per tahun",
     "yearIncome": "Anggota membayar {amount}/thn",
     "owed": "Perlu ditagih",
     "owedSub": {
@@ -201,7 +214,6 @@
     "unnamed": "Tanpa nama",
     "leftOn": "Keluar {date}",
     "exemptNote": "Mengisi kursi, tidak membayar",
-    "paidUntil": "Lunas hingga {date}",
     "noPay": "Belum ada pembayaran",
     "paymentsN": {
       "other": "{count} pembayaran"
@@ -216,7 +228,8 @@
       "m12": "{fee}/thn",
       "custom": {
         "other": "{fee} per {count} bulan"
-      }
+      },
+      "once": "{fee} sekali bayar"
     },
     "collect": "Tagih",
     "joinedGroup": "Paket yang saya ikuti",
@@ -225,7 +238,13 @@
     "maybeGroup": "Mungkin dipakai bersama",
     "convert": "Jadikan bersama",
     "dueOn": "Jatuh tempo {date}",
-    "nextDueOn": "Berikutnya {date}"
+    "nextDueOn": "Berikutnya {date}",
+    "members": "Anggota",
+    "incomeShort": "Pemasukan {amount}",
+    "status": "Status",
+    "countNote": "Anggota {members}, kursi kosong {free}",
+    "yearPnl": "Untung rugi tahun ini",
+    "totalPnl": "Untung rugi total"
   },
   "convert": {
     "title": "Jadikan “{name}” paket bersama",
@@ -239,13 +258,14 @@
     "footMember": "Setelah bergabung, harga adalah jumlah yang Anda bayarkan ke pengelola tiap periode.",
     "seats": "Total kursi (termasuk Anda)",
     "owner": "Pengelola",
-    "ownerPh": "Kepada siapa Anda membayar"
+    "ownerPh": "Kepada siapa Anda membayar",
+    "seatUnit": "kursi"
   },
   "facts": {
     "cost": "Biaya / thn",
     "income": "Pemasukan / thn",
     "loss": "Rugi / thn",
-    "profit": "Untung / thn",
+    "profit": "Laba/rugi per tahun",
     "since": "Sejak {month}",
     "actual": "Dibayar {paid}\nDiterima {received}\n{result}",
     "gain": "Untung {amount}",
@@ -255,55 +275,58 @@
     "yearIncome": "Pemasukan per tahun"
   },
   "collect": {
-    "title": "Catat pembayaran\n{name}",
     "next": "Penagihan berikutnya {date}",
-    "editMember": "Edit",
+    "editFee": "Ubah biaya",
     "until": "Berlaku sampai",
-    "covers": "Pembayaran mencakup {from} – {until}",
-    "changeFee": "Ubah biaya",
-    "lastPayment": "Pembayaran terakhir",
-    "adjustFee": "Sesuaikan biaya",
     "feeFrom": "Berlaku mulai",
     "feeHelp": "Awal cakupan menentukan tarif untuk seluruh periode. Pembayaran tersimpan tidak berubah.",
     "viewSub": "Lihat detail",
-    "editTitle": "Ubah pembayaran\n{name}"
+    "period": "Periode",
+    "due": "Tagihan periode ini",
+    "actual": "Jumlah diterima",
+    "nextPeriod": "Periode berikutnya",
+    "adjustPaid": "Sesuaikan",
+    "periodPaid": "Lunas",
+    "periods": "Jumlah periode",
+    "periodUnit": "periode",
+    "owedTotal": "Total tertunggak",
+    "owedTotalValue": "{count} periode, total {amount}",
+    "firstOwed": "Periode tertunggak paling awal"
   },
   "rule": {
     "title": "Biaya",
+    "mode": "Cara tagih",
     "follow": "Ikuti paket",
     "custom": "Kustom",
     "followValue": "{rule} (aturan paket)",
-    "sheetTitle": "Biaya",
-    "from": "Berlaku mulai",
-    "anchor": "Tanggal tagih bersama",
-    "applyNote": "{count} anggota yang mengikuti paket beralih mulai tanggal berlaku; anggota kustom dan pembayaran lama tidak berubah."
+    "sheetTitle": "Biaya dan kursi",
+    "applyNote": "{count} anggota yang mengikuti paket membayar tarif baru mulai penagihan berikutnya; tarif khusus dan pembayaran tercatat tidak berubah.",
+    "followNote": "Ditagih sesuai tarif paket dan ikut berubah saat tarif paket berubah."
   },
   "quick": {
-    "more": "Detail lainnya",
-    "paid": "Dibayar sampai",
-    "paidFrom": "Awal periode",
-    "paidTo": "Akhir periode",
     "late": {
       "other": "Terlambat {count} hari"
     },
     "owe": "Tagihan {amount}\nsejak {date}",
-    "settled": "Lunas\nberikutnya {date}"
+    "settled": "Lunas\nberikutnya {date}",
+    "backCollect": "Catat pembayaran"
   },
   "strip": {
-    "yearNet": "Bersih per tahun",
+    "yearNet": "Laba/rugi per tahun",
     "costIncome": "Biaya {cost}\nPendapatan {income}",
     "noneOwed": "Tidak ada tunggakan",
     "since": "Sejak {date}",
     "profit": "Laba / rugi",
-    "annualApprox": "Sekitar {amount} per tahun",
     "paid": "Dibayar",
-    "received": "Diterima"
+    "received": "Diterima",
+    "thisYear": "Tahun ini {amount}"
   },
   "timeline": {
     "paid": "Lunas",
     "due": "Tertagih",
     "future": "Periode berikutnya",
-    "unused": "Dibayar, belum dipakai"
+    "unused": "Dibayar, belum dipakai",
+    "waived": "Dibebaskan"
   },
   "refund": {
     "title": "Pengembalian saat keluar",
@@ -313,8 +336,13 @@
   },
   "sort": {
     "owed": "Belum dibayar",
-    "net": "Bersih per tahun",
     "received": "Total diterima",
     "lastPaid": "Pembayaran terakhir"
+  },
+  "costChange": {
+    "title": "Biaya berubah. Sesuaikan iuran?",
+    "price": "Harga langganan",
+    "since": "Mulai {date}",
+    "adjust": "Sesuaikan iuran"
   }
 }

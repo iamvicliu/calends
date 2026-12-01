@@ -54,6 +54,13 @@
     "grokbot": "Trong Grok Bot, mở Cài đặt → Plugins, thêm máy chủ MCP rồi điền tên, URL và header bên dưới. Grok Bot chạy trên đám mây nên địa chỉ phải truy cập công khai được.",
     "http": "Mọi MCP client hỗ trợ Streamable HTTP. Đây là một yêu cầu thử nhanh."
   },
+  "via": {
+    "command": "Lệnh terminal",
+    "install": "Cài đặt một chạm",
+    "file": "Tệp cấu hình",
+    "settings": "Cài đặt trong ứng dụng",
+    "http": "Mọi ứng dụng MCP"
+  },
   "step": {
     "token": "Token",
     "tokenReady": "Đang dùng “{name}”, đã có trong đoạn bên dưới",
@@ -85,6 +92,14 @@
     "people": "Gói dùng chung và trả hộ",
     "categories": "Danh mục",
     "settings": "Cài đặt",
-    "other": "Khác"
+    "other": "Khác",
+    "files": "Tệp"
+  },
+  "skill": {
+    "title": "Agent Skill (Skills over MCP)",
+    "hint": "Cung cấp sẵn qua /mcp (SEP-2640); sao chép hoặc tải SKILL.md cho các client khác để tăng độ chính xác.",
+    "copy": "Sao chép SKILL.md",
+    "download": "Tải SKILL.md",
+    "copied": "Đã sao chép SKILL.md"
   }
 }

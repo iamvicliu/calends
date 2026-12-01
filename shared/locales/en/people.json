@@ -10,10 +10,10 @@
       "other": "{count} people owe"
     },
     "allSettled": "Everyone's settled",
-    "received": "Collected so far",
+    "received": "Total received",
     "receivedSub": "Shared plans and paid-for, combined",
     "count": "People",
-    "countSub": "Shared plans: {share}\nPaid for: {proxy}"
+    "countSub": "Shared plans: {share}, Paid for: {proxy}"
   },
   "empty": {
     "title": "No people yet",
@@ -32,19 +32,17 @@
     "proxy": "Paid for"
   },
   "item": {
-    "paidUntil": "Paid through {date}",
     "noPay": "No payments yet",
     "owedPeriods": {
       "one": "{count} period owed",
       "other": "{count} periods owed"
     },
     "left": "Left",
-    "ended": "Stopped",
-    "received": "Paid {amount}"
+    "ended": "Stopped"
   },
   "sheet": {
     "owed": "Owed",
-    "received": "Paid so far",
+    "received": "Total received",
     "last": "Last payment",
     "in": {
       "one": "In {count} plan",
@@ -54,16 +52,15 @@
     "profile": "Profile",
     "notePh": "e.g. coworker, pays at month end",
     "color": "Color",
+    "customColor": "Custom color",
     "syncFoot": {
       "one": "Name and contact changes apply everywhere this person appears ({count} place).",
       "other": "Name and contact changes apply everywhere this person appears ({count} places)."
     },
     "merge": "Merge into",
     "mergePick": "Choose…",
-    "mergeFoot": "Recorded the same person twice? Merge them to combine their plans and payments.",
     "mergeConfirm": "Merge “{from}” into “{into}”? All of {from}'s plans and payments move to {into}, keeping {into}'s name and contact.",
     "merged": "Merged into {name}",
-    "confirmDelete": "Delete “{name}”?",
     "accountMissing": "This membership no longer exists. Reopen the person to refresh."
   },
   "pick": {
@@ -72,19 +69,21 @@
   },
   "field": {
     "person": "Person",
-    "syncFoot": {
-      "one": "Also in {count} other place — name and contact changes apply there too.",
-      "other": "Also in {count} other places — name and contact changes apply there too."
-    }
+    "editProfile": "Edit person",
+    "noContact": "No contact"
   },
   "avatar": {
+    "label": "Avatar",
     "change": "Change avatar",
     "help": "Click, drop or paste a PNG, JPEG or WebP image (up to 8 MB).",
     "remove": "Remove avatar",
-    "removeConfirm": "Remove this avatar? Save to apply.",
     "fallbackColor": "Fallback color"
   },
   "list": {
     "none": "No matching people"
+  },
+  "add": {
+    "saved": "Person added",
+    "exists": "“{name}” already exists in People"
   }
 }

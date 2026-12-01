@@ -3,25 +3,23 @@
   "error": {
     "loginRequired": "Lütfen önce giriş yapın",
     "requestFailed": "İstek başarısız oldu ({status})",
-    "wholeCurrency": "{currency} tutarları tam sayı olmalıdır"
+    "wholeCurrency": "{currency} tutarları tam sayı olmalıdır",
+    "deletedElsewhere": "Bu öğe başka bir yerde silindi, değişiklikleriniz kaydedilmedi."
   },
   "theme": {
     "light": "Açık",
     "dark": "Koyu",
     "system": "Sistem"
   },
-  "currency": {
-    "XCG": "Karayip guldeni",
-    "ZWG": "Zimbabve altını"
-  },
   "method": {
     "none": "Belirtilmedi"
   },
   "toolbar": {
-    "openSidebar": "Kenar çubuğunu aç",
     "add": "Abonelik ekle"
   },
   "working": "İşleniyor…",
   "undo": "Geri al",
-  "restored": "Geri yüklendi"
+  "restored": "Geri yüklendi",
+  "loadFailed": "Yüklenemedi",
+  "retry": "Yeniden dene"
 }

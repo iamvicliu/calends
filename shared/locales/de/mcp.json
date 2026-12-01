@@ -9,7 +9,10 @@
     "anyRegion": "Jede Region",
     "total": "Gesamt",
     "createCategory": "Kategorie wird erstellt: {name}",
-    "createdCategory": "Kategorie erstellt: {name}"
+    "createdCategory": "Kategorie erstellt: {name}",
+    "createPerson": "Wird als Person angelegt: {name}",
+    "createdPerson": "Person angelegt: {name}",
+    "transfer": "Übertragung"
   },
   "error": {
     "shareFull": "„{name}“ ist voll ({seats} Plätze)",
@@ -23,6 +26,7 @@
     "needSub": "subscription ist erforderlich (Abo-ID oder Name)",
     "subNotFound": "Kein Abo passt zu „{q}“. Suche zuerst mit list_subscriptions.",
     "subAmbiguous": "„{q}“ passt zu {count} Abos. Gib eines per ID an: {list}",
+    "subNotExact": "„{q}“ ist keine Abo-ID und kein vollständiger Name; diese Aktion löscht Daten, Teilnamen werden nicht akzeptiert. Kandidaten: {list}",
     "customRange": "period=custom erfordert from und to (JJJJ-MM-TT)",
     "unknownPeriod": "Unbekannter Zeitraum: {period}",
     "unsupportedCurrency": "Nicht unterstützte Währung: {code}",
@@ -50,7 +54,8 @@
     "refundExceedsPaid": "Erstattungen dürfen die Zahlung für diesen Zeitraum nicht überschreiten.",
     "refundCurrency": "Die Erstattungswährung muss der Abowährung entsprechen. Für die Karte settled verwenden.",
     "subscriptionEnded": "Dieses Abo ist bereits beendet. Bitte eine neue Phase anlegen.",
-    "terminatedReactivate": "Ein vom Anbieter gesperrtes Abo kann nicht reaktiviert werden. Bitte mit change_plan (resume / neue Phase) neu abonnieren.",
+    "lifetimeNoRenewal": "Einmalkäufe haben keine Verlängerung zum Pausieren oder Kündigen; nutze terminate oder eine sofortige Kündigung mit Datum",
+    "terminatedReactivate": "Eine Sperre durch den Anbieter kann nur vollständig rückgängig gemacht, nicht in eine andere Beendigungsart geändert werden. Bei echtem Neustart change_plan (resume / neue Phase) verwenden.",
     "needStop": "Ein gesperrtes Abo benötigt Angaben zur Beendigung.",
     "invalidPaidThrough": "Das Bezahlt-bis-Datum muss dem ursprünglichen Abrechnungszeitraum entsprechen.",
     "invalidStop": "Die Beendigung muss dem letzten Nutzungstag entsprechen; nur eine Anbietersperre darf einen Grund enthalten.",
@@ -58,11 +63,33 @@
     "refundBeforeStop": "Das Erstattungsdatum darf nicht vor dem Enddatum liegen.",
     "paymentOutOfRange": "Das Zahlungsdatum {date} muss zwischen Startdatum und heute liegen",
     "invalidFirstPeriod": "first_period muss prorate, full oder free sein.",
+    "invalidCollectDay": "collect_day muss plan oder joined sein.",
     "invalidInput": "Invalid tool input: {field}",
     "invalidTarget": "Target is missing, ambiguous, duplicated or invalid. Read the current records and specify an exact id/index.",
     "references": "This item is still referenced. Supply migrate_to or remove these references first: {references}",
     "staleRecord": "This record changed since the preview. Read and preview again.",
-    "noCategory": "Kategorie nicht gefunden oder mehrdeutig: {q}. Optionen: {list}"
+    "noCategory": "Kategorie nicht gefunden oder mehrdeutig: {q}. Optionen: {list}",
+    "noPeriods": "Wähle mindestens eine Zahlung, jede nur einmal",
+    "periodUnknown": "{period} gehört nicht zu dieser Forderung",
+    "periodTaken": "Für {period} gibt es schon eine Zahlung oder einen Erlass",
+    "periodsShort": {
+      "one": "Nur noch {count} offene Zahlung, weniger als diese Zahlung abdeckt",
+      "other": "Nur noch {count} offene Zahlungen, weniger als diese Zahlung abdeckt"
+    },
+    "stopDateRequired": "Dieses Abo begann oder wurde vor heute belastet, daher kann das Enddatum nicht heute sein. Gib das tatsächliche Datum in at an oder at=null, wenn es unbekannt ist.",
+    "unknownStopDetails": "Ein Stopp ohne Datum kann keine Erstattung oder keinen Grund enthalten; gib das Datum in at an, um sie zu erfassen.",
+    "transferProxy": "Für Abonnements, die du für andere zahlst, gibt es keine Übertragungen",
+    "transferNotFound": "Keine Übertragung am {date} gefunden",
+    "notStopped": "Dieses Abo ist nicht beendet, daher gibt es keine Beendigung zum Bearbeiten. Zum Beenden set_status cancel / terminate ohne edit verwenden.",
+    "editStopDate": "Zum Bearbeiten einer Beendigung das tatsächliche Datum in at angeben (ohne at bleibt ein erfasstes Datum erhalten). Eine Beendigung mit unbekanntem Datum braucht ihr echtes Datum.",
+    "invalidIcon": "Ungültiges Symbol „{value}“: Verwende eine http(s)-Bild-URL, einen Seitenpfad wie /ai/claude.svg oder ein Emoji bzw. kurzes Zeichen.",
+    "badMonth": "Der Monat muss YYYY-MM sein: {month}",
+    "meterNotFound": "Keine Messgröße passt zu „{q}“. Messgrößen: {list}",
+    "readingNotFound": "Kein Nutzungseintrag mit der id „{q}“",
+    "meterLinked": "„{name}“ ist mit einer Messgröße aus „{owner}“ verknüpft: Erfasse Werte und ändere den Namen dort",
+    "noMeters": "Dieses Abo hat noch keine Messgrößen; zuerst mit set_meters festlegen",
+    "fileSource": "Gib genau eine Dateiquelle an: content_base64, url oder upload_link.",
+    "fileFetch": "{url} konnte nicht heruntergeladen werden"
   },
   "tool": {
     "get_overview": "Kontoübersicht",
@@ -77,6 +104,7 @@
     "get_insights": "Einblicke & Berichte",
     "list_events": "Änderungsprotokoll",
     "search_app_store": "App suchen",
+    "search_services": "Dienst suchen",
     "get_carpool": "Geteilte Abos",
     "delete_subscription": "Abo löschen",
     "set_share": "Geteilte Abos verwalten",
@@ -96,6 +124,14 @@
     "save_person": "Person verwalten",
     "get_settings": "Buch- & Anzeigeeinstellungen",
     "update_settings": "Buch- & Anzeigeeinstellungen ändern",
-    "set_proxy": "Auslagen verwalten"
+    "set_proxy": "Auslagen verwalten",
+    "save_subscription": "Abo vollständig speichern",
+    "record_transfer": "Übertragungen erfassen oder bearbeiten",
+    "set_meters": "Messgrößen festlegen",
+    "add_readings": "Nutzungsdaten erfassen",
+    "list_files": "Dateien auflisten",
+    "get_file": "Datei lesen",
+    "upload_file": "Datei hochladen",
+    "update_file": "Datei bearbeiten"
   }
 }

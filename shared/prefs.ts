@@ -25,8 +25,21 @@ export const PREF_KEYS = [
   'car-dir',
   'proxy-filter',
   'cal-mode',
-  'cal-report-open',
   'cal-report-mode',
+  'car-view',
+  'proxy-view',
+  'proxy-sort',
+  'proxy-dir',
+  'report-daily',
+  'report-flow',
+  'overview-period',
+  'report-pick',
+  'list-cat',
+  'list-pay',
+  'files-view',
+  'files-group',
+  'files-sort',
+  'files-dir',
 ] as const;
 export type PrefKey = (typeof PREF_KEYS)[number];
 

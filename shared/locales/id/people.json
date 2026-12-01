@@ -7,10 +7,10 @@
     "owed": "Piutang",
     "owedSub": "{count} orang berutang",
     "allSettled": "Semua lunas",
-    "received": "Terkumpul sejauh ini",
+    "received": "Total diterima",
     "receivedSub": "Paket bersama dan talangan",
     "count": "Orang",
-    "countSub": "Paket bersama: {share}\nTalangan: {proxy}"
+    "countSub": "Paket bersama: {share}, Talangan: {proxy}"
   },
   "empty": {
     "title": "Belum ada orang",
@@ -26,29 +26,26 @@
     "proxy": "Talangan"
   },
   "item": {
-    "paidUntil": "Dibayar s.d. {date}",
     "noPay": "Belum ada pembayaran",
     "owedPeriods": "Utang {count} periode",
     "left": "Keluar",
-    "ended": "Dihentikan",
-    "received": "Diterima {amount}"
+    "ended": "Dihentikan"
   },
   "sheet": {
     "owed": "Piutang",
-    "received": "Sudah dibayar",
+    "received": "Total diterima",
     "last": "Pembayaran terakhir",
     "in": "Ikut {count} paket",
     "inEmpty": "Tidak ada di paket bersama atau talangan mana pun. Bisa dihapus.",
     "profile": "Profil",
     "notePh": "mis. rekan kerja, bayar akhir bulan",
     "color": "Warna",
+    "customColor": "Warna khusus",
     "syncFoot": "Perubahan nama dan kontak berlaku di {count} tempat.",
     "merge": "Gabungkan ke",
     "mergePick": "Pilih…",
-    "mergeFoot": "Orang yang sama tercatat dua kali? Gabungkan agar paket dan pembayarannya menyatu.",
     "mergeConfirm": "Gabungkan “{from}” ke “{into}”? Semua paket dan pembayaran {from} pindah ke {into}, nama dan kontak mengikuti {into}.",
     "merged": "Digabung ke {name}",
-    "confirmDelete": "Hapus “{name}”?",
     "accountMissing": "Keanggotaan ini sudah tidak ada. Buka kembali detail orang tersebut."
   },
   "pick": {
@@ -57,16 +54,21 @@
   },
   "field": {
     "person": "Orang",
-    "syncFoot": "Juga ada di {count} tempat lain — perubahan nama dan kontak ikut berlaku."
+    "editProfile": "Edit orang",
+    "noContact": "Tanpa kontak"
   },
   "avatar": {
+    "label": "Avatar",
     "change": "Ganti avatar",
     "help": "Klik, seret, atau tempel gambar PNG, JPEG, atau WebP (maksimal 8 MB).",
     "remove": "Hapus avatar",
-    "removeConfirm": "Hapus avatar ini? Simpan untuk menerapkan.",
     "fallbackColor": "Warna cadangan"
   },
   "list": {
     "none": "Tidak ada orang yang cocok"
+  },
+  "add": {
+    "saved": "Orang ditambahkan",
+    "exists": "“{name}” sudah ada"
   }
 }

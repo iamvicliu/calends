@@ -100,7 +100,18 @@
     "showDomainOff": "Masqué sur la page publique",
     "tagsPlaceholder": "Séparés par des espaces",
     "notesPlaceholder": "Notes (facultatif)",
-    "pausedAt": "Date de pause"
+    "pausedAt": "Date de pause",
+    "plan": "Formule",
+    "iconImported": "URL ou emoji pour remplacer",
+    "iconImage": "Icône image",
+    "iconUpload": "Importer",
+    "iconChange": "Changer l'icône",
+    "iconUploadHelp": "Importez un PNG/JPEG/WebP (8 Mo max.), réduit à 128 px ; vous pouvez aussi glisser ou coller une image",
+    "iconClear": "Effacer",
+    "iconUploadInvalid": "Image inutilisable : choisissez un PNG/JPEG/WebP de 8 Mo maximum",
+    "iconUploadTooLarge": "L’image dépasse encore 64 Ko après compression : essayez une image plus simple, comme un logo sur fond transparent",
+    "billing": "Paiement",
+    "settlement": "Factures et paiements"
   },
   "share": {
     "none": "Moi seul",
@@ -111,23 +122,9 @@
     "perHead": "{amount} par personne",
     "ownerName": "Organisateur",
     "ownerPlaceholder": "La personne que vous payez",
-    "seats": "Places au total (vous compris)",
-    "memberN": "Membre {n}",
     "perPeriod": "Part par période",
     "paidUntil": "Payé jusqu’au",
-    "remove": "Retirer",
-    "addMember": "Ajouter un membre",
-    "manageHint": "Touchez un membre pour suivre la règle du forfait ou définir un montant et un cycle personnalisés",
-    "follows": "Suit le forfait",
-    "custom": "Personnalisé",
-    "nextDue": "Prochain {date}",
-    "editMember": "Modifier",
-    "overdue": {
-      "one": "{count} jour de retard",
-      "other": "{count} jours de retard"
-    },
-    "dueOn": "À percevoir le {date}",
-    "confirmRemove": "Confirmer"
+    "manageHint": "Après l’enregistrement, ouvrez ce plan dans Abonnements partagés pour ajouter des membres et enregistrer les paiements."
   },
   "proxy": {
     "for": "Je paie pour",
@@ -137,14 +134,15 @@
   },
   "more": {
     "title": "Plus d’options",
+    "bundle": "Abonnements liés",
     "intro": "Offre de lancement",
     "bonus": "Période gratuite",
     "remind": "Rappel",
     "links": "Liens",
     "tags": "Tags",
     "notes": "Notes",
-    "summary": "Offre de lancement, période gratuite, rappel, liens, tags, notes",
-    "summaryLt": "Liens, tags, notes"
+    "summary": "Abonnements liés, offre de lancement, période gratuite, rappel, liens, tags, notes",
+    "summaryLt": "Abonnements liés, liens, tags, notes"
   },
   "intro": {
     "has": "Offre de lancement",
@@ -170,6 +168,8 @@
       "one": "Par défaut ({count} jour avant)",
       "other": "Par défaut ({count} jours avant)"
     },
+    "defaultSameDay": "Par défaut (le jour de l’échéance)",
+    "defaultNever": "Par défaut (jamais)",
     "sameDay": "Le jour de l’échéance",
     "before": {
       "one": "{count} jour avant",
@@ -199,7 +199,13 @@
     "newPrice": "Nouveau prix ({currency})",
     "priceLabel": "Prix",
     "planned": "Pas définitif, simplement prévu",
-    "plannedHint": "Toujours pris en compte dans les prévisions et marqué « Prévu » dans les détails. Confirmez ou annulez-le plus tard en un geste."
+    "plannedHint": "Toujours pris en compte dans les prévisions et marqué « Prévu » dans les détails. Confirmez ou annulez-le plus tard en un geste.",
+    "credit": "Créditer {amount} non utilisés de l’ancienne formule",
+    "renewal": "Prochain prélèvement {date}",
+    "renewalReset": "Nouveau cycle",
+    "renewalKeep": "Garder la date",
+    "firstPay": "Premier paiement ({currency})",
+    "adjustPay": "Différence ({currency})"
   },
   "history": {
     "gapMonths": {
@@ -239,11 +245,25 @@
     },
     "amount": "Montant ({currency})",
     "refundHint": "Saisissez le montant remboursé ; il est enregistré en négatif",
-    "settled": "Débité sur la carte (facultatif)",
     "settledCcy": "Devise de la carte",
     "settledAmount": "Montant sur la carte",
-    "blank": "Laisser vide",
-    "freezeHint": "Les prélèvements de cette phase sont actuellement estimés à partir du cycle de facturation. L’enregistrement transformera d’abord les prélèvements estimés de {amount} jusqu’à aujourd’hui en opérations réelles ; ensuite, ce sont les opérations qui font foi. Les prélèvements futurs ne changent pas."
+    "orderAmount": "Montant de la commande",
+    "usageFoot": "Enregistré pour la période de facturation {period}",
+    "earlyHint": "Compté comme un renouvellement anticipé : règle la période du {settles}, la suivante le {next}.",
+    "earlyExtra": "C’est un frais supplémentaire",
+    "earlyMulti": "Plusieurs périodes payées ? Passer à « Séparés »",
+    "earlyTogether": "Revenir à « Ensemble »",
+    "freezeHint": "Les prélèvements de cette phase sont actuellement estimés à partir du cycle de facturation. L’enregistrement transformera d’abord les prélèvements estimés de {amount} jusqu’à aujourd’hui en opérations réelles ; ensuite, ce sont les opérations qui font foi. Les prélèvements futurs ne changent pas.",
+    "method": "Moyen de paiement",
+    "scopeOne": "Ce débit uniquement",
+    "scopePhase": "Cette formule ({count})",
+    "scope": "Appliquer à",
+    "split": "Répartir le paiement",
+    "unsplit": "Un seul moyen",
+    "sources": "Payé avec",
+    "addSource": "Ajouter une source",
+    "splitOk": "Total {amount}",
+    "splitLeft": "Reste à répartir : {amount}"
   },
   "timeline": {
     "home": "Revenir à aujourd’hui (ou double-cliquez sur la frise)"
@@ -251,6 +271,41 @@
   "ai": {
     "title": "Remplir avec l’IA",
     "hint": "Collez un reçu, une capture ou du texte, le reste se fait tout seul",
-    "go": "Coller"
+    "go": "Coller",
+    "open": "Ouvrir l’assistant",
+    "setup": "Configurez l’assistant IA pour coller des reçus"
+  },
+  "plan": {
+    "choose": {
+      "one": "{count} formule App Store",
+      "other": "{count} formules App Store"
+    }
+  },
+  "billing": {
+    "prepaid": "Prépayé",
+    "postpaid": "Postpayé"
+  },
+  "settlement": {
+    "together": "Ensemble",
+    "separate": "Séparés"
+  },
+  "bundle": {
+    "parent": "Lié à",
+    "none": "Aucun (autonome)",
+    "mode": "Rythme",
+    "follow": "Suit le principal",
+    "independent": "Indépendant",
+    "followsCycle": "Suit le principal ({cycle})",
+    "children": "Abonnements liés",
+    "childrenHint": "Avantages inclus ou options liés à cet abonnement. Liés lors de l’enregistrement.",
+    "childrenNone": "Aucun abonnement lié",
+    "addTitle": "Ajouter un abonnement lié",
+    "editTitle": "Modifier l’abonnement lié",
+    "sourceNew": "Nouveau",
+    "sourceExisting": "Lier un existant",
+    "chooseSub": "Abonnement",
+    "priceHint": "Laissez à 0 pour un avantage inclus, ou saisissez un prix pour une option payante.",
+    "unlink": "Dissocier",
+    "remove": "Retirer"
   }
 }

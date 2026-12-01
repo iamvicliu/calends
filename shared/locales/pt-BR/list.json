@@ -33,8 +33,10 @@
     "label": "Ordenar",
     "next": "Próxima cobrança",
     "cost": "Custo mensal",
+    "amount": "Valor",
     "name": "Nome",
     "category": "Categoria",
+    "method": "Forma de pagamento",
     "start": "Data de início",
     "asc": "Crescente",
     "desc": "Decrescente"
@@ -54,9 +56,10 @@
     "proxy": "Pago para outros",
     "proxyFor": "Pago para {name}",
     "someone": "alguém",
-    "parallel": "Em paralelo"
+    "parallel": "Em paralelo",
+    "included": "Inclusa",
+    "addon": "Adicional"
   },
-  "saved": "{amount} economizados",
   "col": {
     "name": "Assinatura",
     "category": "Categoria",
@@ -64,10 +67,13 @@
     "amount": "Valor",
     "monthly": "Mensal",
     "start": "Início",
-    "next": "Próxima cobrança"
+    "next": "Próxima cobrança",
+    "planPrice": "Preço do plano",
+    "inBase": "Em {ccy}"
   },
   "notCounted": "Não contabilizada",
   "endedOn": "Encerrada em {date}",
+  "serviceUntil": "Serviço até {date}",
   "change": {
     "noMethod": "Forma de pagamento a definir",
     "planned": "Planejada\n",
@@ -111,6 +117,7 @@
     "introShort": "Promo ",
     "planned": "Planejada",
     "gap": "Interrupção",
+    "free": "Teste / bônus",
     "earlier": "Anterior",
     "later": "Próximo",
     "backToNow": "Voltar para hoje",
@@ -133,5 +140,8 @@
   "network": {
     "unionpay": "UnionPay"
   },
-  "monthlySame": "Igual ao preço"
+  "monthlySame": "Igual ao preço",
+  "bundle": {
+    "followsParent": "Segue a principal"
+  }
 }

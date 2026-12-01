@@ -8,11 +8,30 @@
     "calendar": "Takvim",
     "report": "Raporlar",
     "wallet": "Cüzdan",
+    "files": "Dosyalar",
     "family": "Ortak planlar",
     "behalf": "Başkaları için",
     "assistant": "Asistan",
     "ai": "Yapay zekâ erişimi",
+    "more": "Daha fazla",
+    "label": "Ana gezinme",
     "settings": "Ayarlar"
+  },
+  "navShort": {
+    "overview": "Özet",
+    "list": "Liste",
+    "calendar": "Takvim",
+    "report": "Raporlar",
+    "wallet": "Cüzdan",
+    "files": "Dosyalar",
+    "family": "Ortak",
+    "behalf": "Alacaklar",
+    "assistant": "Asistan",
+    "ai": "YZ",
+    "settings": "Ayarlar",
+    "new": "Yeni",
+    "theme": "Tema",
+    "currency": "Döviz"
   },
   "login": {
     "username": "Hesap",
@@ -34,12 +53,6 @@
     "new": "Yeni",
     "search": "Ara",
     "upcoming": "Yaklaşanlar",
-    "today": "Bugün",
-    "tomorrow": "Yarın",
-    "inDays": {
-      "one": "{count} gün sonra",
-      "other": "{count} gün sonra"
-    },
     "theme": "Tema",
     "themeHint": "Değiştirmek için tıklayın: Açık → Koyu → Sistem"
   },
@@ -82,5 +95,7 @@
     "months": "Önceki / sonraki ay (yıl görünümünde yıl)",
     "today": "Bugüne git",
     "hint": "Yazarken veya bir katman açıkken genel tek tuşlu kısayollar duraklar. Göndermeden önce seçicileri kapatın. Çok satırlı alanda Enter yeni satır ekler."
-  }
+  },
+  "crashed": "Bu sayfada bir sorun oluştu. Devam etmek için yeniden yükleyin.",
+  "reload": "Yeniden yükle"
 }

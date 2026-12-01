@@ -95,7 +95,18 @@
     "showDomainOff": "公開ページでは伏せて表示されます",
     "tagsPlaceholder": "スペースで区切る",
     "notesPlaceholder": "メモ（任意）",
-    "pausedAt": "一時停止日"
+    "pausedAt": "一時停止日",
+    "plan": "プラン",
+    "iconImported": "URL か絵文字で置き換え",
+    "iconImage": "画像アイコン",
+    "iconUpload": "アップロード",
+    "iconChange": "アイコンを変更",
+    "iconUploadHelp": "PNG/JPEG/WebP（最大 8 MB）をアップロードすると 128px に縮小されます。ドラッグや貼り付けも可",
+    "iconClear": "削除",
+    "iconUploadInvalid": "この画像は使えません：8 MB 以内の PNG/JPEG/WebP を選んでください",
+    "iconUploadTooLarge": "圧縮しても 64 KB を超えています：透過背景のロゴなど、よりシンプルな画像をお試しください",
+    "billing": "支払い方式",
+    "settlement": "請求と支払い"
   },
   "share": {
     "none": "自分だけ",
@@ -106,22 +117,9 @@
     "perHead": "1人あたり {amount}",
     "ownerName": "主催者",
     "ownerPlaceholder": "支払う相手",
-    "seats": "総人数（自分を含む）",
-    "memberN": "メンバー {n}",
     "perPeriod": "1期間あたりの負担額",
     "paidUntil": "支払い済み期限",
-    "remove": "削除",
-    "addMember": "メンバーを追加",
-    "manageHint": "メンバーをタップして、プランのルールに従うか独自の料金と周期を設定",
-    "follows": "プラン共通",
-    "custom": "個別",
-    "nextDue": "次回 {date}",
-    "editMember": "編集",
-    "overdue": {
-      "other": "{count}日超過"
-    },
-    "dueOn": "{date} 集金予定",
-    "confirmRemove": "確認"
+    "manageHint": "保存後、「共有プラン」でこのプランを開き、メンバーの追加と入金記録を行います。"
   },
   "proxy": {
     "for": "立て替え先",
@@ -131,14 +129,15 @@
   },
   "more": {
     "title": "その他のオプション",
+    "bundle": "関連サブスクリプション",
     "intro": "初回特典",
     "bonus": "無料期間",
     "remind": "リマインダー",
     "links": "リンク",
     "tags": "タグ",
     "notes": "メモ",
-    "summary": "初回特典、無料期間、リマインダー、リンク、タグ、メモ",
-    "summaryLt": "リンク、タグ、メモ"
+    "summary": "関連サブスクリプション、初回特典、無料期間、リマインダー、リンク、タグ、メモ",
+    "summaryLt": "関連サブスクリプション、リンク、タグ、メモ"
   },
   "intro": {
     "has": "初回特典",
@@ -163,6 +162,8 @@
     "default": {
       "other": "デフォルト（{count}日前）"
     },
+    "defaultSameDay": "デフォルト（請求日当日）",
+    "defaultNever": "デフォルト（しない）",
     "sameDay": "請求日当日",
     "before": {
       "other": "{count}日前"
@@ -191,7 +192,13 @@
     "newPrice": "新価格（{currency}）",
     "priceLabel": "価格",
     "planned": "未確定（予定のみ）",
-    "plannedHint": "予測には含まれ、詳細では「予定」と表示されます。あとでワンタップで確定またはキャンセルできます。"
+    "plannedHint": "予測には含まれ、詳細では「予定」と表示されます。あとでワンタップで確定またはキャンセルできます。",
+    "credit": "旧プランの未使用分 {amount} を充当",
+    "renewal": "次回請求 {date}",
+    "renewalReset": "数え直す",
+    "renewalKeep": "請求日を維持",
+    "firstPay": "初回支払額（{currency}）",
+    "adjustPay": "差額（{currency}）"
   },
   "history": {
     "gapMonths": {
@@ -229,11 +236,25 @@
     },
     "amount": "金額（{currency}）",
     "refundHint": "返金額を入力してください。マイナスとして保存されます",
-    "settled": "カードでの請求額（任意）",
     "settledCcy": "カードの通貨",
     "settledAmount": "カード上の金額",
-    "blank": "空欄のまま",
-    "freezeHint": "この期間の請求は現在、請求サイクルから推定されています。保存すると、まず今日までの推定請求 {amount} 件が記録に変換され、以後は記録が基準になります。今後の請求は変わりません。"
+    "orderAmount": "注文金額",
+    "usageFoot": "この請求期間（{period}）に記録します",
+    "earlyHint": "早期更新として扱います：{settles} の分を精算し、次回は {next} です。",
+    "earlyExtra": "追加料金として記録",
+    "earlyMulti": "複数期分まとめて支払った？「分けて」に切り替え",
+    "earlyTogether": "「まとめて」に戻す",
+    "freezeHint": "この期間の請求は現在、請求サイクルから推定されています。保存すると、まず今日までの推定請求 {amount} 件が記録に変換され、以後は記録が基準になります。今後の請求は変わりません。",
+    "method": "支払い方法",
+    "scopeOne": "この請求のみ",
+    "scopePhase": "このプラン {count} 件",
+    "scope": "変更する範囲",
+    "split": "分割払い",
+    "unsplit": "1 つの支払い方法",
+    "sources": "支払い元",
+    "addSource": "支払い元を追加",
+    "splitOk": "合計 {amount}（金額と一致）",
+    "splitLeft": "未割り当て：{amount}"
   },
   "timeline": {
     "home": "今日に戻る（またはタイムラインをダブルクリック）"
@@ -241,6 +262,40 @@
   "ai": {
     "title": "AI で読み取る",
     "hint": "レシートやスクリーンショット、テキストを貼り付けると自動で整理します",
-    "go": "貼り付け"
+    "go": "貼り付け",
+    "open": "アシスタントを開く",
+    "setup": "AI アシスタントを設定すると領収書を貼り付けて入力できます"
+  },
+  "plan": {
+    "choose": {
+      "other": "App Store のプラン {count} 件"
+    }
+  },
+  "billing": {
+    "prepaid": "前払い",
+    "postpaid": "後払い"
+  },
+  "settlement": {
+    "together": "まとめて",
+    "separate": "分けて"
+  },
+  "bundle": {
+    "parent": "親サブスクリプション",
+    "none": "なし（単独）",
+    "mode": "スケジュール",
+    "follow": "親に連動",
+    "independent": "独立サイクル",
+    "followsCycle": "親に連動（{cycle}）",
+    "children": "関連サブスクリプション",
+    "childrenHint": "このサブスクリプションに付属する特典やアドオン。保存時にまとめて関連付けられます。",
+    "childrenNone": "関連サブスクリプションはありません",
+    "addTitle": "関連サブスクリプションを追加",
+    "editTitle": "関連サブスクリプションを編集",
+    "sourceNew": "新規",
+    "sourceExisting": "既存から選ぶ",
+    "chooseSub": "サブスクリプション",
+    "priceHint": "0 のままなら無料特典、金額を入れると有料アドオンとして登録されます。",
+    "unlink": "関連付けを解除",
+    "remove": "削除"
   }
 }

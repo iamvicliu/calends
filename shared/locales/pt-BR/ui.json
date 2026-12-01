@@ -3,25 +3,23 @@
   "error": {
     "loginRequired": "Entre primeiro",
     "requestFailed": "Falha na solicitação ({status})",
-    "wholeCurrency": "Os valores em {currency} devem ser inteiros"
+    "wholeCurrency": "Os valores em {currency} devem ser inteiros",
+    "deletedElsewhere": "Este item foi excluído em outro lugar, então suas alterações não foram salvas."
   },
   "theme": {
     "light": "Claro",
     "dark": "Escuro",
     "system": "Sistema"
   },
-  "currency": {
-    "XCG": "Florim do Caribe",
-    "ZWG": "Ouro do Zimbábue"
-  },
   "method": {
     "none": "Não definido"
   },
   "toolbar": {
-    "openSidebar": "Abrir barra lateral",
     "add": "Adicionar assinatura"
   },
   "working": "Processando…",
   "undo": "Desfazer",
-  "restored": "Restaurado"
+  "restored": "Restaurado",
+  "loadFailed": "Não foi possível carregar",
+  "retry": "Tentar novamente"
 }

@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "Fin du prix de lancement, retour au prix normal",
-    "headline": "{name} se renouvelle {when} pour {price}"
+    "headline": "{name} se renouvelle {when} pour {price}",
+    "billHeadline": "{name} facture {when} : {price}"
   },
   "ending": {
     "sub": "Se termine {when}, sans renouvellement",
@@ -35,8 +36,13 @@
     "headlineUnpaid": "{name} n’a pas encore remboursé {sub}"
   },
   "balance": {
-    "sub": "Le solde de {balance} ne couvrira pas {sub} ({amount}) le {date}",
-    "headline": "Solde de {name} bientôt insuffisant"
+    "sub": "Plus que {left} d'ici le {date}, insuffisant pour {sub} ({amount})",
+    "subSince": "Défini à {calibrated} le {asOf}, {spent} débités depuis. Plus que {left} d'ici le {date}, insuffisant pour {sub} ({amount})",
+    "subOver": "Le solde est déjà à {left}, insuffisant pour {sub} ({amount}) le {date}",
+    "subForfeit": "{forfeit} expirés le {expires} ; il ne restera que {left} le {date}, insuffisant pour {sub} ({amount})",
+    "headline": "Solde de {name} bientôt insuffisant",
+    "expiring": "Expire le {date} ; environ {amount} seront perdus",
+    "expiringHeadline": "Le solde {name} expire bientôt"
   },
   "section": {
     "renew": "Prélèvements à venir",
@@ -45,7 +51,8 @@
     "carpool": "Paiements des abonnements partagés",
     "proxy": "À rembourser pour des paiements pour d’autres",
     "ending": "Se termine bientôt",
-    "month": "Prélèvements du mois"
+    "month": "Prélèvements du mois",
+    "contract": "Reconductions de contrat"
   },
   "daily": {
     "subject": "Rappel d’abonnement : {title}",
@@ -110,5 +117,11 @@
     },
     "emailNotConfigured": "L’e-mail n’est pas configuré sur ce serveur (binding EMAIL et MAIL_FROM requis). Utilise un autre canal ou consulte le README."
   },
-  "sender": "Calends"
+  "sender": "Calends",
+  "contract": {
+    "sub": "Le contrat est reconduit {when} ({date})",
+    "endSub": "Le contrat prend fin {when} ({date})",
+    "headline": "Le contrat {name} est reconduit {when}",
+    "endHeadline": "Le contrat {name} prend fin {when}"
+  }
 }

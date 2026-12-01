@@ -16,7 +16,6 @@
   "charged": "Ditagih",
   "monthTotal": "Tagihan {month}",
   "count": "{count} tagihan",
-  "pending": "Akan ditagih",
   "monthAll": "Semua tagihan {month}",
   "noneMonth": "Tidak ada tagihan bulan ini",
   "day": "{day}",
@@ -25,5 +24,6 @@
   },
   "pickDay": "Pilih tanggal untuk melihat tagihan hari itu",
   "nextCharge": "Tagihan berikutnya\n{date}",
-  "expandReport": "Buka laporan lengkap"
+  "expandReport": "Buka laporan lengkap",
+  "nextBill": "Tagihan berikutnya\n{date}"
 }

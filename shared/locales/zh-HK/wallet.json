@@ -36,6 +36,7 @@
     "goTopup": "去增值",
     "site": "官網",
     "projection": "扣款推算",
+    "forfeit": "到期作廢",
     "linked": "關聯訂閱\n{count}",
     "none": "暫無",
     "notes": "備註"
@@ -48,7 +49,7 @@
     "save": "儲存",
     "modeAdd": "增值",
     "modeSet": "校正為實際餘額",
-    "amount": "增值金額（{ccy}）",
+    "amount": "增值金額",
     "actual": "實際餘額",
     "estimate": "目前估算",
     "after": "儲存後",
@@ -68,12 +69,10 @@
   "editor": {
     "titleNew": "新增付款方式",
     "titleEdit": "編輯付款方式",
-    "confirmDelete": "刪除「{name}」？關聯訂閱會變為未指定。",
     "deleted": "已刪除",
     "delete": "刪除",
     "cancel": "取消",
     "saved": "已儲存",
-    "done": "完成",
     "newName": "新的付款方式",
     "name": "名稱",
     "namePh": "滙豐、App Store 土耳其區…",
@@ -99,6 +98,11 @@
     "balance": "目前餘額",
     "optional": "可選",
     "asOf": "校正日",
+    "expires": "餘額到期",
+    "spentSince": "校準之後已扣 {spent}，現在約 {current}。",
+    "spentForfeit": "校準之後已扣 {spent}，{date} 到期作廢 {forfeit}，現在約 {current}。",
+    "nextCharge": "{date} 的 {name}（{amount}）還會從這個餘額扣，扣完剩 {after}；已經扣了的話，請先記帳。",
+    "todayIncluded": "今天的 {name}（{amount}）算已包含在這個餘額裡；還沒扣的話，明天再校準。",
     "lowAlert": "不足提醒",
     "lowAlertOpt": "提前 {count} 天",
     "lowAlertAria": "餘額提醒",
@@ -111,8 +115,16 @@
     "bank": "使用銀行圖示",
     "none": "未設定，顯示名稱首字",
     "upload": "上傳",
-    "linkBtn": "連結",
     "clear": "清除",
     "wide": "橫向字標"
+  },
+  "delete": {
+    "title": "刪除「{name}」",
+    "usedBy": "有 {count} 個訂閱用到這個支付方式。",
+    "usedInHistory": "另有 {count} 個訂閱的歷史記錄用過它。",
+    "isDefault": "它是新訂閱的預設支付方式。",
+    "moveTo": "引用遷移到",
+    "clear": "清空（不指定支付方式）",
+    "clearHint": "用它的方案將不指定支付方式；單獨記在它上的扣款改隨所在方案；含它的拆分付款不再拆分。"
   }
 }

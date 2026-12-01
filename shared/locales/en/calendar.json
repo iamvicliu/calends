@@ -17,7 +17,6 @@
   "charged": "Charged",
   "monthTotal": "{month} charges",
   "count": "{count} charges",
-  "pending": "Upcoming",
   "monthAll": "All charges in {month}",
   "noneMonth": "No charges this month",
   "day": "{day}",
@@ -27,5 +26,6 @@
   },
   "pickDay": "Click a date to view its charges",
   "nextCharge": "Next charge\n{date}",
-  "expandReport": "Expand full report"
+  "expandReport": "Expand full report",
+  "nextBill": "Next bill\n{date}"
 }

@@ -52,6 +52,7 @@
     "goTopup": "충전",
     "site": "웹사이트",
     "projection": "예정된 결제",
+    "forfeit": "만료 시 소멸",
     "linked": "연결된 구독\n{count}",
     "none": "없음",
     "notes": "메모"
@@ -64,7 +65,7 @@
     "save": "저장",
     "modeAdd": "충전",
     "modeSet": "실제 잔액 설정",
-    "amount": "금액({ccy})",
+    "amount": "금액",
     "actual": "실제 잔액",
     "estimate": "현재 추정치",
     "after": "저장 후",
@@ -84,12 +85,10 @@
   "editor": {
     "titleNew": "결제 수단 추가",
     "titleEdit": "결제 수단 편집",
-    "confirmDelete": "‘{name}’을(를) 삭제할까요? 연결된 구독은 결제 수단이 없어집니다.",
     "deleted": "삭제했습니다",
     "delete": "삭제",
     "cancel": "취소",
     "saved": "저장했습니다",
-    "done": "완료",
     "newName": "새 결제 수단",
     "name": "이름",
     "namePh": "신한카드, App Store 튀르키예…",
@@ -115,6 +114,11 @@
     "balance": "현재 잔액",
     "optional": "선택 사항",
     "asOf": "기준일",
+    "expires": "잔액 만료일",
+    "spentSince": "설정 후 {spent} 결제되어 현재 약 {current}입니다.",
+    "spentForfeit": "설정 후 {spent} 결제, {date}에 {forfeit} 소멸되어 현재 약 {current}입니다.",
+    "nextCharge": "{date}의 {name}({amount})도 이 잔액에서 결제되어 {after}이(가) 남습니다. 이미 결제되었다면 먼저 기록하세요.",
+    "todayIncluded": "오늘의 {name}({amount})은(는) 이 잔액에 이미 반영된 것으로 봅니다. 아직 결제되지 않았다면 내일 업데이트하세요.",
     "lowAlert": "잔액 부족 알림",
     "lowAlertOpt": {
       "other": "{count}일 전"
@@ -129,8 +133,16 @@
     "bank": "은행 아이콘",
     "none": "설정 안 함\n첫 글자 표시",
     "upload": "업로드",
-    "linkBtn": "URL",
     "clear": "지우기",
     "wide": "가로형 워드마크"
+  },
+  "delete": {
+    "title": "‘{name}’ 삭제",
+    "usedBy": "구독 {count}개가 이 결제 수단을 사용합니다.",
+    "usedInHistory": "그 밖에 구독 {count}개의 기록에서 사용되었습니다.",
+    "isDefault": "새 구독의 기본 결제 수단입니다.",
+    "moveTo": "참조 이동 대상",
+    "clear": "비우기(결제 수단 없음)",
+    "clearHint": "이를 쓰는 플랜은 결제 수단이 없어지고, 여기에 기록된 결제는 해당 플랜을 따릅니다. 이를 포함한 분할 결제는 더 이상 분할되지 않습니다."
   }
 }

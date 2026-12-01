@@ -30,8 +30,10 @@
     "label": "排序",
     "next": "按下次扣款",
     "cost": "按月成本",
+    "amount": "按金额",
     "name": "按名称",
     "category": "按分类",
+    "method": "按支付方式",
     "start": "按开始时间",
     "asc": "升序",
     "desc": "降序"
@@ -51,9 +53,10 @@
     "proxy": "代付",
     "proxyFor": "替{name}代付",
     "someone": "他人",
-    "parallel": "并行"
+    "parallel": "并行",
+    "included": "附赠",
+    "addon": "加购"
   },
-  "saved": "省 {amount}",
   "col": {
     "name": "订阅",
     "category": "分类",
@@ -61,10 +64,13 @@
     "amount": "金额",
     "monthly": "月均",
     "start": "开始",
-    "next": "下次扣款"
+    "next": "下次扣款",
+    "planPrice": "套餐价格",
+    "inBase": "折合 {ccy}"
   },
   "notCounted": "不计入",
   "endedOn": "结束 {date}",
+  "serviceUntil": "服务至 {date}",
   "change": {
     "noMethod": "支付方式未定",
     "planned": "计划\n",
@@ -96,6 +102,7 @@
     "introShort": "首期 ",
     "planned": "计划中",
     "gap": "断订",
+    "free": "试用 / 赠送",
     "earlier": "往前",
     "later": "往后",
     "backToNow": "回到现在",
@@ -118,5 +125,8 @@
   "network": {
     "unionpay": "银联"
   },
-  "monthlySame": "同标价"
+  "monthlySame": "同标价",
+  "bundle": {
+    "followsParent": "跟随主订阅"
+  }
 }

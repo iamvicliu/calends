@@ -7,7 +7,8 @@
   },
   "renew": {
     "introEnds": "Termina el precio inicial y vuelve al precio normal",
-    "headline": "{name} se renueva {when} por {price}"
+    "headline": "{name} se renueva {when} por {price}",
+    "billHeadline": "{name} factura {when}: {price}"
   },
   "ending": {
     "sub": "Termina {when}, no se renovará",
@@ -35,8 +36,13 @@
     "headlineUnpaid": "{name} aún no te ha devuelto {sub}"
   },
   "balance": {
-    "sub": "El saldo de {balance} no cubrirá {sub} ({amount}) el {date}",
-    "headline": "Saldo bajo en {name}"
+    "sub": "Solo quedarán {left} para {date}, no alcanza para {sub} ({amount})",
+    "subSince": "Fijado en {calibrated} el {asOf}, {spent} cobrados desde entonces. Solo quedarán {left} para {date}, no alcanza para {sub} ({amount})",
+    "subOver": "El saldo ya está en {left}, no alcanza para {sub} ({amount}) el {date}",
+    "subForfeit": "{forfeit} vencidos el {expires}; solo quedarán {left} el {date}, no alcanza para {sub} ({amount})",
+    "headline": "Saldo bajo en {name}",
+    "expiring": "Vence el {date}; se perderán unos {amount}",
+    "expiringHeadline": "El saldo de {name} vence pronto"
   },
   "section": {
     "renew": "Próximos cobros",
@@ -45,7 +51,8 @@
     "carpool": "Cobros de planes compartidos",
     "proxy": "Pendiente por pagos por otros",
     "ending": "Terminan pronto",
-    "month": "Cobros de este mes"
+    "month": "Cobros de este mes",
+    "contract": "Renovaciones de contrato"
   },
   "daily": {
     "subject": "Recordatorio de suscripción: {title}",
@@ -110,5 +117,11 @@
     },
     "emailNotConfigured": "El correo no está configurado en este servidor (requiere el binding EMAIL y MAIL_FROM). Usa otro canal o consulta el README."
   },
-  "sender": "Calends"
+  "sender": "Calends",
+  "contract": {
+    "sub": "El contrato se renueva {when} ({date})",
+    "endSub": "El contrato termina {when} ({date})",
+    "headline": "El contrato de {name} se renueva {when}",
+    "endHeadline": "El contrato de {name} termina {when}"
+  }
 }

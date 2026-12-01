@@ -56,6 +56,13 @@
     "grokbot": "In Grok Bot unter Einstellungen → Plugins einen MCP-Server hinzufügen und Name, URL und Header wie unten eintragen. Grok Bot läuft in der Cloud, die Adresse muss öffentlich erreichbar sein.",
     "http": "Jeder MCP-Client mit Streamable HTTP. Das ist eine kurze Testanfrage."
   },
+  "via": {
+    "command": "Terminalbefehl",
+    "install": "Mit einem Klick",
+    "file": "Konfigurationsdatei",
+    "settings": "App-Einstellungen",
+    "http": "Jeder MCP-Client"
+  },
   "step": {
     "token": "Token",
     "tokenReady": "Verwendet „{name}“, im Snippet unten enthalten",
@@ -87,6 +94,14 @@
     "people": "Geteilte Abos & Auslagen",
     "categories": "Kategorien",
     "settings": "Einstellungen",
-    "other": "Sonstiges"
+    "other": "Sonstiges",
+    "files": "Dateien"
+  },
+  "skill": {
+    "title": "Agent Skill (Skills over MCP)",
+    "hint": "Wird nativ über /mcp (SEP-2640) bereitgestellt; für andere Clients SKILL.md kopieren oder herunterladen.",
+    "copy": "SKILL.md kopieren",
+    "download": "SKILL.md herunterladen",
+    "copied": "SKILL.md kopiert"
   }
 }

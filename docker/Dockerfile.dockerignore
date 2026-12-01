@@ -7,3 +7,9 @@ seed
 .git
 .claude
 *.local
+.worktree
+build
+marketing
+docs
+.github
+*.md

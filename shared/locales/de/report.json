@@ -1,6 +1,14 @@
 {
   "title": "Bericht",
   "shareReview": "Rückblick {year} teilen",
+  "shareAll": "Gesamtrückblick teilen",
+  "pick": {
+    "label": "Jahr wählen",
+    "all": "Alle",
+    "year": "{year}",
+    "prev": "Zurück",
+    "next": "Weiter"
+  },
   "perMonth": "{amount}/Mon.",
   "per": {
     "day": "Tag",
@@ -22,18 +30,30 @@
     "year": "{year}"
   },
   "hero": {
-    "label": "Monatliche Abo-Ausgaben",
-    "vsLastMonth": "ggü. Ende letzten Monats",
-    "yearAgo": "vor einem Jahr {amount}",
-    "annual": "Pro Jahr",
-    "perDay": "Pro Tag",
-    "active": "Aktiv",
-    "recover": "Durch Teilen zurück/Mon.",
-    "fxHist": "Damalige Kurse",
-    "fxNow": "Heutige Kurse",
-    "range1": "1 J.",
-    "range3": "3 J.",
-    "rangeAll": "Alle"
+    "label": "Abo-Ausgaben im Jahr",
+    "tip": "Monat {month}\nKumuliert {total}",
+    "tipNow": "Monat {month}, Ausstehende Abbuchungen {pending}\nKumuliert {total}",
+    "avg": "Monatsschnitt",
+    "peak": "Spitzenmonat",
+    "peakAt": "Spitze {when}"
+  },
+  "all": {
+    "label": "Abo-Ausgaben insgesamt",
+    "since": "Seit {date}",
+    "last12": "Letzte 12 Monate",
+    "avg": "Jahresschnitt",
+    "peak": "Spitzenjahr",
+    "subs": "Abos",
+    "detail": "Gesamtübersicht"
+  },
+  "tenure": {
+    "title": "Wie lange Abos laufen",
+    "active": "Aktiv, Ø bisher",
+    "stopped": "Beendet, Ø Laufzeit",
+    "quick": "Schnell gekündigt",
+    "peak": "Höchstens gleichzeitig",
+    "longest": "Am längsten",
+    "count": "Aktive Abos"
   },
   "wf": {
     "vsFrom": "ggü. {amount} Ende Vormonat",
@@ -46,7 +66,7 @@
     "added": "Neu",
     "expansion": "Teurer",
     "contraction": "Günstiger",
-    "churned": "Gekündigt",
+    "churned": "Beendet",
     "now": "Jetzt",
     "monthEnd": "Monatsende",
     "empty": "Diesen Monat keine neuen, gekündigten oder im Preis geänderten Abos.",
@@ -68,14 +88,12 @@
     "legendAccrual": "Kosten pro Monat verteilt",
     "forecast": "\nPrognose",
     "tip": "Abgebucht {cash}\nKosten {cost}",
+    "open": "\nDiesen Monat im Kalender öffnen",
+    "openYear": "\nDieses Jahr im Kalender öffnen",
     "prepaidItem": "{name}\n{amount}\nbis {until}",
     "prepaid": "Vorausbezahlter Wert",
     "prepaidSub": "{count} bezahlt, nicht aufgebraucht",
-    "savedItem": "{name}\n{amount}\nseit {since}",
-    "saved": "Monatlich weniger durch Kündigen",
-    "savedSub": "{count} gekündigt",
     "next90": "Fällig in den nächsten 90 Tagen",
-    "peak": "Höchststand im {month}\n{amount}",
     "fullPaidHint": "Vollständig gezahlter Betrag, einschließlich Auslagen für Mitglieder"
   },
   "comp": {
@@ -92,6 +110,10 @@
     "groupTip": {
       "one": "{name}\n{count} Eintrag\n{amount}/Mon.",
       "other": "{name}\n{count} Einträge\n{amount}/Mon."
+    },
+    "groupTipAll": {
+      "one": "{name}\n{count} Eintrag\n{amount}",
+      "other": "{name}\n{count} Einträge\n{amount}"
     }
   },
   "topup": {
@@ -134,13 +156,47 @@
   },
   "stops": {
     "title": "Kündigungen & Abschaltungen",
-    "saved": "Gespart",
     "loss": "Nicht erstatteter Verlust",
-    "savedHint": "Geschätzte vermiedene Verlängerungskosten seit der Kündigung bis heute",
-    "lossHint": "Bezahlte Gebühren für vorzeitig beendete Leistungen, die nicht erstattet wurden",
-    "basis": "Gesamter Verlauf\nMein Anteil; Ersparnis zum aktuellen Kurs, nicht erstatteter Verlust zum Kurs am Beendigungstag.",
-    "details": "Nicht erstattete Verluste im Detail",
-    "empty": "Keine nicht erstatteten Verluste.",
     "cancel": "Freiwillig vorzeitig gekündigt"
+  },
+  "year": {
+    "title": "Jahresübersicht",
+    "vsLast": "ggü. Vorjahreszeitraum",
+    "vsPrev": "ggü. Vorjahr",
+    "count": {
+      "one": "{count} Eintrag",
+      "other": "{count} Einträge"
+    },
+    "added": "Neu",
+    "stopped": "Beendet",
+    "up": "Mehr",
+    "down": "Weniger",
+    "carpoolGain": "Geteilte Abos: Gewinn",
+    "carpoolLoss": "Geteilte Abos: Verlust",
+    "carpoolEven": "Geteilte Abos: ausgeglichen",
+    "carpoolNet": "Geteilte Abos: Saldo",
+    "proxyGain": "Für andere: Gewinn",
+    "proxyLoss": "Für andere: Verlust",
+    "proxyEven": "Für andere: ausgeglichen",
+    "proxyNet": "Für andere: Saldo",
+    "empty": "Gleich wie im Vorjahreszeitraum."
+  },
+  "daily": {
+    "title": "Tag für Tag",
+    "flat": "Raster",
+    "bars": "3D"
+  },
+  "region": {
+    "title": "Abo-Regionen"
+  },
+  "flow": {
+    "title": "Geldfluss",
+    "showPercent": "Prozente anzeigen",
+    "showAmount": "Beträge anzeigen"
+  },
+  "profile": {
+    "title": "Ausgabenmix",
+    "recent": "Letzte 12 Monate",
+    "before": "Vorherige 12 Monate"
   }
 }

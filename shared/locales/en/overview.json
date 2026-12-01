@@ -33,11 +33,25 @@
     "year": "{year}",
     "projected": "\nProjected",
     "inProgress": "\nIn progress",
-    "paid": "\n{amount} paid",
-    "empty": "No charges in this period"
+    "paid": "\n{amount} charged",
+    "empty": "No charges in this period",
+    "range": "{from} – {to}",
+    "period": {
+      "label": "Time range",
+      "extended": "18 months",
+      "year": "This year",
+      "past12": "Last 12 months",
+      "next12": "Next 12 months",
+      "lastYear": "Last year",
+      "nextYear": "Next year"
+    },
+    "view": {
+      "bars": "Bar chart",
+      "stream": "Streamgraph"
+    }
   },
   "due": {
-    "title": "Next 30 days",
+    "title": "Upcoming charges",
     "empty": "Nothing due in the next 30 days",
     "thisWeek": "This week",
     "later": "Later",
@@ -62,15 +76,11 @@
     "good": "Fun fact"
   },
   "stmt": {
-    "kicker": "Monthly subscription spend",
-    "vsLastMonth": "vs. end of last month",
-    "annual": "Per year",
-    "ytd": "Paid in {year}",
+    "kicker": "This month's subscription spend",
+    "hint": "Charges from the 1st to the end of this month, both charged and upcoming; compared with all of last month.",
     "perDay": "Per day",
     "active": "Active",
     "share": "{amount}/mo\n{pct}%",
-    "caption": "Subscription stars\nbubble size shows monthly cost",
-    "aria": "{name}, {amount} per month",
-    "loss": "Includes unrefunded loss"
+    "aria": "{name}, {amount} per month"
   }
 }

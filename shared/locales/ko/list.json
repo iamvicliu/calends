@@ -32,8 +32,10 @@
     "label": "정렬",
     "next": "다음 결제",
     "cost": "월 비용",
+    "amount": "금액",
     "name": "이름",
     "category": "카테고리",
+    "method": "결제 수단",
     "start": "시작일",
     "asc": "오름차순",
     "desc": "내림차순"
@@ -53,9 +55,10 @@
     "proxy": "대신 결제",
     "proxyFor": "{name} 대신 결제",
     "someone": "누군가",
-    "parallel": "병행"
+    "parallel": "병행",
+    "included": "포함",
+    "addon": "추가"
   },
-  "saved": "{amount} 절약",
   "col": {
     "name": "구독",
     "category": "카테고리",
@@ -63,10 +66,13 @@
     "amount": "금액",
     "monthly": "월",
     "start": "시작",
-    "next": "다음 결제"
+    "next": "다음 결제",
+    "planPrice": "요금제 가격",
+    "inBase": "{ccy} 환산"
   },
   "notCounted": "집계 제외",
   "endedOn": "{date} 종료",
+  "serviceUntil": "{date}까지 이용",
   "change": {
     "noMethod": "결제 수단 미정",
     "planned": "예정\n",
@@ -106,6 +112,7 @@
     "introShort": "프로모션 ",
     "planned": "예정",
     "gap": "중단",
+    "free": "체험 / 보너스",
     "earlier": "이전",
     "later": "다음",
     "backToNow": "현재로",
@@ -128,5 +135,8 @@
   "network": {
     "unionpay": "UnionPay"
   },
-  "monthlySame": "표시 가격과 동일"
+  "monthlySame": "표시 가격과 동일",
+  "bundle": {
+    "followsParent": "상위 구독 따름"
+  }
 }

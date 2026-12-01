@@ -5,8 +5,10 @@
   "annual": "Annualized",
   "active": "Billing subscriptions",
   "yearPaid": "Paid this year",
+  "yearTotal": "This year",
+  "paidAmount": "Paid {amount}",
   "includedLoss": "Including unrefunded loss",
-  "monthTotal": "Monthly charges",
+  "monthTotal": "Net spend this month",
   "previousMonth": "Vs. previous month",
   "previousYear": "Vs. same month last year",
   "paid": "Charged",
@@ -17,11 +19,11 @@
   "cashWindow": "12 months including this month, plus 3 forecast months. This month includes remaining scheduled charges.",
   "forecast": "Forecast",
   "chartData": "View chart data",
-  "added": "New subscriptions",
+  "added": "New",
   "expansion": "Price increases",
   "contraction": "Price decreases",
-  "churned": "Stopped subscriptions",
-  "fx": "Exchange rates",
+  "churned": "Stopped",
+  "fx": "FX",
   "movement": "Changes in {month}",
   "composition": "Spending breakdown",
   "categories": "By category",
@@ -56,7 +58,7 @@
     "resume": "Resumed"
   },
   "generate": "Generate report",
-  "search": "Search “{query}”",
+  "search": "{query} subscriptions",
   "selectionTitle": {
     "one": "{scope}\n{count} subscription",
     "other": "{scope}\n{count} subscriptions"
@@ -71,5 +73,18 @@
   "totalSince": "Since {date}",
   "subsCount": "Subscriptions",
   "average": "Average each",
-  "topTotal": "Top {count} by total spent"
+  "topTotal": "Top {count} by total spent",
+  "lifecycle": {
+    "times": {
+      "one": "{count} time",
+      "other": "{count} times"
+    },
+    "allStopped": "All subscriptions have stopped",
+    "noActive": "No active subscriptions",
+    "stopped": "Stopped",
+    "averageDuration": "Average duration",
+    "omitted": "Top 12 by lifetime spending; {count} more subscriptions",
+    "cashWindow": "12 months through this month; cash paid through today, net of refunds.",
+    "stoppedMonthly": "Monthly before stopping"
+  }
 }

@@ -1,4 +1,9 @@
 {
+  "currency": {
+    "SLE": "Leone Sierra Leone",
+    "XCG": "Gulden Karibia",
+    "ZWG": "Emas Zimbabwe"
+  },
   "bill": {
     "m1": "Bulanan",
     "m3": "Triwulanan",
@@ -6,7 +11,8 @@
     "m12": "Tahunan",
     "custom": {
       "other": "Per {count} bulan"
-    }
+    },
+    "once": "Sekali"
   },
   "cycle": {
     "lifetime": "Seumur hidup",
@@ -38,22 +44,40 @@
   "subError": {
     "name": "Nama wajib diisi",
     "price": "Harga tidak valid",
+    "paymentCurrency": "Mata uang pembayaran harus sama dengan mata uang paket",
     "start": "Tanggal mulai tidak valid",
     "cycle": "Siklus tagihan tidak valid",
     "refundAmount": "Masukkan jumlah positif dan mata uang yang valid",
-    "refundDate": "Tetapkan tanggal keluar; pengembalian tidak boleh sebelum bergabung"
+    "refundDate": "Tetapkan tanggal keluar; pengembalian tidak boleh sebelum bergabung",
+    "funding": "Pembagian pembayaran tidak valid: gunakan minimal dua metode pembayaran berbeda dengan jumlah bukan nol, dan jangan tetapkan satu metode tersendiri pada tagihan yang sama",
+    "fundingSum": "Jumlah bagian harus sama dengan jumlah pembayaran",
+    "transfer": "Pengalihan tidak valid: jenis, tanggal, jumlah positif, dan mata uang wajib diisi",
+    "meter": "Meteran tidak valid: perlu id unik dan nama",
+    "reading": "Catatan penggunaan tidak valid: perlu id unik, tanggal valid, dan nilai angka",
+    "meterLink": "Meteran yang ditautkan tidak ada atau juga merupakan tautan ke meteran lain",
+    "meterLinkUsed": "“{meter}” ditautkan oleh “{name}”; hapus tautan di sana terlebih dahulu",
+    "readingMeter": "Catatan penggunaan merujuk ke meteran yang belum ditentukan",
+    "bundle": "Tautan langganan tidak valid",
+    "bundleLink": "Langganan utama tidak ada, merupakan pembayaran talangan, atau sudah tertaut ke langganan lain",
+    "bundleProxy": "Pembayaran talangan tidak dapat ditautkan ke langganan utama",
+    "bundleUsed": "Ditautkan oleh {names}; lepaskan tautannya terlebih dahulu",
+    "bundleHistory": "Menautkan akan mengubah tagihan atau masa layanan sebelumnya. Tautkan mulai tanggal tautan lewat Riwayat → Ganti paket.",
+    "bonus": "Tanggal selesai masa gratis harus setelah tanggal mulai"
   },
   "phase": {
     "switchTooEarly": "Tanggal berlaku harus setelah fase saat ini dimulai",
+    "resumeNeedsStopDate": "Masukkan tanggal berhenti yang sebenarnya dan simpan sebelum melanjutkan",
     "resumeTooEarly": "Tanggal lanjut tidak boleh sebelum tanggal berakhir terakhir",
     "prependTooLate": "Fase sebelumnya harus dimulai sebelum tanggal mulai langganan",
-    "prependUntil": "Fase sebelumnya harus berakhir setelah dimulai dan paling lambat pada tanggal mulai semula",
+    "prependUntil": "Fase sebelumnya harus berakhir setelah dimulai dan sebelum tanggal mulai semula",
     "priceOutOfRange": "Tanggal perubahan harga tidak berada di fase mana pun",
     "keepTooEarly": "Tanggal tetap berjalan harus setelah tanggal peralihan",
     "endTooEarly": "Tanggal berakhir harus setelah awal fase ini",
+    "endOnNextStart": "Tanggal berakhir adalah hari layanan terakhir dan tidak boleh sama dengan awal fase berikutnya; kosongkan atau pakai sehari sebelumnya untuk melanjutkan",
     "startOrder": "Tanggal mulai harus berada di antara tanggal mulai tahap sebelumnya dan berikutnya.",
     "priceDuplicate": "Harga sudah ada pada tanggal ini",
-    "priceInitial": "Harga awal tidak dapat dihapus"
+    "priceInitial": "Harga awal tidak dapat dihapus",
+    "upgradeUnavailable": "Peralihan ini tidak bisa mengkreditkan paket lama: harus sudah berlaku, memakai mata uang yang sama dan prabayar, serta paket lama masih punya hari yang belum terpakai. Mempertahankan tanggal tagihan juga butuh siklus yang sama."
   },
   "event": {
     "label": "{region}{price}/{per}",
@@ -93,7 +117,9 @@
     },
     "balance": {
       "title": "{name} tidak akan cukup sampai {date}",
-      "body": "{sub} butuh {need}; saldo sekitar {current}."
+      "body": "{sub} perlu {need}, saat itu hanya tersisa {current}.",
+      "bodyOver": "{sub} perlu {need}, saldo sudah {current}.",
+      "bodyToday": "Setelah {sub} ({need}) hari ini, saldo menjadi {current}."
     },
     "fx": {
       "title": "{pct}% pengeluaran dalam mata uang asing",
@@ -167,7 +193,6 @@
     "refundAmount": "Jumlah pengembalian",
     "refundDate": "Tanggal pengembalian",
     "reason": "Alasan (opsional)",
-    "currencyHint": "Pengembalian memakai {currency}, mata uang langganan. Mata uang dan jumlah aktual di kartu dapat diisi di bawah.",
     "refunded": "Dikembalikan {money}",
     "partial": "Pengembalian sebagian {money}",
     "unrefunded": "Tanpa pengembalian dana\nKerugian {money}",
@@ -191,11 +216,80 @@
     "title": "Aturan perpanjangan",
     "chargeLeadDays": "Tagih lebih awal",
     "cancelLeadDays": "Batalkan lebih awal",
+    "nextDue": "Tagihan berikutnya",
     "hint": "Tagihan sebelum perpanjangan, pembatalan sebelum tagihan itu. Masukkan hari; 0 berarti tidak ada. Periode layanan tetap.",
     "cancelBy": "Batas pembatalan",
     "invalid": "Masukkan bilangan bulat dari 0 hingga 3660 hari.",
     "tooLate": "Batas pembatalan telah lewat. Periode berikutnya tetap akan ditagih.",
     "cancelReminder": "Batalkan sebelum {date} untuk menghindari tagihan berikutnya.",
     "none": "Tidak ada"
+  },
+  "contract": {
+    "title": "Kontrak",
+    "term": "Masa kontrak",
+    "start": "Mulai kontrak",
+    "renews": "Perpanjang otomatis saat berakhir",
+    "noticeDays": "Pengingat perpanjangan",
+    "noticeOff": "Mati",
+    "off": "Tidak ada",
+    "renewsOn": "Kontrak diperpanjang {date}",
+    "endsOn": "Kontrak berakhir {date}",
+    "renewNotice": "Pengingat perpanjangan",
+    "endNotice": "Pengingat berakhir",
+    "renewed": "Kontrak diperpanjang",
+    "renewing": "Kontrak akan diperpanjang",
+    "ended": "Kontrak berakhir",
+    "ending": "Kontrak akan berakhir",
+    "invalid": "Masa kontrak tidak valid: perlu tanggal mulai dan tidak boleh lebih pendek dari siklus tagihan."
+  },
+  "import": {
+    "invalid": "File ini tidak dapat dibaca sebagai data langganan.",
+    "tooLarge": "Pilih file maksimal 32 MB.",
+    "pending": "Cadangan berisi perubahan tertunda. Buat cadangan basis data yang konsisten terlebih dahulu.",
+    "currency": "Pilih mata uang; simbol sumber ambigu atau tidak didukung.",
+    "cycle": "Pilih siklus penagihan yang valid.",
+    "price": "Masukkan jumlah valid yang tidak negatif.",
+    "date": "Masukkan tanggal yang valid.",
+    "selectUser": "Pilih satu akun dari cadangan ini.",
+    "payers": "Dibayar oleh",
+    "unknownStart": "Tanggal mulai asli tidak diketahui; pencatatan dimulai dari tanggal yang dipilih.",
+    "manual": "Pembaruan manual pada sumber; diimpor sebagai dijeda.",
+    "reviewRequired": "Buka file melalui Impor data untuk meninjau kolomnya.",
+    "badDate": "{field} asli \"{value}\" tidak dikenali, tidak diimpor",
+    "nextDue": "tanggal pembayaran berikutnya",
+    "end": "tanggal berakhir"
+  },
+  "fxIncomplete": "Beberapa jumlah tidak dapat dikonversi karena kurs tidak tersedia, jadi hasil ini tidak lengkap.",
+  "fxUnconverted": "Belum dikonversi: {amount}",
+  "fxOther": "dan {count} mata uang lainnya",
+  "paymentKind": {
+    "refund": "Refund",
+    "adjust": "Penyesuaian",
+    "failed": "Gagal"
+  },
+  "file": {
+    "charge": "Pembebanan",
+    "bill": "Tagihan",
+    "paid": "Pembayaran",
+    "sub": "Dokumen",
+    "contractTerm": "Kontrak {from} s.d. {until}",
+    "contractOn": "Kontrak {date}",
+    "deleted": "Dihapus",
+    "badAnchor": "Tautan file tidak valid.",
+    "noSub": "Langganan yang akan ditautkan tidak ditemukan.",
+    "badType": "Hanya mendukung file PDF, PNG, JPEG, dan WebP.",
+    "tooLarge": "File lebih besar dari 10 MB.",
+    "empty": "File kosong.",
+    "full": "Penyimpanan file penuh (batas {mb} MB).",
+    "notFound": "File tidak ditemukan.",
+    "missing": "File hilang",
+    "noStorage": "Penyimpanan file belum diaktifkan.",
+    "linkExpired": "Tautan file ini sudah kedaluwarsa.",
+    "carpoolReceipt": "Penagihan patungan",
+    "proxyReceipt": "Penggantian talangan",
+    "receipt": "Bukti penerimaan",
+    "memberFallback": "Anggota",
+    "proxyFallback": "Penerima",
+    "noReceipt": "Catatan penerimaan untuk ditautkan tidak ditemukan."
   }
 }
