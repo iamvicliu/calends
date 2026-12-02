@@ -101,5 +101,5 @@ jobs:
         run: |
           git push origin HEAD:main
           # GITHUB_TOKEN 的 push 不会触发其他 workflow，这里显式触发
-          gh workflow run docker.yml --ref main
+          gh workflow run docker.yml -R "${{ github.repository }}" --ref main
           echo "已同步上游 ${{ steps.tag.outputs.tag }}，镜像构建已触发" | tee -a "$GITHUB_STEP_SUMMARY"
